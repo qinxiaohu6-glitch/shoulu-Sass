@@ -2,11 +2,43 @@
 /**
  * /stats — the public number page. The figures are the /api/stats payload.
  * A failed read hides the grid instead of printing zeros.
+ *
+ * Dataset markup lives only on this page. `license` is the CC BY 4.0 URL.
+ * The Chinese page uses /zh/stats and points `sameAs` at the English page.
  */
 import { englishCount } from '~~/shared/utils/english-count'
+import { CONTACT_EMAIL, SOCIAL_X_URL } from '~~/shared/content/site-contact'
+import { SCHEMA_SITE, SCHEMA_SITE_NAME } from '~~/shared/utils/schema'
 
 const { pick, isZh } = useLang()
 const requestFetch = useRequestFetch()
+
+const CC_BY_4 = 'https://creativecommons.org/licenses/by/4.0/'
+
+const datasetSchema = computed(() => {
+  const zh = isZh.value
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Dataset',
+    name: 'dirtool directory numbers',
+    description: 'Counts read from the live directory: products, categories, queue, billboard, votes.',
+    url: zh ? `${SCHEMA_SITE}/zh/stats` : `${SCHEMA_SITE}/stats`,
+    ...(zh ? { sameAs: `${SCHEMA_SITE}/stats` } : {}),
+    isAccessibleForFree: true,
+    creator: {
+      '@type': 'Organization',
+      name: SCHEMA_SITE_NAME,
+      url: `${SCHEMA_SITE}/`,
+      email: CONTACT_EMAIL,
+      sameAs: [SOCIAL_X_URL],
+      logo: {
+        '@type': 'ImageObject',
+        url: `${SCHEMA_SITE}/assets/img/brand/logo.png`,
+      },
+    },
+    license: CC_BY_4,
+  }
+})
 
 type Stats = {
   ok: boolean
@@ -82,15 +114,7 @@ useHead({
   script: [
     {
       type: 'application/ld+json',
-      innerHTML: computed(() =>
-        JSON.stringify({
-          '@context': 'https://schema.org',
-          '@type': 'Dataset',
-          name: 'dirtool directory numbers',
-          description: 'Counts read from the live directory: products, categories, queue, billboard, votes.',
-          url: 'https://dirtool.com/stats',
-        }),
-      ),
+      innerHTML: computed(() => JSON.stringify(datasetSchema.value)),
     },
   ],
 })
@@ -113,6 +137,14 @@ useHead({
       </li>
     </ul>
     <p v-else class="mk-sub">{{ pick('数字暂时读不到。', 'The numbers are not available right now.') }}</p>
+    <p id="license" class="stats-license">
+      <template v-if="isZh">
+        这些目录数字采用 CC BY 4.0（<a :href="CC_BY_4" rel="license">{{ CC_BY_4 }}</a>）许可。你可以分享和再分发，但须注明来源为 dirtool，并链接回本页。
+      </template>
+      <template v-else>
+        These directory counts are licensed under CC BY 4.0 (<a :href="CC_BY_4" rel="license">{{ CC_BY_4 }}</a>). You may share and redistribute them with attribution to dirtool and a link to this page.
+      </template>
+    </p>
   </div>
 </template>
 
@@ -121,7 +153,7 @@ useHead({
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 12px;
-  margin: 0 0 32px;
+  margin: 0 0 16px;
   padding: 0;
   list-style: none;
 }
@@ -144,5 +176,15 @@ useHead({
 .stats-grid small {
   display: block;
   margin-top: 6px;
+}
+.stats-license {
+  margin: 8px 0 32px;
+  max-width: 68ch;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.stats-license a {
+  color: inherit;
 }
 </style>
