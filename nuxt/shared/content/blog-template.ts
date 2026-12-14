@@ -112,23 +112,23 @@ export const FIRST_ARTICLE: ArticleOutline = {
     {
       heading_en: 'Free, or pay once',
       heading_zh: '免费，或一次付费',
-      direction_en: 'Free to list, or pay once to go live when payment succeeds.',
-      direction_zh: '可以免费提交，或一次付费，付款成功后上线。',
+      direction_en: 'Pay once. It goes live when payment succeeds.',
+      direction_zh: '一次付费，付款成功后上线。',
     },
     {
       heading_en: 'When a listing goes live',
       heading_zh: '何时上线',
       direction_en:
-        'Paid listings go live when payment succeeds. We review free listings by hand. The median time is shown on the stats page; plan for up to 7–14 days when it is busy.',
+        'A submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
       direction_zh:
-        '付费档在付款成功后自动发布。免费收录由人工审核。中位审核时间见统计页；忙碌时请按最多 7–14 天来预期。',
+        '提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
     },
     {
       heading_en: 'What the link is',
       heading_zh: '链接是什么',
       direction_en:
-        'Paid listings carry a permanent dofollow link; free listings are nofollow and are reviewed by a person.',
-      direction_zh: '付费收录带永久 dofollow 链接；免费收录是 nofollow，并由人工审核。',
+        'A paid submission carries a permanent dofollow link.',
+      direction_zh: '付费提交带永久 dofollow 链接。',
     },
     {
       heading_en: 'When a maker profile exists',
@@ -149,8 +149,8 @@ export const FIRST_ARTICLE: ArticleOutline = {
       heading_en: 'Where the review time is counted',
       heading_zh: '审核时间记在哪里',
       direction_en:
-        'The median time is on /stats. For free listings that have already been reviewed. Do not invent a headcount.',
-      direction_zh: '中位时间在 /stats。仅针对已审完的免费收录。不要编造人数。',
+        'The median time is on /stats. For submissions that have already been reviewed. Do not invent a headcount.',
+      direction_zh: '中位时间在 /stats。仅针对已经审完的提交。不要编造人数。',
     },
   ],
 }

@@ -41,7 +41,7 @@ const boostLabel = computed(() => effectiveQuote('listing', 'boost').priceLabel)
 const ours = computed(() => [
   { label: pick('发布节奏', 'Launch rhythm'), value: pick('每周 · UTC 周一到周日', 'Weekly, Monday to Sunday (UTC)') },
   { label: pick('适合', 'Best for'), value: pick('独立开发者、个人创始人和小团队', 'Indie makers, solo founders and small teams') },
-  { label: pick('链接', 'Backlink'), value: pick('付费收录 dofollow，免费收录 nofollow', 'Dofollow on paid listings, nofollow on free ones') },
+  { label: pick('链接', 'Backlink'), value: pick('付费提交为永久 dofollow', 'A paid submission is a permanent dofollow') },
   { label: pick('页面', 'Product page'), value: pick('永久产品页，可被搜索引擎收录', 'A permanent page that search engines can index') },
 ])
 
@@ -61,10 +61,10 @@ const faq = computed(() => [
     ),
   },
   {
-    q: pick('在本站发布要花钱吗？', 'Is it free to launch here?'),
+    q: pick('在本站发布要花钱吗？', 'Does it cost money to launch here?'),
     a: pick(
-      `免费发布需要人工审核后上线，链接是 nofollow。付费加速 ${boostLabel.value} 一次付清：付款成功即刻上线、带金色认证徽章，链接始终 dofollow。两种都不需要订阅，不会自动续费。`,
-      `A free listing is reviewed by hand before it goes live and its link is nofollow. Boost is ${boostLabel.value} one-time: live as soon as payment succeeds, with a gold verified badge and an always-dofollow link. Neither is a subscription and nothing renews.`,
+      `要。提交一次 ${boostLabel.value}，产品和应用同一价格。付款成功后上线，包含永久 dofollow。不是订阅，不会自动续费。`,
+      `Yes. A submission is ${boostLabel.value} once. Products and apps use the same price. It goes live when payment succeeds and includes a permanent dofollow link. It is not a subscription and nothing renews.`,
     ),
   },
   {
@@ -86,8 +86,8 @@ useSeo({
   ),
   description: computed(() =>
     pick(
-      `在找 ${name.value} 的替代品？对比 ${name.value} 与 dirtool 的发布节奏、适合人群与链接方式。免费发布，或一次付费加速。`,
-      `Looking for a ${name.value} alternative? Compare ${name.value} and dirtool: launch rhythm, who each is for, and how backlinks work. Launch free, or boost once.`,
+      `在找 ${name.value} 的替代品？对比 ${name.value} 与 dirtool 的发布节奏、适合人群与链接方式。提交一次付清。`,
+      `Looking for a ${name.value} alternative? Compare ${name.value} and dirtool: launch rhythm, who each is for, and how backlinks work. A submission is one payment.`,
     ),
   ),
 })
@@ -221,8 +221,8 @@ useHead({
       <p>
         {{
           pick(
-            `免费发布，或 ${boostLabel} 一次付费加速。没有订阅。`,
-            `Launch free, or boost once for ${boostLabel}. No subscription.`,
+            `提交一次 ${boostLabel}。没有订阅。`,
+            `Submit once for ${boostLabel}. No subscription.`,
           )
         }}
       </p>

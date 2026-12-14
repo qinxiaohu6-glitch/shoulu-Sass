@@ -6,7 +6,7 @@
 
 import { categories, isoWeekId, tools } from '~~/shared/utils/catalog'
 import { isoWeekStart } from '~~/shared/utils/iso-week'
-import { queueStats, type ReviewSpan } from '~~/shared/utils/queue'
+import { queueStats, UNPAID_QUEUE_WHERE, type ReviewSpan } from '~~/shared/utils/queue'
 import { upcomingMondays, weekAvailability } from './ad-bookings'
 import { listLiveBillboard } from './billboard'
 import type { Db } from './db'
@@ -52,7 +52,7 @@ export async function publicStats(db: Db, now = new Date()) {
   const [index, live, pending, reviewed, samples, votes, traffic] = await Promise.all([
     publicListingIndex(db),
     listLiveBillboard(db),
-    db.prepare(`SELECT COUNT(*) AS n FROM submissions WHERE status = 'pending' AND plan = 'free'`).first<{ n: number }>(),
+    db.prepare(`SELECT COUNT(*) AS n FROM submissions WHERE ${UNPAID_QUEUE_WHERE}`).first<{ n: number }>(),
     db
       .prepare(`SELECT COUNT(*) AS n FROM submissions WHERE reviewed_at IS NOT NULL AND reviewed_at >= ?`)
       .bind(since)

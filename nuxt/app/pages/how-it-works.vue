@@ -12,7 +12,7 @@ const localePath = useLocalePath()
 const facts = computed(() => [
   pick(L2_ZH, L2),
   pick(
-    '免费收录的链接是 nofollow。付费收录带一条永久 dofollow 链接。',
+    '付费提交带一条永久 dofollow 链接。已经在架的收录保持原有链接属性。',
     HOW_FREE_LINK,
   ),
   pick('不要求展示徽章。', 'A badge is not required.'),

@@ -20,7 +20,6 @@ import { adPriceCents } from '~~/shared/content/pricing'
 import { effectiveQuote } from '~~/shared/utils/pricing-effective'
 
 const { pick } = useLang()
-const sidebar = effectiveQuote('sidebar', '1')
 const boardLabel = centsLabel(adPriceCents('board', 1))
 const bundleLabel = effectiveQuote('sidebar', '4').priceLabel
 const localePath = useLocalePath()
@@ -91,17 +90,17 @@ const sections = computed<RuleSection[]>(() => [
     id: 'review',
     heading: pick('收录与审核', 'Listing and review'),
     lead: pick(
-      '免费档人工审核；付费档付款成功后由系统自动发布。任何收录上线后仍受可接受使用政策约束，我们保留编辑与下架的权利。',
-      'Free listings are reviewed by a person. Paid listings publish automatically once payment succeeds. Every listing stays subject to the Acceptable Use Policy after it goes live, and we may edit or remove it.',
+      '提交在付款成功后上线。任何收录上线后仍受可接受使用政策约束，我们保留编辑与下架的权利。',
+      'A submission goes live when payment succeeds. Every listing stays subject to the Acceptable Use Policy after it goes live, and we may edit or remove it.',
     ),
     items: [
       pick(
-        '免费收录由人工审核。中位审核时间见统计页；忙碌时请按最多 7–14 天来预期。',
-        'We review free listings by hand. The median time is shown on the stats page; plan for up to 7–14 days when it is busy.',
+        '产品提交和应用提交都要先付款。未付款的提交不会发布。',
+        'Product and app submissions both have to be paid. An unpaid submission is not published.',
       ),
       pick(
-        'Boost 在付款成功后自动发布。标准、精选和专业档已停售；已经付款的收录保留到原定日期结束。',
-        'Boost goes live when payment succeeds. Standard, Featured, and Pro are no longer sold; a listing already paid for stays until its pin date ends.',
+        '提交在付款成功后上线，包含永久 dofollow。标准、精选和专业档已停售；已经付款的置顶保留到原定日期结束。',
+        'A submission goes live when payment succeeds and includes a permanent dofollow link. Standard, Featured, and Pro are no longer sold; a pin already paid for stays until its end date.',
       ),
       pick(
         '会被拒绝或上线后下架的：垃圾站、只为反链的提交、诈骗与恶意软件与钓鱼、成人内容、骚扰与仇恨、违法商品或服务、赌博、不是你的产品、打不开的站点、重复域名。',
@@ -118,16 +117,16 @@ const sections = computed<RuleSection[]>(() => [
     heading: pick('链接政策', 'Link policy'),
     items: [
       pick(
-        'Boost：永久 dofollow，不挂 badge、不复查。',
-        'Boost: a permanent dofollow link, with no badge and no re-checking.',
+        '付费提交：永久 dofollow，不挂 badge、不复查。',
+        'A paid submission: a permanent dofollow link, with no badge and no re-checking.',
       ),
       pick(
-        '免费收录：nofollow，不传递权重。页面照常保留，也照常参与每周榜单。',
-        'Free listings: nofollow, so no authority passes. The page stays up and still competes on the weekly board.',
+        '已经在架的收录保持原有链接属性。新的付费提交是永久 dofollow。',
+        'Listings already on the site keep the link attribute they already have. A new paid submission is a permanent dofollow.',
       ),
       pick(
-        '已经付款的精选档在目录页和分类页置顶 7 天，专业档在分类页置顶 90 天。到期后链接不变。这两档已停售。Boost 没有限期置顶。',
-        'A Featured listing already paid for stays pinned on the directory and its category for 7 days. Pro stays pinned on its category for 90 days. The link does not change when the pin ends. Those plans are no longer sold. Boost does not add a timed pin.',
+        '已经付款的精选档在目录页和分类页置顶 7 天，专业档在分类页置顶 90 天。到期后链接不变。这两档已停售。',
+        'A Featured listing already paid for stays pinned on the directory and its category for 7 days. Pro stays pinned on its category for 90 days. The link does not change when the pin ends. Those plans are no longer sold.',
       ),
     ],
   },
@@ -135,8 +134,8 @@ const sections = computed<RuleSection[]>(() => [
     id: 'paying',
     heading: pick('付费不改变排名', 'Paying never changes rank'),
     lead: pick(
-      '付费买的是 dofollow 链接和目录里更靠前的位置。周广告买的是那一周的展示。它买不到票。',
-      'Paying buys a dofollow link and a higher place in the directory. A weekly ad buys that week of display. It does not buy votes.',
+      '付费买的是 dofollow 链接，以及那一周的广告位。它买不到票。',
+      'Paying buys a dofollow link, and a week of ad display when you book a slot. It does not buy votes.',
     ),
     items: [
       pick(
@@ -144,8 +143,8 @@ const sections = computed<RuleSection[]>(() => [
         'A payment adds no votes, changes no vote’s weight, and moves nothing up the board.',
       ),
       pick(
-        '付费收录和免费收录在同一个周榜上竞争，用的是同一套票数。',
-        'Paid and free listings compete on the same weekly board, on the same vote count.',
+        '每周榜上的收录用同一套票数竞争。',
+        'Listings on the weekly board compete on the same vote count.',
       ),
       pick(
         '目录页的排序（付费在前）和每周榜单的排序（票数在前）是两件不同的事，不要混在一起看。',
@@ -157,21 +156,21 @@ const sections = computed<RuleSection[]>(() => [
     id: 'ads',
     heading: pick('广告位', 'Ad slots'),
     lead: pick(
-      '发布榜广告和右栏都按周租，周一起算，展示 7 天。Billboard 已停止新出价。',
-      'The launch-board ad and the sidebar are rented by the week, starting Monday, for seven days. New Billboard bids are closed.',
+      '发布榜、右栏和 APP 广告位都按周租，周一起算，展示 7 天。一周后撤下广告，页面留下。Billboard 已停止新出价。',
+      'The launch board, the sidebar and the app showcase are rented by the week, starting Monday, for seven days. When the week ends the ad comes down and the page stays. New Billboard bids are closed.',
     ),
     items: [
       pick(
-        `发布榜广告 ${boardLabel}/周，前三名下面一条横幅，每周一个品牌。不插进每周投票榜。已经付款的 Billboard 仍留在 Billboard 页。`,
-        `The launch-board ad is ${boardLabel} a week: one banner under the top 3, one brand per week. It is not inserted into the weekly vote list. A Billboard bid already paid stays on the Billboard page.`,
+        `每个广告位 ${boardLabel}/周：发布榜、右栏和 APP 广告位都是这个价格。发布榜是前三名下面一条横幅，每周一个品牌。不插进每周投票榜。已经付款的 Billboard 仍留在 Billboard 页。`,
+        `Every ad slot is ${boardLabel} a week: the launch board, the sidebar and the app showcase. The launch board is one banner under the top 3, one brand per week. It is not inserted into the weekly vote list. A Billboard bid already paid stays on the Billboard page.`,
       ),
       pick(
-        `右栏广告 ${sidebar.priceLabel}/周，出现在首页与「最新收录」页的右栏；连投 4 周 ${bundleLabel}。`,
-        `Right sidebar ad ${sidebar.priceLabel} a week, in the rail on the homepage and the just-added feed; ${bundleLabel} for four weeks.`,
+        `连订 4 周是 ${bundleLabel}，即周价乘 4。一周结束后撤下广告，产品页或应用页继续留在站上，外链保持永久 dofollow。`,
+        `Four weeks is ${bundleLabel}, four times the weekly price. When the week ends the ad comes down. The product or app page stays, and its outbound link stays a permanent dofollow.`,
       ),
       pick(
-        '广告链接一律带 rel="sponsored nofollow"，不传递权重 —— 付费外链传递权重正是搜索引擎明确处罚的做法。',
-        'Every ad link carries rel="sponsored nofollow" and passes no authority. A paid link that passes PageRank is exactly what search engines penalise.',
+        '广告素材带 rel="sponsored nofollow"。付费提交的页面外链是永久 dofollow。',
+        'The ad creative carries rel="sponsored nofollow". The page link from a paid submission is a permanent dofollow.',
       ),
       pick(
         '买广告位不需要先提交产品，也不需要登录；广告位不参与榜单排名。',

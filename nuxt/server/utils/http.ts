@@ -89,8 +89,8 @@ export const SUBMIT_ERRORS: Record<string, ErrorCopy> = {
   bad_action: { status: 400, zh: '未知的操作。', en: 'Unknown action.' },
   payment_required: {
     status: 409,
-    zh: '付费档在付款成功后由系统自动发布，请先完成付款。',
-    en: 'A paid listing publishes automatically once payment succeeds. Complete the payment first.',
+    zh: '这条提交要先完成一次性付款，才能审核或发布。',
+    en: 'This submission has to be paid before it can be reviewed or published.',
   },
   storage_unavailable: {
     status: 503,

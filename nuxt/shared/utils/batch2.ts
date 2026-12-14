@@ -15,14 +15,14 @@ export const CHECKED_BLOCK =
   'This page checked the public name, short description, category, maker, and links the submitter provided. It did not check revenue, rank, traffic, or DR. It is not an editorial endorsement.'
 
 export const L2 =
-  'Paid listings go live when payment succeeds. We review free listings by hand. The median time is shown on the stats page; plan for up to 7–14 days when it is busy.'
+  'A submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.'
 export const L2_ZH =
-  '付费档在付款成功后自动发布。免费收录由人工审核。中位审核时间见统计页；忙碌时请按最多 7–14 天来预期。'
+  '提交在一次性付款成功后上线。产品提交和应用提交用同一规则。'
 
 export const L3 =
-  'A directory of software products. Each listing has a page with what the product does, its category, and its maker. Paid listings carry a permanent dofollow link; free listings are nofollow and are reviewed by a person.'
+  'A directory of software products. Each listing has a page with what the product does, its category, and its maker. A paid submission carries a permanent dofollow link.'
 export const L4 =
-  'Boost goes live when payment succeeds. Standard, Featured, and Pro are no longer sold; a listing already paid for stays until its pin date ends. We review free listings by hand. The median time is shown on the stats page; plan for up to 7–14 days when it is busy.'
+  'A submission goes live when payment succeeds. Standard, Featured, and Pro are no longer sold; a pin already paid for stays until its end date.'
 export const L5 =
   'Four ways to show up. Listed prices where we have them; a written review is quoted by an editor.'
 export const WRITTEN_REVIEW_HONEST =
@@ -34,7 +34,7 @@ export const LIVE_NUMBERS =
 export const BADGE_OPTIONAL =
   'A listing badge is optional. Paid listings already include a dofollow link; you do not need to display the badge to keep it.'
 export const LOGIN_GO_LIVE =
-  'When payment succeeds, a Boost listing or a weekly ad goes live automatically.'
+  'When payment succeeds, a submission or a weekly ad goes live automatically.'
 export const REFUND_FAQ =
   'If we do not deliver the placement, or we charge you in error, we refund it. After the listing or placement is live, we do not refund a change of mind or weak results. Full terms are in the billing section.'
 export const BILLBOARD_PAY_AGAIN =
@@ -44,7 +44,7 @@ export const TAGS_INTRO = 'Browse listings by tag. Tags with no listings are hid
 export const PRODUCTS_H1 = 'All products'
 export const GUEST_POST_TITLE = 'Written review · dirtool'
 
-export const HOW_FREE_LINK = 'Free listings are nofollow. Paid listings carry a permanent dofollow link.'
+export const HOW_FREE_LINK = 'A paid submission carries a permanent dofollow link. Listings already on the site keep the link attribute they already have.'
 export const HOW_WEEKLY = 'A paid listing does not change the weekly board. The board is ranked by votes.'
 export const HOW_BADGE_NOT_REQUIRED = 'A badge is not required.'
 
@@ -84,7 +84,7 @@ export function categoriesIntro(count: number): string {
 
 export function freeQueueLine(count: number): string {
   const noun = count === 1 ? 'listing' : 'listings'
-  return `${count} free ${noun} waiting for review`
+  return `${count} unpaid ${noun} waiting for payment`
 }
 
 export function askPromptFor(pageUrl: string): string {

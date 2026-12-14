@@ -518,7 +518,7 @@ function confirmPayment() {
                 <Pencil class="size-3.5" />
               </UiButton>
               <UiButton
-                v-if="row.status === 'pending' && !row.awaiting_payment"
+                v-if="row.status === 'pending' && row.paid_at"
                 variant="ghost"
                 size="icon"
                 class="size-7"

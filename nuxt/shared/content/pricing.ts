@@ -1,12 +1,11 @@
 import { billboardStandardCents } from './billboard.ts'
 
 /**
- * Canonical pricing table. One name and one regular price per SKU:
- * Free, Boost, Standard, Featured, Pro, Billboard and the right sidebar.
- * `saleCents` / `saleWeeklyCents` / `saleBundleCents` are the launch prices
- * charged only while the campaign clock is open; after it ends the regular
- * price returns automatically. Checkout reads the server functions below,
- * never a request-body amount.
+ * Canonical pricing table. Two prices are for sale:
+ * a submission at $4.99 once, and every ad slot at $9.99 per week.
+ * Standard, Featured and Pro stay in the table so an old unpaid row can
+ * still be labelled. They are not offered. Checkout reads the server
+ * functions below, never a request-body amount.
  *
  * Every user-visible string is a `{ en, zh }` pair. When you change a price
  * here, change it in `comparison` too — the table is rendered from the same
@@ -43,57 +42,46 @@ export interface PriceTier {
 export const tiers: PriceTier[] = [
   {
     id: 'free',
+    forSale: false,
     name: { en: 'Free', zh: '免费' },
     tagline: {
-      en: 'A permanent product page. The link is nofollow.',
-      zh: '一页永久产品页。链接为 nofollow。',
+      en: 'No longer sold. A listing already on the site stays as it is.',
+      zh: '已停售。已经在架的收录保持原样。',
     },
     price: '$0',
     amountCents: 0,
     unit: { en: 'forever', zh: '永远' },
     features: {
-      en: [
-        'Reviewed by hand',
-        'Permanent page',
-        'Nofollow link',
-        'Weekly board eligible',
-      ],
-      zh: [
-        '人工审核',
-        '永久产品页',
-        'nofollow 链接',
-        '可参与每周榜',
-      ],
+      en: ['Not offered', 'Existing pages stay up', 'Their link attributes stay as they are'],
+      zh: ['不再提供', '已有页面保留', '已有链接属性不变'],
     },
-    cta: { en: 'Submit free', zh: '免费提交' },
+    cta: { en: 'Not offered', zh: '已停售' },
   },
   {
     id: 'boost',
-    name: { en: 'Boost', zh: '加速' },
+    name: { en: 'Submission', zh: '提交' },
     tagline: {
-      en: 'A permanent dofollow backlink, a verified badge, and a highlighted row.',
-      zh: '永久 dofollow 反链、认证徽章，以及榜单高亮行。',
+      en: 'A permanent product or app page, with a permanent dofollow backlink.',
+      zh: '永久产品页或应用页，带永久 dofollow 反链。',
     },
-    price: '$10',
-    amountCents: 1000,
-    saleCents: 499,
+    price: '$4.99',
+    amountCents: 499,
     unit: { en: 'one-time', zh: '一次性' },
     features: {
       en: [
-        'Everything in Free launch',
-        'Gold verified badge',
-        'Highlighted gold row on the board',
-        'Always dofollow backlink',
+        'One-time payment',
+        'Permanent product or app page',
+        'Permanent dofollow backlink',
+        'Live when payment succeeds',
       ],
       zh: [
-        '包含免费收录全部权益',
-        '金色认证徽章',
-        '榜单金色高亮行',
+        '一次性付款',
+        '永久产品页或应用页',
         '永久 dofollow 反链',
+        '付款成功后上线',
       ],
     },
-    cta: { en: 'Boost', zh: '加速' },
-    badge: { en: 'Most popular', zh: '最多人选' },
+    cta: { en: 'Submit', zh: '提交' },
   },
   {
     id: 'standard',
@@ -109,7 +97,7 @@ export const tiers: PriceTier[] = [
     unit: { en: 'one-time', zh: '一次性' },
     features: {
       en: ['When payment succeeds', 'Permanent dofollow', 'Listed above free', 'Weekly board eligible'],
-      zh: ['付款成功后上线', '永久 dofollow', '排在免费收录之前', '可参与每周榜'],
+      zh: ['付款成功后上线', '永久 dofollow', '已停售', '可参与每周榜'],
     },
     cta: { en: 'Standard', zh: '标准' },
   },
@@ -198,10 +186,10 @@ export const adPlans: AdPlan[] = [
   {
     id: 'board',
     name: { en: 'Launch board ad', zh: '发布榜广告' },
-    price: '$29',
-    weeklyCents: 2900,
+    price: '$9.99',
+    weeklyCents: 999,
     bundleWeeks: 4,
-    bundleCents: 11600,
+    bundleCents: 3996,
     unit: { en: '/ week', zh: '/ 周' },
     where: {
       en: 'One sponsored banner on the launch board, under the top 3',
@@ -232,12 +220,10 @@ export const adPlans: AdPlan[] = [
   {
     id: 'sidebar',
     name: { en: 'Right sidebar ad', zh: '右栏广告' },
-    price: '$19',
-    weeklyCents: 1900,
-    saleWeeklyCents: 900,
+    price: '$9.99',
+    weeklyCents: 999,
     bundleWeeks: 4,
-    bundleCents: 7600,
-    saleBundleCents: 3200,
+    bundleCents: 3996,
     unit: { en: '/ week', zh: '/ 周' },
     where: {
       en: 'The rail on the homepage and the just-added feed',
@@ -255,7 +241,7 @@ export const adPlans: AdPlan[] = [
       ],
       zh: ['首页 + 最新收录页的右栏顶部', '卡片形态，含 logo 与一句话', '展示 7 天，周一起算'],
     },
-    bundle: { en: 'Four-week bundle available', zh: '可连投 4 周' },
+    bundle: { en: 'Four weeks is four times the weekly price', zh: '连订 4 周按周价乘 4' },
   },
   {
     /**
@@ -266,10 +252,10 @@ export const adPlans: AdPlan[] = [
      */
     id: 'app',
     name: { en: 'App showcase', zh: 'APP 广告位' },
-    price: '$39',
-    weeklyCents: 3900,
+    price: '$9.99',
+    weeklyCents: 999,
     bundleWeeks: 4,
-    bundleCents: 15600,
+    bundleCents: 3996,
     unit: { en: '/ week', zh: '/ 周' },
     where: {
       en: 'Three spots on the homepage: the hero rail and both directory rails',
@@ -288,7 +274,7 @@ export const adPlans: AdPlan[] = [
       ],
       zh: ['首屏左栏 + 榜单左右两栏，共三处', '卡片形态，含图标、名称与一句话', '展示 7 天，周一起算', '每周只卖给一个应用'],
     },
-    bundle: { en: 'Four-week bundle available', zh: '可连投 4 周' },
+    bundle: { en: 'Four weeks is four times the weekly price', zh: '连订 4 周按周价乘 4' },
   },
 ]
 
@@ -301,7 +287,7 @@ export const comparison: { label: Pair; values: Pair[] }[] = [
   {
     label: { en: 'Go live', zh: '上线' },
     values: [
-      { en: 'Reviewed by hand', zh: '人工审核' },
+      { en: 'Not for sale', zh: '已停售' },
       { en: 'When payment succeeds', zh: '付款成功后上线' },
       { en: 'When payment succeeds', zh: '付款成功后上线' },
       { en: 'When payment succeeds', zh: '付款成功后上线' },
@@ -362,45 +348,45 @@ export const comparison: { label: Pair; values: Pair[] }[] = [
 
 export const pricingFaq: { q: Pair; a: Pair }[] = [
   {
-    q: { en: 'Does Boost buy votes?', zh: '加速会买票吗？' },
+    q: { en: 'Does a submission buy votes?', zh: '提交会买票吗？' },
     a: {
-      en: 'No. The top 3 is decided by upvotes only. Below the top 3, a Boost listing is placed above free listings, with a gold badge and a highlighted row.',
-      zh: '不会。前三名只由投票决定。前三名以下，Boost 排在免费收录之前，并带金色认证徽章和高亮行。',
+      en: 'No. The weekly board is ranked by upvotes. Paying does not add votes.',
+      zh: '不会。每周榜按投票排序。付款不增加票数。',
     },
   },
   {
     q: { en: 'When does my launch go live?', zh: '我的发布什么时候上线？' },
     a: {
-      en: 'Paid listings go live when payment succeeds. We review free listings by hand. The median time is shown on the stats page; plan for up to 7–14 days when it is busy.',
-      zh: '付费档在付款成功后自动发布。免费收录由人工审核。中位审核时间见统计页；忙碌时请按最多 7–14 天来预期。',
+      en: 'A submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
+      zh: '提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
     },
   },
   {
     q: { en: 'How do I get a dofollow link?', zh: '怎样获得 dofollow 反链？' },
     a: {
-      en: 'Boost includes a permanent dofollow backlink. A free listing is nofollow. You do not need to display a badge to keep the link. Standard, Featured and Pro are no longer sold; a listing already paid for keeps the link and any pin until that pin date ends.',
-      zh: 'Boost 包含永久 dofollow 反链。免费收录是 nofollow。不需要展示徽章来保留链接。标准、精选和专业档已停售；已经付款的收录保留链接，置顶保留到原定日期结束。',
+      en: 'The $4.99 submission includes a permanent dofollow backlink on the product or app page. You do not need to display a badge to keep it. When an ad week ends, the ad comes down and that page link stays dofollow.',
+      zh: '4.99 美元的提交包含产品页或应用页上的永久 dofollow 反链。不需要展示徽章来保留这条链接。广告周结束后，广告位撤下，页面上的这条链接仍是 dofollow。',
     },
   },
   {
     q: { en: 'Can I change the plan after I submit?', zh: '提交后还能改方案吗？' },
     a: {
-      en: 'Pick the plan on the submit form before you pay. The server calculates the amount from that plan; the browser cannot change what you are charged.',
-      zh: '请在提交表单里先选好方案再付款。金额由服务端按该方案计算，浏览器无法改写实际收费。',
+      en: 'Product and app submissions use the same one-time price. The server calculates the amount; the browser cannot change what you are charged.',
+      zh: '产品提交和应用提交用同一个一次性价格。金额由服务端计算，浏览器无法改写实际收费。',
     },
   },
   {
     q: { en: 'How do ad spots work?', zh: '广告位怎么运作？' },
     a: {
-      en: 'The launch board ad is one banner under the top 3, one brand per week, Monday to Sunday. The sidebar is rented by the week on the same calendar. Nothing renews. Billboard name-your-price bids are closed; a bid already paid stays on the board.',
-      zh: '发布榜广告是前三名下面的一条横幅，每周一个品牌，周一到周日。右栏按同一周历租用。不会自动续费。Billboard 出价已停止；已经付款的出价仍留在榜上。',
+      en: 'Every ad slot is $9.99 per week, Monday to Sunday: the launch board, the sidebar, and the app showcase. Four weeks is four times that weekly price. Nothing renews. When the week ends, the ad placement ends. The product or app page stays, and its outbound link stays a permanent dofollow. New Billboard bids are closed; a bid already paid stays on the board.',
+      zh: '每个广告位都是每周 9.99 美元，周一到周日：发布榜、右栏和 APP 广告位。连订 4 周按周价乘 4。不会自动续费。一周结束后广告位撤下。产品页或应用页继续留在站上，外链保持永久 dofollow。Billboard 新出价已关闭；已经付款的出价仍留在榜上。',
     },
   },
   {
     q: { en: 'Is anything a subscription?', zh: '有订阅吗？' },
     a: {
-      en: 'No. Listings and Billboard are one-time. Only the sidebar is a weekly rental, and nothing renews automatically.',
-      zh: '没有。收录与 Billboard 都是一次付清。只有右栏按周租用，且不会自动续费。',
+      en: 'No. A submission is one payment. An ad slot is one week at a time, and nothing renews automatically.',
+      zh: '没有。提交是一次付清。广告位按周购买，不会自动续费。',
     },
   },
   {
@@ -421,8 +407,8 @@ export const listingBenefits: { title: Pair; body: Pair }[] = [
   {
     title: { en: 'A dofollow link when you pay', zh: '付费即得 dofollow 反链' },
     body: {
-      en: 'Dofollow on paid listings, nofollow on free ones — either way the page stays online.',
-      zh: '付费收录给 dofollow 外链，免费收录是 nofollow —— 页面照样永久保留。',
+      en: 'The submission fee includes a permanent dofollow backlink. The page stays online after an ad week ends.',
+      zh: '提交费包含永久 dofollow 反链。广告周结束后，页面继续留在站上。',
     },
   },
   {

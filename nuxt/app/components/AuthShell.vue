@@ -30,15 +30,15 @@ const points = computed(() => [
   {
     title: pick('付费位置一次付清', 'Paid placement is one payment'),
     body: pick(
-      'Boost 是一次付清。周广告到期即下架，不会自动续费。',
-      'Boost is one payment. A weekly ad comes down when its week ends and does not renew.',
+      '提交是一次付清。周广告到期即下架，页面留下，不会自动续费。',
+      'A submission is one payment. A weekly ad comes down when its week ends, the page stays, and nothing renews.',
     ),
   },
   {
     title: pick('付款成功后自动上线', 'When payment succeeds'),
     body: pick(
-      '付款成功后，Boost 收录或周广告会自动上线。',
-      'When payment succeeds, a Boost listing or a weekly ad goes live automatically.',
+      '付款成功后，提交或周广告会自动上线。',
+      'When payment succeeds, a submission or a weekly ad goes live automatically.',
     ),
   },
 ])

@@ -77,8 +77,8 @@ const payment = await usePayment()
  */
 const PAYABLE_PLANS = ['boost'] as const
 
-/** A new submission is free unless the URL asks for Boost. */
-const DEFAULT_PLAN = 'free'
+/** Product and app submissions both start on the paid plan. */
+const DEFAULT_PLAN = 'boost'
 
 function planFromQuery(raw: unknown): string {
   const value = String(Array.isArray(raw) ? raw[0] ?? '' : raw ?? '').trim().toLowerCase()
@@ -498,18 +498,15 @@ const currentCategoryLabel = computed(
 const selectedPlan = computed(() => plan.value)
 
 /**
- * Free and Boost are the listing plans for sale. Standard, Featured and Pro
- * stay in the price table for an old unpaid row, and they are not offered here.
- * The price on each card comes from `effectiveQuote`, the same charge checkout uses.
+ * The paid submission is the only listing plan for sale. Standard, Featured
+ * and Pro stay in the price table for an old unpaid row, and they are not
+ * offered here. The price comes from `effectiveQuote`, the same charge checkout uses.
  */
 const planOptions = computed(() =>
-  tiers.filter((entry) => entry.forSale !== false).map((entry) => {
+  tiers.filter((entry) => entry.forSale !== false && entry.amountCents > 0).map((entry) => {
     const quote = effectiveQuote('listing', entry.id)
     const name = isZh.value ? entry.name.zh : entry.name.en
-    const label =
-      entry.amountCents === 0
-        ? pick('免费提交 · $0', 'List for free · $0')
-        : isZh.value
+    const label = isZh.value
           ? `付款 ${quote.priceLabel} · ${name}`
           : `Pay ${quote.priceLabel} · ${name}`
     return {
@@ -890,7 +887,7 @@ function reset() {
           </li>
           <li class="flex gap-3">
             <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">3</span>
-            <div><p class="text-sm font-medium">{{ pick('登录并提交审核', 'Sign in and submit') }}</p><p class="mt-0.5 text-xs leading-5 text-muted-foreground">{{ pick('资料只会在你提交后进入审核队列。', 'Your app enters review only after you submit.') }}</p></div>
+            <div><p class="text-sm font-medium">{{ pick('登录并付款提交', 'Sign in and pay') }}</p><p class="mt-0.5 text-xs leading-5 text-muted-foreground">{{ pick('应用提交和产品提交一样，付款成功后上线。', 'An app submission uses the same rule as a product: it goes live when payment succeeds.') }}</p></div>
           </li>
         </ol>
       </section>

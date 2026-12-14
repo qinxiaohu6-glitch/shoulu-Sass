@@ -13,6 +13,7 @@
  * Prices still come from `effectiveQuote`, the same source checkout uses.
  */
 import { EMPTY_AD_AVAILABILITY, openAdWeeks, type AdAvailability } from '~/composables/useAds'
+import { campaignActive } from '~~/shared/content/campaign'
 import { campaignDeadlineShanghai, centsLabel } from '~~/shared/content/billboard'
 import { adPriceCents } from '~~/shared/content/pricing'
 import { effectiveQuote, type EffectiveQuote } from '~~/shared/utils/pricing-effective'
@@ -29,7 +30,8 @@ const tl = (pair: { en: string[]; zh: string[] }) => (lang.value === 'zh' ? pair
 
 const title = computed(() => {
   const boost = effectiveQuote('listing', 'boost').priceLabel
-  return pick(`免费发布。${boost} 加速。`, `Launch free. Boost for ${boost}.`)
+  const week = effectiveQuote('sidebar', '1').priceLabel
+  return pick(`提交 ${boost}，一次付清。广告位 ${week}/周。`, `Submit for ${boost}, once. Ad slots ${week}/week.`)
 })
 const lead = computed(() =>
   pick(
@@ -46,10 +48,9 @@ const lead = computed(() =>
 const metaDescription = computed(() => {
   const price = (id: string) => effectiveQuote('listing', id).priceLabel
   const week = effectiveQuote('sidebar', '1').priceLabel
-  const board = centsLabel(adPriceCents('board', 1))
   return pick(
-    `免费发布，或一次付费 Boost ${price('boost')}。发布榜广告每周 ${board}，右栏每周 ${week}。无订阅，不自动续费。`,
-    `Launch free, or pay once for Boost at ${price('boost')}. Launch-board ad ${board} a week. Sidebar ${week} a week. No subscription, nothing renews.`,
+    `提交一次 ${price('boost')}，包含永久 dofollow。每个广告位 ${week}/周。无订阅，不自动续费。`,
+    `A submission is ${price('boost')} once and includes a permanent dofollow link. Every ad slot is ${week} a week. No subscription, nothing renews.`,
   )
 })
 const promises = computed(() => [
@@ -79,64 +80,33 @@ function submitTo(id: string) {
   return `${localePath('/submit')}?plan=${id}`
 }
 
-const freePlan = computed<PlanView>(() => ({
-  id: 'free',
-  n: '1',
-  name: pick('免费发布', 'Free launch'),
-  description: pick('一页公开产品页。不需要付款。', 'A public product page. No payment required.'),
-  price: effectiveQuote('listing', 'free').priceLabel,
-  unit: pick('永久', 'forever'),
-  features: pick(
-    [
-      '进入每周发布榜，按投票排名',
-      '拥有自己的公开产品页',
-      '进入前三可获得冠军徽章',
-      '人工审核后上线',
-      '永久保留页面，链接为 nofollow',
-    ],
-    [
-      'Listed on the weekly launch board, ranked by upvotes',
-      'Your own public product page',
-      'Winner badge if you finish in the top 3',
-      'Reviewed by hand before it goes live',
-      'Permanent page with a nofollow link',
-    ],
-  ),
-  cta: pick('免费发布 ↗', 'Launch for free ↗'),
-  to: submitTo('free'),
-}))
-
 const boostPlan = computed<PlanView>(() => {
   const quote: EffectiveQuote = effectiveQuote('listing', 'boost')
   return {
     id: 'boost',
-    n: '2',
-    name: pick('加速发布', 'Boost launch'),
-    badge: pick('最多人选', 'Most popular'),
-    description: pick('永久 dofollow 反链，以及每周榜上的高亮行。', 'A permanent dofollow backlink and a highlighted row on the weekly board.'),
+    n: '1',
+    name: pick('提交', 'Submission'),
+    description: pick('产品和应用用同一规则。永久页面，永久 dofollow。', 'Products and apps use the same rule. A permanent page and a permanent dofollow link.'),
     price: quote.priceLabel,
     unit: pick('一次性', 'one-time'),
     original: quote.strikeLabel ?? undefined,
-    limited: quote.strikeLabel ? pick('限时优惠', 'LIMITED TIME') : undefined,
     features: pick(
       [
-        '包含免费发布全部权益',
-        '不用等免费名额，付款成功后上线',
-        '榜单与产品页金色认证徽章',
-        '发布榜金色高亮行',
-        '排在标准收录之前',
+        '产品提交和应用提交同一价格',
+        '付款成功后上线',
+        '永久产品页或应用页',
         '永久 dofollow 反链',
+        '一次付清，不是订阅',
       ],
       [
-        'Everything in Free launch',
+        'Product and app submissions use the same price',
         'Live when payment succeeds',
-        'Gold verified badge on the board and product page',
-        'Highlighted gold row on the launch board',
-        'Placed above free listings',
-        'Permanent dofollow backlink to your website',
+        'Permanent product or app page',
+        'Permanent dofollow backlink',
+        'One payment, not a subscription',
       ],
     ),
-    cta: pick(`加速 · ${quote.priceLabel} ↗`, `Boost for ${quote.priceLabel} ↗`),
+    cta: pick(`提交 · ${quote.priceLabel} ↗`, `Submit · ${quote.priceLabel} ↗`),
     to: submitTo('boost'),
     featured: true,
   }
@@ -149,7 +119,7 @@ const adPlans = computed<PlanView[]>(() => {
   return [
     {
       id: 'board',
-      n: '3',
+      n: '2',
       name: pick('发布榜广告', 'Launch board ad'),
       badge: pick('每周 1 个', '1 slot'),
       description: pick('前三名下面的一条赞助横幅，每周一个品牌。', 'A sponsored banner under the top 3. One brand per week.'),
@@ -177,7 +147,7 @@ const adPlans = computed<PlanView[]>(() => {
     },
     {
       id: 'sidebar',
-      n: '4',
+      n: '3',
       name: pick('右栏广告', 'Right sidebar ad'),
       badge: pick('4 个位置', '4 slots'),
       description: pick('网站每个页面旁边的一张卡片。', 'A card beside every page of the site.'),
@@ -205,7 +175,7 @@ const adPlans = computed<PlanView[]>(() => {
     },
     {
       id: 'app',
-      n: '5',
+      n: '4',
       name: pick('APP 广告位', 'App showcase'),
       badge: pick('每周 1 个应用', '1 app'),
       description: pick('首页三处同时展示你的应用：首屏左栏与榜单左右两栏。', "Your app in three homepage spots at once: the hero rail and both directory rails."),
@@ -234,11 +204,10 @@ const adPlans = computed<PlanView[]>(() => {
 })
 
 const whereItems = computed(() => [
-  { n: '1', title: pick('免费发布', 'Free launch'), body: pick('发布周榜单中的普通一行，按投票排序。', "A regular row in your launch week's board, ranked by upvotes."), spot: '1' },
-  { n: '2', title: pick('加速发布', 'Boost launch'), body: pick('金色高亮行，带认证徽章，排在免费收录之前。', 'A highlighted gold row with a verified badge, above free listings.'), spot: '2' },
-  { n: '3', title: pick('发布榜广告', 'Launch board ad'), body: pick('前三名下面的一条赞助横幅，每周一个品牌。', 'A sponsored banner under the top 3. One brand per week.'), spot: '3' },
-  { n: '4', title: pick('右栏广告', 'Right sidebar ad'), body: pick('首页右栏，以及小屏时的榜单下方。', 'Right sidebar on the homepage, under the board on smaller screens.'), spot: '4' },
-  { n: '5', title: pick('APP 广告位', 'App showcase'), body: pick('首屏左栏与榜单左右两栏，三处同时展示一个应用。', 'The hero left rail plus both directory rails — one app, three spots.'), spot: '5' },
+  { n: '1', title: pick('提交', 'Submission'), body: pick('永久产品页或应用页，外链为永久 dofollow。', 'A permanent product or app page. The outbound link is a permanent dofollow.'), spot: '1' },
+  { n: '2', title: pick('发布榜广告', 'Launch board ad'), body: pick('前三名下面的一条赞助横幅，每周一个品牌。一周后撤下。', 'A sponsored banner under the top 3. One brand per week. It comes down when the week ends.'), spot: '2' },
+  { n: '3', title: pick('右栏广告', 'Right sidebar ad'), body: pick('首页右栏，以及小屏时的榜单下方。一周后撤下。', 'Right sidebar on the homepage, under the board on smaller screens. It comes down when the week ends.'), spot: '3' },
+  { n: '4', title: pick('APP 广告位', 'App showcase'), body: pick('首屏左栏与榜单左右两栏。一周后撤下，应用页仍留在站上。', 'The hero left rail plus both directory rails. The ad comes down after the week; the app page stays.'), spot: '4' },
 ])
 
 const hoverSpot = ref('')
@@ -248,18 +217,6 @@ function focus(spot: string) {
 function blur() {
   hoverSpot.value = ''
 }
-
-const compareRows = computed(() => [
-  { label: pick('价格', 'Price'), free: freePlan.value.price, boost: `${boostPlan.value.price} ${boostPlan.value.unit}` },
-  { label: pick('何时上线', 'Goes live'), free: pick('人工审核', 'Reviewed by hand'), boost: pick('付款成功后', 'When payment succeeds') },
-  { label: pick('发布周', 'Launch week'), free: pick('任意开放周', 'Any open week'), boost: pick('任意开放周', 'Any open week') },
-  { label: pick('进入每周发布榜', 'Listed on the weekly board'), free: '✓', boost: '✓' },
-  { label: pick('前三名冠军徽章', 'Winner badge for the top 3'), free: '✓', boost: '✓' },
-  { label: pick('金色认证徽章', 'Gold verified badge'), free: '—', boost: '✓' },
-  { label: pick('排在免费收录之前', 'Placed above free listings'), free: '—', boost: '✓' },
-  { label: pick('金色高亮行', 'Highlighted gold row'), free: '—', boost: '✓' },
-  { label: pick('反链', 'Backlink'), free: 'nofollow', boost: pick('始终 dofollow', 'always dofollow') },
-])
 
 const openFaq = ref<number | null>(null)
 const deadline = campaignDeadlineShanghai()
@@ -340,7 +297,7 @@ const faqSchema = computed(() =>
 
 useSeo({
   title: computed(() =>
-    pick('定价：免费发布或付费加速 · dirtool', 'Pricing: launch free or boost your launch · dirtool'),
+    pick('定价：提交与广告位 · dirtool', 'Pricing: submission and ad slots · dirtool'),
   ),
   description: metaDescription,
 })
@@ -392,8 +349,7 @@ useHead({
 
         <section id="plans" class="pb-section" aria-labelledby="pb-plans-title">
           <h2 id="pb-plans-title" class="sr-only">{{ pick('收录方案', 'Listing plans') }}</h2>
-          <div class="pb-card-grid pb-card-grid--two">
-            <DirectoryPricingPlanCard :plan="freePlan" />
+          <div class="pb-card-grid pb-card-grid--one">
             <DirectoryPricingPlanCard :plan="boostPlan" />
           </div>
         </section>
@@ -455,25 +411,15 @@ useHead({
         </section>
 
         <section class="pb-section" aria-labelledby="pb-compare-title">
-          <h2 id="pb-compare-title">{{ pick('免费 vs 加速', 'Free vs Boost') }}</h2>
-          <div class="pb-table-wrap">
-            <table class="pb-table">
-              <thead>
-                <tr>
-                  <th scope="col">{{ pick('对比', 'Compare') }}</th>
-                  <th scope="col">{{ pick('免费', 'Free') }}</th>
-                  <th scope="col" class="is-boost">{{ pick('加速', 'Boost') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in compareRows" :key="row.label">
-                  <th scope="row">{{ row.label }}</th>
-                  <td>{{ row.free }}</td>
-                  <td class="is-boost">{{ row.boost }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <h2 id="pb-compare-title">{{ pick('提交包含什么', 'What a submission includes') }}</h2>
+          <ul class="pb-card__features">
+            <li v-for="feature in boostPlan.features" :key="feature">
+              <span class="pb-check" aria-hidden="true">✓</span>{{ feature }}
+            </li>
+          </ul>
+          <p class="pb-fine">
+            {{ pick('广告位到期后只撤下广告。产品页或应用页继续留在站上，外链保持永久 dofollow。', 'When an ad week ends, only the ad comes down. The product or app page stays, and its outbound link stays a permanent dofollow.') }}
+          </p>
         </section>
 
         <section class="pb-section" aria-labelledby="pb-faq-title">
@@ -502,7 +448,7 @@ useHead({
           <p class="pb-fine">
             {{ pick('页面价格即为实付。It goes live when payment succeeds. 不承诺搜索排名、流量或域名权重。', 'The price on the page is what you pay. It goes live when payment succeeds. No promise of search rank, traffic, or domain authority.') }}
           </p>
-          <p v-if="campaignDeadlineShanghai()" class="pb-fine">
+          <p v-if="campaignActive() && campaignDeadlineShanghai()" class="pb-fine">
             {{ pick(`当前优惠截止 ${deadline}（上海时间）。`, `Current pricing ends ${deadline} Asia/Shanghai.`) }}
           </p>
         </footer>
@@ -516,10 +462,9 @@ useHead({
 
         <article class="pb-mini-ad">
           <span class="pb-mini-ad__tag">{{ pick('Billboard', 'Billboard') }}</span>
-          <strong>{{ pick('你的广告放这里', 'Your ad here') }}</strong>
-          <p>{{ pick('首页 Billboard Top 5，付款成功后进入排名。', 'Billboard Top 5 on the homepage. It goes live when payment succeeds.') }}</p>
-          <div class="pb-mini-ad__price">{{ pick('起', 'from') }} {{ effectiveQuote('billboard', 'floor').priceLabel }} <small>{{ pick('一次性', 'one-time') }}</small></div>
-          <NuxtLink :to="`${localePath('/billboard')}#claim`">{{ pick('认领展示位', 'Claim a spot') }} ↗</NuxtLink>
+          <strong>{{ pick('新出价已关闭', 'New bids are closed') }}</strong>
+          <p>{{ pick('已经付款的 Billboard 仍留在榜上。新的广告请订每周广告位。', 'A Billboard placement already paid for stays on the board. New ads use the weekly slots.') }}</p>
+          <NuxtLink :to="localePath('/billboard')">{{ pick('查看说明', 'Read the notice') }} ↗</NuxtLink>
         </article>
 
         <article v-for="slot in 2" :key="slot" class="pb-mini-ad">
@@ -580,6 +525,7 @@ useHead({
 .pb-section h2 { margin: 0 0 10px; font-size: 23px; letter-spacing: -.025em; color: var(--pb-ink); }
 .pb-section__intro { margin: 0 0 18px; font-size: 13px; color: var(--pb-muted); }
 .pb-card-grid { display: grid; gap: 14px; }
+.pb-card-grid--one { max-width: 420px; }
 .pb-card-grid--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pb-card-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; }
 .pb-card { display: flex; flex-direction: column; min-width: 0; padding: 20px; border: 1px solid var(--pb-line); border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(20,20,20,.03); }

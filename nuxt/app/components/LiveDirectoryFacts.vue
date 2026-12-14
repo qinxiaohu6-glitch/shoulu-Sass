@@ -29,7 +29,7 @@ function listingsLine(count: number): string {
 }
 
 function queueLine(count: number): string {
-  return pick(`${count} 条免费收录等待审核`, freeQueueLine(count))
+  return pick(`${count} 条未付款收录等待付款`, freeQueueLine(count))
 }
 
 function billboardLine(count: number): string {
