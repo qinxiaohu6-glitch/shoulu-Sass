@@ -34,6 +34,7 @@
  */
 import type { SectionTabItem } from '~/utils/directory-ui'
 import type { Tool } from '~~/shared/types/catalog'
+import { sortWeeklyPlacement } from '~~/shared/utils/board-listing'
 import { hasChineseCopy } from '~~/shared/utils/catalog'
 import { CHECKED_BLOCK, FEATURES_EMPTY, PRICING_EMPTY, RELATED_HEADING } from '~~/shared/utils/batch2'
 import { listingDocumentTitle } from '~~/shared/utils/listing-title'
@@ -185,12 +186,22 @@ const boardData = await useBoardData()
 const topPicks = computed(() => {
   const directory = mergeDirectory(orderedTools(lang.value, overrides.value), submitted.value, overrides.value)
   const bySlug = new Map(directory.map((entry) => [entry.slug, entry]))
-  return (boardData.value.current?.ranking ?? [])
-    .filter((row) => row.votes > 0)
-    .map((row) => bySlug.get(row.slug))
-    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
-    .filter((entry) => entry.slug !== tool.value!.slug)
+  const ranked = (boardData.value.current?.ranking ?? []).filter((row) => row.votes > 0)
+  const rows = ranked
+    .map((row) => {
+      const entry = bySlug.get(row.slug)
+      return entry ? { entry, votes: Number(row.votes) || 0, priorRank: row.rank } : null
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row))
+    .filter((row) => row.entry.slug !== tool.value!.slug)
+  return sortWeeklyPlacement(rows, (row) => ({
+    slug: row.entry.slug,
+    paid: Boolean(row.entry.is_paid),
+    votes: row.votes,
+    priorRank: row.priorRank,
+  }))
     .slice(0, 5)
+    .map((row) => row.entry)
 })
 
 /**

@@ -4,7 +4,7 @@ import { centsLabel } from '~~/shared/content/campaign'
 import { adPriceCents } from '~~/shared/content/pricing'
 import { englishCount } from '~~/shared/utils/english-count'
 import { liveRankingRows } from '~~/shared/utils/archive-rows'
-import { isoWeekId } from '~~/shared/utils/iso-week'
+import { listingBoardWeekId, sortWeeklyPlacement } from '~~/shared/utils/board-listing'
 import { weekFromQuery, weekPresentation } from '~~/shared/utils/weekly-board'
 import { adAfterRank } from '~~/shared/utils/feed-ad'
 import { effectiveQuote } from '~~/shared/utils/pricing-effective'
@@ -136,8 +136,15 @@ const lastWeekTop3 = computed(() => {
   if (!week) return []
   // A row whose listing has since been deleted has no name to show and no page
   // to link to, so it drops out and the podium takes the next live listing.
-  return liveRankingRows(week.ranking, all.value)
-    .filter((row) => Number(row.votes) > 0)
+  return sortWeeklyPlacement(
+    liveRankingRows(week.ranking, all.value).filter((row) => Number(row.votes) > 0),
+    (row) => ({
+      slug: row.slug,
+      paid: Boolean(row.tool.is_paid),
+      votes: Number(row.votes) || 0,
+      priorRank: row.rank,
+    }),
+  )
     .slice(0, 3)
     .map((row, i) => ({
       slug: row.slug,
@@ -203,27 +210,21 @@ function decorate(
 }
 
 /**
- * One continuous board, grouped by ISO week — aligned with ProductsBoost.
+ * One continuous board, grouped by ISO week.
  *
- * Each week's list is the products that were *listed in that week* (from each
- * listing's real `created_at`), not only the handful with votes. This is the
- * key difference from the old board: on ProductsBoost a week shows every
- * launch from that week (including 0-vote ones), sorted by votes. Vote counts
- * are merged in from `/api/board`; a product with no vote still appears and
- * sorts last. Paid/boosted rows are pinned above the vote ranks. All week
- * ids and timestamps come from real data — nothing is invented.
+ * Each week's list is the products that *went live* that week. A submission
+ * carries `live_at` (payment time, or the owner's approval time). Catalogue
+ * rows and older hand-added rows have no approval stamp and stay on
+ * `created_at`, so they do not vanish. Vote counts are merged in from
+ * `/api/board`; a product with no vote still appears. Paid listings stay
+ * ahead of listings the owner approved by hand. Inside that block, a
+ * highlight then votes decide. All week ids come from real timestamps.
  */
-function weekOfCreatedAt(value: unknown): string {
-  if (!value || typeof value !== 'string') return ''
-  const ms = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00.000Z` : value)
-  return Number.isFinite(ms) ? isoWeekId(new Date(ms)) : ''
-}
-
-/** Every public listing bucketed by the ISO week it was created in. */
+/** Every public listing bucketed by the UTC ISO week it went live. */
 const allByWeek = computed(() => {
   const map = new Map<string, typeof all.value>()
   for (const tool of all.value) {
-    const wk = weekOfCreatedAt((tool as { created_at?: string }).created_at)
+    const wk = listingBoardWeekId(tool)
     if (!wk) continue
     const bucket = map.get(wk) ?? []
     bucket.push(tool)
@@ -260,10 +261,11 @@ const activeWeekId = computed(() => {
 })
 
 /**
- * The board shows ONE week at a time — the selected week's listings, sorted by
- * paid weight then votes (ProductsBoost's behavior). Time travel is the
- * WeekSwitcher's job; no infinite stacking. Vote counts come from that week's
- * `/api/board` response; a listing with no vote still appears and sorts last.
+ * The board shows ONE week at a time — the selected week's listings. Paid
+ * listings stay ahead of listings the owner approved by hand; inside each
+ * group a highlight, then votes. Time travel is the WeekSwitcher's job; no
+ * infinite stacking. Vote counts come from that week's `/api/board` response;
+ * a listing with no vote still appears and sorts last in its group.
  */
 const weekGroups = computed<WeekGroup[]>(() => {
   const payload = boardData.value
@@ -279,20 +281,23 @@ const weekGroups = computed<WeekGroup[]>(() => {
   const boardWeek = [payload.current, payload.week, ...(payload.history ?? [])].find(
     (week) => week?.id === id,
   )
-  for (const row of boardWeek?.ranking ?? []) votesBySlug.set(row.slug, Number(row.votes) || 0)
+  const rankBySlug = new Map<string, number>()
+  for (const row of boardWeek?.ranking ?? []) {
+    votesBySlug.set(row.slug, Number(row.votes) || 0)
+    if (row.rank != null) rankBySlug.set(row.slug, row.rank)
+  }
 
-  const rows = tools
-    .map((tool, index) => decorate(tool, tool.slug, votesBySlug.get(tool.slug) ?? 0, index + 1))
-    .sort((a, b) => {
-      const aPaid = a.badges.length > 0 ? 1 : 0
-      const bPaid = b.badges.length > 0 ? 1 : 0
-      if (aPaid !== bPaid) return bPaid - aPaid
-      if (a.votes !== b.votes) return b.votes - a.votes
-      const aRank = boardWeek?.ranking?.find((r) => r.slug === a.slug)?.rank ?? 9999
-      const bRank = boardWeek?.ranking?.find((r) => r.slug === b.slug)?.rank ?? 9999
-      return aRank - bRank || a.rank - b.rank
-    })
-    .map((row, index) => ({ ...row, rank: index + 1 }))
+  const decorated = tools.map((tool, index) =>
+    decorate(tool, tool.slug, votesBySlug.get(tool.slug) ?? 0, index + 1),
+  )
+  const rows = sortWeeklyPlacement(decorated, (row, index) => ({
+    slug: row.slug,
+    paid: Boolean(row.is_paid),
+    highlighted: row.badges.length > 0,
+    votes: row.votes,
+    priorRank: rankBySlug.get(row.slug),
+    order: index,
+  })).map((row, index) => ({ ...row, rank: index + 1 }))
 
   if (!tools.length) return []
   const presentation = weekPresentation(id)

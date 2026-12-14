@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Week } from '~~/shared/types/catalog'
 import { WEEKLY_EMPTY_COPY } from '~~/shared/content/weekly-empty'
+import { listingBoardWeekId, sortWeeklyPlacement } from '~~/shared/utils/board-listing'
 import { isIsoWeekId, weekFromQuery } from '~~/shared/utils/weekly-board'
 import { liveRankingRows } from '~~/shared/utils/archive-rows'
 import { breadcrumbSchema, itemListSchema } from '~~/shared/utils/schema'
@@ -48,35 +49,86 @@ function shortWeek(id: string): string {
   return id.replace(/^\d{4}-/, '')
 }
 
+/**
+ * One week's table.
+ *
+ * Membership is submissions that went live this week (`live_at`, including
+ * those with no votes yet) plus any live listing that already has votes
+ * recorded for this week. Catalogue seeds have no `live_at`; they stay on
+ * the homepage week of `created_at`, and on this page only when they have
+ * votes, so a quiet catalogue row is not inserted into an old vote table.
+ * A deleted slug stays out. Paid listings take the leading ranks;
+ * a listing the owner approved by hand cannot pass them. Votes order each
+ * group. Rank numbers are assigned after that, so the change column compares
+ * the same order on the previous week.
+ */
+function placedRows(week: Week) {
+  const seen = new Set<string>()
+  const items: {
+    slug: string
+    name: string
+    short: string
+    paid: boolean
+    votes: number
+    priorRank?: number
+  }[] = []
+  for (const row of liveRankingRows(week.ranking, directory.value)) {
+    const votes = Number(row.votes) || 0
+    if (votes < 1 && listingBoardWeekId(row.tool) !== week.id) continue
+    seen.add(row.slug)
+    items.push({
+      slug: row.slug,
+      name: row.tool.name,
+      short: row.tool.short,
+      paid: Boolean(row.tool.is_paid),
+      votes,
+      priorRank: row.rank,
+    })
+  }
+  for (const tool of directory.value) {
+    if (seen.has(tool.slug) || !tool.live_at) continue
+    if (listingBoardWeekId(tool) !== week.id) continue
+    seen.add(tool.slug)
+    items.push({
+      slug: tool.slug,
+      name: tool.name,
+      short: tool.short,
+      paid: Boolean(tool.is_paid),
+      votes: 0,
+    })
+  }
+  return sortWeeklyPlacement(items, (row, index) => ({
+    slug: row.slug,
+    paid: row.paid,
+    votes: row.votes,
+    priorRank: row.priorRank,
+    order: index,
+  })).map((row, index) => ({ ...row, rank: index + 1 }))
+}
+
 function rowsOf(week: Week, previous: Week | undefined) {
   const prev = new Map<string, number>()
-  previous?.ranking.forEach((row, index) => {
-    prev.set(row.slug, row.rank ?? index + 1)
+  if (previous) {
+    for (const row of placedRows(previous)) prev.set(row.slug, row.rank)
+  }
+  return placedRows(week).map((row) => {
+    const before = prev.get(row.slug)
+    const move: Move = before === undefined
+      ? { kind: 'new', delta: 0 }
+      : before === row.rank
+        ? { kind: 'flat', delta: 0 }
+        : before > row.rank
+          ? { kind: 'up', delta: before - row.rank }
+          : { kind: 'down', delta: row.rank - before }
+    return {
+      rank: row.rank,
+      slug: row.slug,
+      name: row.name,
+      short: row.short,
+      votes: row.votes,
+      move,
+    }
   })
-  // The archive keeps the slug that was live that week. A listing that has
-  // since been deleted has no name and no page, so its row leaves the table
-  // instead of printing a slug and linking to a 404.
-  return liveRankingRows(week.ranking, directory.value)
-    .filter((row) => Number(row.votes) > 0)
-    .map((row, index) => {
-      const rank = row.rank ?? index + 1
-      const before = prev.get(row.slug)
-      const move: Move = before === undefined
-        ? { kind: 'new', delta: 0 }
-        : before === rank
-          ? { kind: 'flat', delta: 0 }
-          : before > rank
-            ? { kind: 'up', delta: before - rank }
-            : { kind: 'down', delta: rank - before }
-      return {
-        rank,
-        slug: row.slug,
-        name: row.tool.name,
-        short: row.tool.short,
-        votes: Number(row.votes) || 0,
-        move,
-      }
-    })
 }
 
 const panels = computed<Panel[]>(() => {
@@ -148,8 +200,8 @@ async function selectWeek(id: string) {
 const title = computed(() => pick('本周产品榜', 'Weekly product leaderboard'))
 const lead = computed(() =>
   pick(
-    '每周一重置，按登录用户的投票数排名。付费置顶在首页优先展示，但不影响这里的票数排名。',
-    'Resets every Monday. Ranked by votes from signed-in users. Paid placements are pinned on the homepage but do not affect this ranking.',
+    '每周一重置。收录归到它上线的那一周，不按提交时间。已经付款的收录排在站长手动批准的前面，同一组里按票数排。付款不增加票数。',
+    'Resets every Monday. A listing joins the week it went live, not the week it was submitted. Paid listings stay ahead of listings the owner approved by hand, and votes order each group. Paying does not add votes.',
   ),
 )
 

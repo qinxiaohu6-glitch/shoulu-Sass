@@ -18,6 +18,7 @@
 import catalogJson from '~~/shared/content/catalog.json'
 import { submissionTagError } from '~~/shared/utils/batch2'
 import { categories, categoryBySlug, isoWeekId, slugify as slugifyText } from '~~/shared/utils/catalog'
+import { listingLiveAtMs } from '~~/shared/utils/board-listing'
 import {
   isPaidSubmissionPlan,
   listingFollow,
@@ -866,6 +867,12 @@ export function publicTool(row: SubmissionRow, votesWeek = 0): Tool {
   const votes = Number(votesWeek) || 0
   const detailEn = parseDetail(row.detail_en)
   const detailZh = parseDetail(row.detail_zh)
+  const liveMs = listingLiveAtMs({
+    plan: row.plan,
+    paidAt: row.paid_at,
+    reviewedAt: row.reviewed_at,
+    createdAt: row.created_at,
+  })
   return {
     slug: row.slug,
     listing_type: row.listing_type || 'website',
@@ -892,12 +899,14 @@ export function publicTool(row: SubmissionRow, votesWeek = 0): Tool {
     }),
     featured_until: '',
     // Which tier was paid for. The homepage offer slots read this so a real
-    // Featured or Pro order can replace its recruit card. It does not change
-    // rank, the dofollow flag, or what checkout charges.
+    // Featured or Pro order can replace its recruit card. Board order uses
+    // `is_paid` (the invoice), not this string. It does not change the
+    // dofollow flag or what checkout charges.
     plan: row.plan,
     votes_total: votes,
     votes_week: votes,
     created_at: isoDate(row.created_at),
+    ...(liveMs == null ? {} : { live_at: new Date(liveMs).toISOString() }),
     maker: row.maker || '',
     shots: safeShots(row.shots),
     // Only attach a locale block when the operator actually wrote one.

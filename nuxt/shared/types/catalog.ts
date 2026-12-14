@@ -61,6 +61,12 @@ export interface Tool {
   votes_total: number
   votes_week: number
   created_at: string
+  /**
+   * When a community submission joined the weekly board, as an ISO instant.
+   * Paid rows use the payment time. Owner-approved rows use the approval
+   * time. Catalogue rows omit it and the board falls back to `created_at`.
+   */
+  live_at?: string
   maker: string
   shots: string[]
   /** Editorial sections. Absent on most records until the admin fills them. */
