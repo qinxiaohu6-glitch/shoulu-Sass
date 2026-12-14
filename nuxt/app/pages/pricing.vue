@@ -17,6 +17,7 @@ import { campaignActive } from '~~/shared/content/campaign'
 import { campaignDeadlineShanghai, centsLabel } from '~~/shared/content/billboard'
 import { adPriceCents } from '~~/shared/content/pricing'
 import { effectiveQuote, type EffectiveQuote } from '~~/shared/utils/pricing-effective'
+import { sortWeeklyPlacement } from '~~/shared/utils/board-listing'
 import { liveRankingRows } from '~~/shared/utils/archive-rows'
 import { pricingFaq } from '~~/shared/content/pricing'
 import { tools } from '~~/shared/utils/catalog'
@@ -295,8 +296,15 @@ const lastWeekTop3 = computed(() => {
   if (!week) return []
   // Rows whose listing no longer exists would print a slug as the product name
   // and link to a 404; the archive keeps the old slug, so it is filtered here.
-  return liveRankingRows(week.ranking, tools)
-    .sort((a, b) => Number(b.votes) - Number(a.votes))
+  return sortWeeklyPlacement(
+    liveRankingRows(week.ranking, tools).filter((row) => Number(row.votes) > 0),
+    (row) => ({
+      slug: row.slug,
+      paid: Boolean(row.tool.is_paid),
+      votes: Number(row.votes) || 0,
+      priorRank: row.rank,
+    }),
+  )
     .slice(0, 3)
     .map((row, index) => ({
       rank: index + 1,

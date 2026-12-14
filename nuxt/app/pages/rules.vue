@@ -132,23 +132,23 @@ const sections = computed<RuleSection[]>(() => [
   },
   {
     id: 'paying',
-    heading: pick('付费不改变排名', 'Paying never changes rank'),
+    heading: pick('付费不买票', 'Paying does not buy votes'),
     lead: pick(
       '付费买的是 dofollow 链接，以及那一周的广告位。它买不到票。',
       'Paying buys a dofollow link, and a week of ad display when you book a slot. It does not buy votes.',
     ),
     items: [
       pick(
-        '付费不会增加票数、不会改变任何一票的权重、不会把产品往榜单上推。',
-        'A payment adds no votes, changes no vote’s weight, and moves nothing up the board.',
+        '付费不会增加票数，也不会改变任何一票的权重。',
+        'A payment adds no votes and changes no vote’s weight.',
       ),
       pick(
-        '每周榜上的收录用同一套票数竞争。',
-        'Listings on the weekly board compete on the same vote count.',
+        '首页周榜和每周榜上，已经付款的收录排在站长手动批准的收录前面。手动批准的不会排到付费收录前面，也不会占掉付费收录的名次。同一组里票数多的排前面。',
+        'On the homepage board and the weekly board, a listing that has been paid stays ahead of every listing the owner approved by hand. A manual approval does not rank above a paid listing or take its place. Inside each group, more votes rank higher.',
       ),
       pick(
-        '目录页的排序（付费在前）和每周榜单的排序（票数在前）是两件不同的事，不要混在一起看。',
-        'Directory order, where paid listings come first, is a different thing from board order, which is votes first. They are not the same list.',
+        '目录页的排序（付费在前、然后是精选）和这两张榜不是同一张表。广告位不占投票名次。',
+        'Directory order, paid then featured, is a different list. An ad slot does not take a vote rank.',
       ),
     ],
   },

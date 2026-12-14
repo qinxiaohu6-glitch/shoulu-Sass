@@ -102,14 +102,15 @@ test('homepage renders one board grouped by week, paid rows highlighted, no mont
   assert.match(home, /pb-week-head/)
   assert.match(home, /No votes on the board yet\./)
   assert.match(home, /pb-row--podium/)
-  // Each week lists the products listed in that week (real created_at), not
-  // only the few with votes — so every launch shows and none repeat across weeks.
-  assert.match(home, /weekOfCreatedAt/)
-  assert.match(home, /created_at/)
-  assert.match(home, /isoWeekId/)
+  // Each week lists the products that went live that week (`live_at`, else
+  // `created_at`), not only the few with votes.
+  assert.match(home, /listingBoardWeekId/)
+  assert.match(home, /live_at/)
   assert.match(home, /votesBySlug/)
-  // Paid/boosted rows are pinned and highlighted inside each week.
-  assert.match(home, /aPaid/)
+  // Paid listings stay ahead of owner-approved ones. A highlight still
+  // orders rows inside that group.
+  assert.match(home, /sortWeeklyPlacement/)
+  assert.match(home, /paid: Boolean\(row\.is_paid\)/)
   assert.match(home, /BOOST/)
   // The last week's podium rail reads the archive, not invented numbers.
   assert.match(home, /lastWeekTop3/)

@@ -137,8 +137,8 @@ const groups = computed<AnswerGroup[]>(() => [
       {
         q: pick('付费能提高排名吗？', 'Does paying improve my rank?'),
         a: pick(
-          '不能。付费不增加票数、不改变任何一票的权重、不会把产品往榜单上推。每周榜上的收录用同一套票数竞争。',
-          'No. A payment adds no votes, changes no vote’s weight, and moves nothing up the board. Listings on the weekly board compete on the same vote count.',
+          '不能用付款买票。付款不增加票数，也不改变任何一票的权重。首页周榜和每周榜上，已经付款的收录排在站长手动批准的前面，同一组里再按票数排。',
+          'Paying does not buy votes. A payment adds no votes and changes no vote’s weight. On the homepage board and the weekly board, paid listings stay ahead of listings the owner approved by hand, and votes order each group.',
         ),
         link: { label: pick('付费买的是什么', 'What paying does buy'), to: '/pricing' },
       },

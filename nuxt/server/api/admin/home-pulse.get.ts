@@ -3,9 +3,11 @@
  * and listing right now.
  *
  * Prices come from the same `effectiveQuote` checkout uses. "This week" is
- * the UTC ISO weekly board (`loadBoardPayload`), the same list as the
- * homepage. "This month" is still the Asia/Shanghai calendar month, newest
- * first, and is not a vote contest. Vote counts are the live `votes` table.
+ * the UTC ISO weekly vote tally (`loadBoardPayload`). Paid listings are
+ * ordered ahead of owner-approved ones, the same rule as the public board.
+ * It does not add listings that went live this week but have no votes yet.
+ * "This month" is still the Asia/Shanghai calendar month, newest first, and
+ * is not a vote contest. Vote counts are the live `votes` table.
  */
 
 import { isAdmin } from '../../utils/admin'
@@ -15,6 +17,7 @@ import { loadEligibleListedAt } from '../../utils/eligible-listings'
 import { loadOverrides } from '../../utils/overrides'
 import { listPublishedTools } from '../../utils/submissions'
 import { voteCounts } from '../../utils/votes'
+import { sortWeeklyPlacement } from '~~/shared/utils/board-listing'
 import { effectiveQuote, type PriceKind } from '~~/shared/utils/pricing-effective'
 import {
   isoWeekId,
@@ -72,7 +75,13 @@ export default defineEventHandler(async (event) => {
     shots: tool.shots.length,
   })
 
-  const weekItems = (board.current?.ranking ?? []).slice(0, 30).map((row) => {
+  const weekItems = sortWeeklyPlacement(board.current?.ranking ?? [], (row, index) => ({
+    slug: row.slug,
+    paid: Boolean(bySlug.get(row.slug)?.is_paid),
+    votes: Number(row.votes) || 0,
+    priorRank: row.rank,
+    order: index,
+  })).slice(0, 30).map((row) => {
     const tool = bySlug.get(row.slug)
     if (!tool) {
       return {

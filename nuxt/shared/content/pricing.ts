@@ -349,8 +349,8 @@ export const pricingFaq: { q: Pair; a: Pair }[] = [
   {
     q: { en: 'Does a submission buy votes?', zh: '提交会买票吗？' },
     a: {
-      en: 'No. The weekly board is ranked by upvotes. Paying does not add votes.',
-      zh: '不会。每周榜按投票排序。付款不增加票数。',
+      en: 'No. Paying does not add votes. On the weekly board, a paid listing stays ahead of listings the owner approved by hand, and votes order each group.',
+      zh: '不会。付款不增加票数。每周榜上，已经付款的收录排在站长手动批准的收录前面，同一组里再按票数排。',
     },
   },
   {

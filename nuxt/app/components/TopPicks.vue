@@ -2,7 +2,12 @@
 /**
  * "Top picks" rail block — the open UTC week's board, not the directory's
  * paid/featured order and not the build-time catalogue votes.
+ *
+ * Paid listings keep the leading ranks. A listing the owner approved by
+ * hand cannot pass them. Votes order each group.
  */
+import { sortWeeklyPlacement } from '~~/shared/utils/board-listing'
+
 const props = withDefaults(
   defineProps<{ limit?: number; title?: string }>(),
   { limit: 5 },
@@ -20,15 +25,26 @@ const directory = computed(() =>
 
 const rows = computed(() => {
   const bySlug = new Map(directory.value.map((tool) => [tool.slug, tool]))
-  return (boardData.value.current?.ranking ?? [])
-    .filter((row) => row.votes > 0)
+  const present = []
+  for (const row of boardData.value.current?.ranking ?? []) {
+    if (!(Number(row.votes) > 0)) continue
+    const tool = bySlug.get(row.slug)
+    if (!tool) continue
+    present.push({ row, tool })
+  }
+  return sortWeeklyPlacement(present, (item, index) => ({
+    slug: item.tool.slug,
+    paid: Boolean(item.tool.is_paid),
+    votes: Number(item.row.votes) || 0,
+    priorRank: item.row.rank,
+    order: index,
+  }))
     .slice(0, props.limit)
-    .map((row, index) => ({
-      rank: row.rank ?? index + 1,
-      votes: row.votes,
-      tool: bySlug.get(row.slug),
+    .map((item, index) => ({
+      rank: index + 1,
+      votes: item.row.votes,
+      tool: item.tool,
     }))
-    .filter((row) => row.tool)
 })
 </script>
 
@@ -39,7 +55,7 @@ const rows = computed(() => {
         <h2>{{ title || pick('本周热门', 'Top picks') }}</h2>
       </div>
     </div>
-    <p class="rail-sub">{{ pick('按本周票数排序', 'Ranked by votes this week') }}</p>
+    <p class="rail-sub">{{ pick('付费在前，同组按本周票数', 'Paid first, then votes this week') }}</p>
 
     <ol class="rail-list">
       <li v-for="row in rows" :key="row.tool?.slug || row.rank">

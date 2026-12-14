@@ -140,7 +140,7 @@ const cards = computed(() => {
       <div>
         <h2 class="text-lg font-semibold">首页正在卖的价，和刚刚发布</h2>
         <p class="text-muted-foreground text-sm">
-          价格是结账实际收取的金额。划线是上线定价前的标价，截止后划线消失，实付不变。Billboard 地板价不做划线。本周榜是 UTC ISO 周，和首页 This week 同一份榜。本月最新按上海自然月、上架时间倒序，不是票榜。票数来自 votes 表（{{ pulse?.weekId || '…' }}）。这里只读。
+          价格是结账实际收取的金额。划线是上线定价前的标价，截止后划线消失，实付不变。Billboard 地板价不做划线。本周榜是 UTC ISO 周里已经有票的收录，已经付款的排在手动批准的前面。首页还会列出本周上线但还没有票的收录，这里不列。本月最新按上海自然月、上架时间倒序，不是票榜。票数来自 votes 表（{{ pulse?.weekId || '…' }}）。这里只读。
         </p>
       </div>
       <p v-if="pulseError" class="text-sm text-muted-foreground">首页数据暂时读不出来。</p>
