@@ -801,7 +801,7 @@ export const SETTINGS_MESSAGES: Record<string, Msg> = {
   "dir.submit.premium_skips_queue": { en: "Every paid plan skips the queue: the listing goes live as soon as payment succeeds.", zh: "所有付费方案都无需排队，付款成功后立即发布。" },
   "dir.submit.preview_title": { en: "Preview", zh: "预览" },
   "directory.about_p1": { en: "A directory of software products. Each listing has a page with what the product does, its category, and its maker.", zh: "一个软件产品目录。每个收录页写产品做什么、分类和创客。" },
-  "directory.about_p2": { en: "Free listings are reviewed by a person before they go live; paid listings publish automatically once payment succeeds. Makers can submit for free; paid placements are clearly marked.", zh: "免费收录上线前经过人工审核；付费收录付款成功后由系统自动发布。创客可以免费提交，付费展示位都会明确标注。" },
+  "directory.about_p2": { en: "A submission goes live when its one-time payment succeeds. Product and app submissions use the same rule. Paid placements are clearly marked.", zh: "提交在一次性付款成功后上线。产品提交和应用提交用同一规则。付费展示位都会明确标注。" },
   "directory.about_title": { en: "About ShipAny Dir", zh: "关于 ShipAny Dir" },
   "directory.ad_manage_btn": { en: "Manage My Sponsor Ads", zh: "管理我的广告" },
   "directory.ad_success_desc": { en: "Your reservation for {name} as a {tier} has been created.", zh: "您为 {name} 预订的 {tier} 席位已就绪。" },

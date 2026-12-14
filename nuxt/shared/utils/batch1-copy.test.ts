@@ -16,13 +16,13 @@ function read(path: string): string {
   return readFileSync(join(here, path), 'utf8')
 }
 
-const L1 = 'Free to list, or pay once to go live when payment succeeds.'
+const L1 = 'Pay once. It goes live when payment succeeds. No subscription, no renewal.'
 const L2 =
-  'Paid listings go live when payment succeeds. We review free listings by hand. The median time is shown on the stats page; plan for up to 7–14 days when it is busy.'
+  'A submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.'
 const L2_ZH =
-  '付费档在付款成功后自动发布。免费收录由人工审核。中位审核时间见统计页；忙碌时请按最多 7–14 天来预期。'
-const MEDIAN = 'For free listings that have already been reviewed.'
-const MEDIAN_ZH = '仅针对已审完的免费收录。'
+  '提交在一次性付款成功后上线。产品提交和应用提交用同一规则。'
+const MEDIAN = 'For submissions that have already been reviewed.'
+const MEDIAN_ZH = '仅针对已经审完的提交。'
 
 test('L1 and L2 are the approved sentences on the home and pricing FAQ', () => {
   const home = read('../../app/pages/index.vue')
@@ -83,7 +83,8 @@ test('a closed Billboard page does not promise an email or an invoice', () => {
   const pricingPage = read('../../app/pages/pricing.vue')
   assert.equal(pricing.includes('Manual review, usually 7–14 days'), false)
   assert.equal(pricing.includes('人工审核，通常 7–14 天'), false)
-  assert.equal(pricing.includes('Reviewed by hand'), true)
+  assert.equal(pricing.includes('Reviewed by hand'), false)
+  assert.equal(pricing.includes('Not for sale'), true)
   assert.equal(pricing.includes('Live on payment'), false)
   assert.equal(pricingPage.includes('Live the second you pay'), false)
   assert.equal(pricingPage.includes('付款即上线'), false)
@@ -208,7 +209,8 @@ test('submit opens on a URL draft and signs in only to save or pay', () => {
     form.includes('We could not read that page. You can still add the name, description, and icon yourself.'),
     true,
   )
-  assert.equal(form.includes('List for free · $0'), true)
+  assert.equal(form.includes('List for free · $0'), false)
+  assert.equal(form.includes('Pay ${quote.priceLabel}'), true)
   assert.equal(form.includes('Sign in with Google to save this draft'), true)
   assert.equal(form.includes('Sign in with Google to pay'), true)
   assert.equal(form.includes('Nothing is stored until you sign in and save.'), true)
@@ -228,13 +230,14 @@ test('directory regular prices, campaign prices and the deadline stay pinned', (
   const pricing = read('../content/pricing.ts')
   assert.match(campaign, /endsAt: '2026-12-01T06:59:00\+08:00'/)
   assert.match(pricing, /amountCents: 0/)
-  assert.match(pricing, /amountCents: 1000/)
+  assert.match(pricing, /amountCents: 499/)
+  assert.equal(pricing.includes('amountCents: 1000'), false)
   assert.match(pricing, /amountCents: 1900/)
   assert.match(pricing, /amountCents: 3900/)
   assert.match(pricing, /amountCents: 6900/)
-  assert.match(pricing, /saleCents: 499/)
-  assert.match(pricing, /weeklyCents: 1900/)
-  assert.match(pricing, /bundleCents: 7600/)
-  assert.match(pricing, /saleWeeklyCents: 900/)
-  assert.match(pricing, /saleBundleCents: 3200/)
+  assert.equal(pricing.includes('saleCents: 499'), false)
+  assert.match(pricing, /weeklyCents: 999/)
+  assert.match(pricing, /bundleCents: 3996/)
+  assert.equal(/saleWeeklyCents:\s*\d/.test(pricing), false)
+  assert.equal(/saleBundleCents:\s*\d/.test(pricing), false)
 })

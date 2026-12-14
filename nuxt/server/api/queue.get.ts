@@ -5,7 +5,7 @@
  * when no reviewed row exists, so the page hides it instead of showing 0.
  */
 
-import { queueStats, type ReviewSpan } from '~~/shared/utils/queue'
+import { queueStats, UNPAID_QUEUE_WHERE, type ReviewSpan } from '~~/shared/utils/queue'
 import { useDb } from '../utils/db'
 
 const DAY = 86400
@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   const since = now - 30 * DAY
 
   const pending = await db
-    .prepare(`SELECT COUNT(*) AS n FROM submissions WHERE status = 'pending' AND plan = 'free'`)
+    .prepare(`SELECT COUNT(*) AS n FROM submissions WHERE ${UNPAID_QUEUE_WHERE}`)
     .first<{ n: number }>()
   const reviewed = await db
     .prepare(`SELECT COUNT(*) AS n FROM submissions WHERE reviewed_at IS NOT NULL AND reviewed_at >= ?`)

@@ -22,5 +22,7 @@ export const WAFFO_PRODUCT_IDS: Record<string, string> = {
   "ad:7600": "PROD_5TwEZ4bmYBM4dN0hglilHe",
   "ad:3200": "PROD_77ciwxRi68FPLyEUxIhK1X",
   "ad:3900": "PROD_7HSJbyGuEILzJ5IQicR6bU",
-  "ad:15600": "PROD_54bwXhXENLURIGg3YpUYCV"
+  "ad:15600": "PROD_54bwXhXENLURIGg3YpUYCV",
+  "ad:999": "PROD_2fDYhJLXCdGzCDqvWFzHao",
+  "ad:3996": "PROD_6ozu3GlyvTq4nkIHrCrUw9"
 }

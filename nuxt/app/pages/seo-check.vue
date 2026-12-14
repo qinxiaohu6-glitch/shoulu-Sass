@@ -428,7 +428,7 @@ useSeo({
             <p class="audit__cta-title">
               {{ pick('先粘贴网址。我们起草收录。只在保存或付款时登录。', 'Paste the URL first. We draft the listing. Sign in only to save or pay.') }}
             </p>
-            <p class="audit__cta-note">{{ pick('免费收录，页面永久保留。', 'Free to list. The page stays.') }}</p>
+            <p class="audit__cta-note">{{ pick('一次付费，页面永久保留。', 'One payment. The page stays.') }}</p>
           </div>
           <NuxtLink class="btn btn--primary" :to="submitHref">
             {{ pick('提交这个产品', 'Submit this product') }}

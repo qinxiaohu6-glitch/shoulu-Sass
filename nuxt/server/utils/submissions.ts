@@ -17,6 +17,7 @@
 
 import catalogJson from '~~/shared/content/catalog.json'
 import { submissionTagError } from '~~/shared/utils/batch2'
+import { CONVERT_QUEUED_FREE_SQL } from '~~/shared/utils/queue'
 import { categories, categoryBySlug, isoWeekId, slugify as slugifyText } from '~~/shared/utils/catalog'
 import { legalLogoUrl } from '~~/shared/utils/logo'
 import { isReservedProductSlug } from '~~/shared/utils/product-routes'
@@ -277,11 +278,15 @@ export function validate(payload: unknown): CleanSubmission {
   // invoice is written from. Collapsing them into "free" would bury a paid
   // order with no way to tell it apart; collapsing them into each other would
   // have the operator invoice the wrong amount.
-  let plan = String(body.plan ?? 'free').trim().toLowerCase()
+  // Product and app submissions share this gate. A missing plan, `free`,
+  // or any unknown plan is refused. There is no free listing to fall back to.
+  let plan = String(body.plan ?? '').trim().toLowerCase()
   if ((RETIRED_NEW_PLANS as readonly string[]).includes(plan)) {
     throw new SubmissionError('plan_retired', 'plan')
   }
-  if (!(PLANS as readonly string[]).includes(plan)) plan = 'free'
+  if (plan === 'free' || !(PLANS as readonly string[]).includes(plan) || !isPaidPlan(plan)) {
+    throw new SubmissionError('payment_required', 'plan')
+  }
   const paid = isPaidPlan(plan)
 
   const importedPrimary = app_stores[0]
@@ -1007,7 +1012,10 @@ export async function reviewSubmission(
 ): Promise<SubmissionRow> {
   const row = await getSubmission(db, id)
   if (!row) throw new SubmissionError('not_found')
-  if (action === 'approve' && isPaidPlan(row.plan) && !row.paid_at) {
+  // Unpaid rows stay in the queue. That includes a legacy `plan = 'free'`
+  // row that has not been converted yet. Approving it would publish a listing
+  // nobody paid for.
+  if (action === 'approve' && !row.paid_at) {
     throw new SubmissionError('payment_required')
   }
   const now = Math.floor(Date.now() / 1000)
@@ -1021,6 +1029,19 @@ export async function reviewSubmission(
 }
 
 /**
+ * Mark pending free submissions as the paid submission plan.
+ *
+ * They stay `pending`, `paid_at` stays null, and nothing is deleted. The
+ * public page still waits for `confirmPayment`. Approved rows and the live
+ * directory are not in this statement. Callers must not run it against
+ * production until the owner asks.
+ */
+export async function convertQueuedFreeSubmissions(db: Db, now = Math.floor(Date.now() / 1000)): Promise<number> {
+  const result = await db.prepare(CONVERT_QUEUED_FREE_SQL).bind(now).run()
+  return Number(result.changes ?? 0)
+}
+
+/**
  * Payment confirmed → the listing goes live without an editorial decision.
  *
  * This is the only path that approves without a human judgement, which is
@@ -1029,6 +1050,9 @@ export async function reviewSubmission(
 export async function confirmPayment(db: Db, id: string, ref = ''): Promise<SubmissionRow> {
   const row = await getSubmission(db, id)
   if (!row) throw new SubmissionError('not_found')
+  // A free-queue row is not a paid order. Publishing it here would skip the
+  // submission fee. Convert it to the paid plan first; this function does not.
+  if (!isPaidPlan(row.plan)) throw new SubmissionError('payment_required')
   const now = Math.floor(Date.now() / 1000)
   await db
     .prepare(

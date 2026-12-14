@@ -81,8 +81,8 @@ const faq = computed(() => [
   {
     q: { zh: '发布站对 SEO 有帮助吗？', en: 'Do launch sites help SEO?' },
     a: {
-      zh: '可能有。每次发布都会得到一个指向你网站的产品页。本站的付费收录是 dofollow 链接，免费收录是 nofollow；每个产品页都可以被搜索引擎收录。我们不承诺任何排名、流量或权重提升。',
-      en: 'They can. Each launch gives you a product page that links to your website. Paid listings here are dofollow; free ones are nofollow; every product page can be indexed. We do not promise any ranking, traffic or domain-authority outcome.',
+      zh: '可能有。每次发布都会得到一个指向你网站的产品页。本站的付费提交是永久 dofollow 链接；每个产品页都可以被搜索引擎收录。我们不承诺任何排名、流量或权重提升。',
+      en: 'They can. Each launch gives you a product page that links to your website. A paid submission here is a permanent dofollow link, and every product page can be indexed. We do not promise any ranking, traffic or domain-authority outcome.',
     },
   },
   {
@@ -249,8 +249,8 @@ useHead({
       <p>
         {{
           pick(
-            `免费发布，或付 ${boostLabel} 加速 —— 得到金色认证徽章和永久 dofollow 反链。`,
-            `Launch free, or Boost for ${boostLabel} for a verified badge and a dofollow backlink.`,
+            `提交一次 ${boostLabel}，包含永久 dofollow 反链。`,
+            `Submit once for ${boostLabel}. It includes a permanent dofollow backlink.`,
           )
         }}
       </p>

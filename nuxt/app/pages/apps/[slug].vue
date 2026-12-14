@@ -95,12 +95,15 @@ useHead({
         <p class="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{{ app.short }}</p>
         <p v-if="app.maker" class="mt-2 text-sm">{{ pick('开发者', 'Developer') }}：{{ app.maker }}</p>
         <div class="mt-4 flex flex-wrap gap-2">
+          <!-- Same rule as a product page. `is_paid` is set only after the
+               submission fee is recorded. Rows already live keep the flag they
+               have; this template does not rewrite stored listings. -->
           <a
             v-for="store in stores"
             :key="store.platform"
             :href="store.storeUrl"
             target="_blank"
-            rel="nofollow noopener noreferrer"
+            :rel="app.is_paid ? 'noopener noreferrer' : 'nofollow noopener noreferrer'"
             class="inline-flex h-9 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
           >
             {{ pick('前往', 'Get on') }} {{ platformLabel(store.platform) }}

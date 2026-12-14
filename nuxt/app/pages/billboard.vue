@@ -108,8 +108,8 @@ const faq = computed(() => [
   {
     q: pick('要登录吗？', 'Do I need an account?'),
     a: pick(
-      '预订周广告不需要先提交收录。免费目录提交仍然走提交页的登录。',
-      'Booking a weekly ad does not require a listing first. A free directory submission still uses the sign-in on the submit page.',
+      '预订周广告不需要先提交收录。目录提交在提交页登录后付款。',
+      'Booking a weekly ad does not require a listing first. A directory submission signs in on the submit page and then pays.',
     ),
   },
 ])

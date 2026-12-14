@@ -62,15 +62,15 @@ const cards = computed(() => {
     {
       id: 'boost',
       kicker: 'BOOST',
-      title: pick('Boost 收录', 'Boost listing'),
+      title: pick('提交', 'Submission'),
       price: boost.priceLabel,
       when: pick('付款成功后自动发布', 'Published when payment succeeds'),
       body: pick(
-        '永久 dofollow 反链、金色徽章、高亮行，排在免费收录之前。一次付清，不是订阅。',
-        'A permanent dofollow link, a gold badge, and a highlighted row above free listings. One payment, not a subscription.',
+        '永久 dofollow 反链。一次付清，不是订阅。',
+        'A permanent dofollow link. One payment, not a subscription.',
       ),
       to: `${localePath('/submit')}?plan=boost`,
-      cta: pick('提交 Boost', 'Submit Boost'),
+      cta: pick('去提交', 'Submit'),
       preview: 'featured' as const,
     },
   ]
@@ -80,8 +80,8 @@ useSeo({
   title: computed(() => pick('投放 · dirtool', 'Advertise · dirtool')),
   description: computed(() =>
     pick(
-      '发布榜广告、右栏、评测和 Boost 收录。价格与结账实付相同。不承诺排名或流量。',
-      'A launch-board ad, a sidebar ad, a written review, and a Boost listing. The price matches checkout. No promise of rank or traffic.',
+      '发布榜广告、右栏、评测和一次提交。价格与结账实付相同。不承诺排名或流量。',
+      'A launch-board ad, a sidebar ad, a written review, and a one-time submission. The price matches checkout. No promise of rank or traffic.',
     ),
   ),
 })

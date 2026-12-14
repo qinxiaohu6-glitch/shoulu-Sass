@@ -407,15 +407,15 @@ const faq = computed(() => {
     ? [
         {
           q: '提交要花钱吗？',
-          a: `免费收录 0 元。免费收录由人工审核。中位审核时间见统计页；忙碌时请按最多 7–14 天来预期。链接是 nofollow。Boost 一次 ${boost}：付款成功后上线，永久 dofollow，金色认证徽章，高亮行排在免费收录之前。发布榜广告 ${boardLabel}/周，每周一个品牌。右栏按周租。都不是订阅。已经买过的置顶留到原定日期结束。`,
+          a: `提交一次 ${boost}，产品和应用同一价格，付款成功后上线，包含永久 dofollow。每个广告位 ${boardLabel}/周，一周后撤下广告，页面留下，外链仍是 dofollow。不是订阅。已经买过的置顶留到原定日期结束。`,
         },
         {
           q: '多久能上线？',
-          a: '付费档在付款成功后自动发布。免费收录由人工审核。中位审核时间见统计页；忙碌时请按最多 7–14 天来预期。',
+          a: '提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
         },
         {
-          q: '免费收录的链接是 nofollow 吗？',
-          a: '是。免费不收钱，链接就是 nofollow，页面照样永久保留、照常进每周榜单。要 dofollow 需要付费，付费之后没有附加条件：不用挂我们的 badge，不会定期复查，也不会因为某天忘了续费而消失。',
+          q: '外链是 dofollow 吗？',
+          a: '付费提交包含永久 dofollow。不用挂 badge，也不会因为广告周结束而消失。广告周结束后撤下的是广告位，页面留下。已经在架的收录保持原有链接属性。',
         },
         {
           q: '上线后还能改吗？',
@@ -425,15 +425,15 @@ const faq = computed(() => {
     : [
         {
           q: 'How much does it cost?',
-          a: `A free listing costs nothing. We review free listings by hand. The median time is shown on the stats page; plan for up to 7–14 days when it is busy. It carries a nofollow link. Boost is one payment of ${boost}: it goes live when payment succeeds, with a permanent dofollow link, a gold verified badge, and a highlighted row above free listings. The launch-board ad is ${boardLabel} a week, one brand. The sidebar is rented by the week. Nothing is a subscription. A pin already paid for stays until its original end date.`,
+          a: `A submission is ${boost} once. Products and apps use the same price. It goes live when payment succeeds and includes a permanent dofollow link. Every ad slot is ${boardLabel} a week. When the week ends the ad comes down, the page stays, and the link stays dofollow. Nothing is a subscription. A pin already paid for stays until its original end date.`,
         },
         {
           q: 'How fast does my listing go live?',
-          a: 'Paid listings go live when payment succeeds. We review free listings by hand. The median time is shown on the stats page; plan for up to 7–14 days when it is busy.',
+          a: 'A submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
         },
         {
-          q: 'Is the free link nofollow?',
-          a: 'Yes. A free listing is nofollow. The page stays up and can still appear on the weekly board. Boost includes a permanent dofollow backlink. It does not expire, and you do not have to place a badge on your site to keep it.',
+          q: 'Is the outbound link dofollow?',
+          a: 'A paid submission includes a permanent dofollow link. You do not have to place a badge on your site to keep it, and it does not end when an ad week ends. Listings already on the site keep the link attribute they already have.',
         },
         {
           q: 'Can I edit after it goes live?',
@@ -453,8 +453,8 @@ useSeo({
   ),
   description: computed(() =>
     isZh.value
-      ? '向 dirtool 提交软件产品。免费收录由人工审核，链接为 nofollow。付费收录在付款成功后上线，并包含永久 dofollow 反链。一次付费，不是订阅。'
-      : 'Submit a software product to dirtool. Free listings are reviewed by hand and use a nofollow link. Paid listings include a permanent dofollow backlink and go live when payment succeeds.',
+      ? '向 dirtool 提交软件产品。提交一次付清，付款成功后上线，并包含永久 dofollow 反链。不是订阅。'
+      : 'Submit a software product to dirtool. A submission is one payment, includes a permanent dofollow backlink, and goes live when payment succeeds. Not a subscription.',
   ),
 })
 
@@ -544,8 +544,8 @@ useHead({ script: schemaScripts })
           <p class="hero-launch__sub">
             {{
               pick(
-                '免费收录由人工审核，链接为 nofollow。付费收录在付款成功后上线，并包含永久 dofollow 反链。一次付费，不是订阅。',
-                'Free listings are reviewed by hand and use a nofollow link. Paid listings include a permanent dofollow backlink and go live when payment succeeds. One-time payment, no subscription.',
+                '提交一次付清，付款成功后上线，并包含永久 dofollow 反链。不是订阅。',
+                'A submission is one payment. It includes a permanent dofollow backlink and goes live when payment succeeds. Not a subscription.',
               )
             }}
           </p>
@@ -562,12 +562,12 @@ useHead({ script: schemaScripts })
               :aria-label="pick('你的网址', 'Your website')"
             >
             <button class="hero-launch__btn" type="submit">
-              {{ pick('免费提交', 'List it free') }}
+              {{ pick('提交', 'Submit') }}
               <Icon name="arrow-right" />
             </button>
           </form>
           <p class="hero-launch__note">
-            {{ pick('免费收录，或一次付费，付款成功后即上线。无订阅、无续费。', 'Free to list, or pay once to go live when payment succeeds. No subscription, no renewal.') }}
+            {{ pick('一次付费，付款成功后即上线。无订阅、无续费。', 'Pay once. It goes live when payment succeeds. No subscription, no renewal.') }}
           </p>
         </section>
 
@@ -589,7 +589,7 @@ useHead({ script: schemaScripts })
             <span class="feat-card__mark" aria-hidden="true">★</span>
             <span>
               <strong>{{ pick('你的产品在这里', 'Your product here') }}</strong>
-              <small>{{ pick('Boost · 永久 dofollow', 'Boost · permanent dofollow') }}</small>
+              <small>{{ pick(`${boostQuote.priceLabel} · 永久 dofollow`, `${boostQuote.priceLabel} · permanent dofollow`) }}</small>
             </span>
           </NuxtLink>
         </aside>
@@ -627,13 +627,13 @@ useHead({ script: schemaScripts })
           <NuxtLink class="more" :to="localePath('/categories')">{{ pick('查看全部', 'View all') }}</NuxtLink>
 
           <div class="rail-promo rail-promo--boost">
-            <p class="rail-promo__kicker">{{ pick('加速上线', 'BOOST YOUR LAUNCH') }}</p>
+            <p class="rail-promo__kicker">{{ pick('提交', 'SUBMIT') }}</p>
             <p class="rail-promo__big">{{ boostQuote.priceLabel }} <small>{{ pick('一次性', 'one-time') }}</small></p>
             <p class="rail-promo__copy">
-              {{ pick('金色认证徽章、榜单高亮、dofollow 链接。', 'Gold verified badge, a highlighted row, a dofollow link.') }}
+              {{ pick('永久页面，永久 dofollow。一次付清。', 'A permanent page and a permanent dofollow link. One payment.') }}
             </p>
             <NuxtLink class="rail-promo__cta" :to="boostTo">
-              {{ pick('立即加速', 'Boost now') }} →
+              {{ pick('去提交', 'Submit') }} →
             </NuxtLink>
           </div>
         </div>
@@ -882,15 +882,15 @@ useHead({ script: schemaScripts })
           </ol>
         </section>
 
-        <p class="home-dir__kicker">{{ pick('加速', 'BOOST') }}</p>
+        <p class="home-dir__kicker">{{ pick('提交', 'SUBMIT') }}</p>
         <section class="feat-sell">
-          <span class="launch-row__badge">BOOST</span>
+          <span class="launch-row__badge">{{ boostQuote.priceLabel }}</span>
           <h2 id="featured-sell-title">{{ pick('你的产品', 'Your product') }}</h2>
-          <p>{{ pick('永久 dofollow 反链、金色认证徽章、高亮行。一次付费，不是月费。', 'A permanent dofollow link, a gold verified badge, and a highlighted row. One payment, not a monthly fee.') }}</p>
+          <p>{{ pick('永久 dofollow 反链。一次付费，不是月费。', 'A permanent dofollow link. One payment, not a monthly fee.') }}</p>
           <ul>
             <li>{{ pick('永久 dofollow 反链', 'Permanent dofollow backlink') }}</li>
-            <li>{{ pick('金色认证徽章', 'Gold verified badge') }}</li>
-            <li>{{ pick('排在免费收录之前', 'Listed above free listings') }}</li>
+            <li>{{ pick('永久产品页', 'Permanent product page') }}</li>
+            <li>{{ pick('付款成功后上线', 'Live when payment succeeds') }}</li>
           </ul>
           <p class="feat-sell__price">
             <s v-if="boostQuote.strikeLabel">{{ boostQuote.strikeLabel }}</s>
@@ -898,7 +898,7 @@ useHead({ script: schemaScripts })
             <span>{{ pick('一次性', 'one-time') }}</span>
           </p>
           <NuxtLink class="btn btn--primary btn--block" :to="boostTo">
-            {{ pick('去付款 · Boost', 'Pay · Boost') }}
+            {{ pick(`去付款 · ${boostQuote.priceLabel}`, `Pay · ${boostQuote.priceLabel}`) }}
           </NuxtLink>
           <p class="feat-sell__note">
             {{ pick('付款成功后上线。', 'It goes live when payment succeeds.') }}

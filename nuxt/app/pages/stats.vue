@@ -72,7 +72,7 @@ const cells = computed(() => {
       value: String(row.categories),
     },
     {
-      label: isZh.value ? '个免费提交在排队' : `${englishCount(row.free_pending, 'free submission')} in queue`,
+      label: isZh.value ? '个未付款提交在排队' : `${englishCount(row.free_pending, 'unpaid submission')} in queue`,
       value: String(row.free_pending),
     },
     {
@@ -94,7 +94,7 @@ const cells = computed(() => {
     items.push({
       label: pick('天，最近审核中位', 'median review days'),
       value: String(row.median_review_days),
-      note: pick('仅针对已审完的免费收录。', 'For free listings that have already been reviewed.'),
+      note: pick('仅针对已经审完的提交。', 'For submissions that have already been reviewed.'),
     })
   }
   return items

@@ -1,12 +1,11 @@
 /**
  * The only function that turns a SKU into the cents a checkout may charge.
  *
- * `listAmountCents` is the regular price (Boost $10, Standard $19, Featured
- * $39, Pro $69, sidebar $19/week and $76/four weeks). `saleAmountCents` is the
- * explicit campaign price (Boost $4.99, Standard $9, Featured $19, Pro $29,
- * sidebar $9/week and $32/four weeks). While the campaign clock is open the
- * sale price is charged; after `CAMPAIGN.endsAt` the regular price returns
- * automatically.
+ * A submission lists and charges $4.99. Every ad slot lists and charges
+ * $9.99 per week, and four weeks is four times that. Retired listing tiers
+ * still have their old list and sale amounts so an old unpaid row can be
+ * labelled. While the campaign clock is open a retired tier with a lower
+ * sale price would charge that sale; the submission and the ad slots do not.
  *
  *   listing   id = free | boost | standard | featured | pro | paid | ad
  *   sidebar   id = "1" | "4"   (weeks)

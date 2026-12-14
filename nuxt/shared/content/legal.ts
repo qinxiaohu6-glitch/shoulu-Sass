@@ -13,16 +13,7 @@ const tierPrice = (id: string) => {
   const quote = effectiveQuote('listing', id)
   return quote.strikeLabel ? `${quote.priceLabel} (regular ${quote.strikeLabel})` : quote.priceLabel
 }
-const sidebarPlan = adPlans.find((plan) => plan.id === 'sidebar')!
 const boardPlan = adPlans.find((plan) => plan.id === 'board')!
-const sidebarWeek = effectiveQuote('sidebar', '1')
-const sidebarMonth = effectiveQuote('sidebar', String(sidebarPlan.bundleWeeks))
-const sidebarWeekLabel = sidebarWeek.strikeLabel
-  ? `${sidebarWeek.priceLabel} (regular ${sidebarWeek.strikeLabel})`
-  : sidebarWeek.priceLabel
-const sidebarBundleLabel = sidebarMonth.strikeLabel
-  ? `${sidebarMonth.priceLabel} (regular ${sidebarMonth.strikeLabel})`
-  : sidebarMonth.priceLabel
 const boardWeekLabel = centsLabel(boardPlan.weeklyCents)
 const boardBundleLabel = centsLabel(boardPlan.bundleCents)
 
@@ -314,14 +305,14 @@ export const termsOfService: LegalDoc = {
           'Explicit statement. dirtool does NOT provide "Image Generation", "Image generation", "Text to Speech", "Text-to-speech", "Video Generation", "voice cloning" or any other content-generation feature. We publish an editorial directory of third-party software. There is no prompt box, no generation button, no model selector, no upload flow for photographs or voice recordings, and no generated image, audio, video or text anywhere on this site. Our only automated URL feature reads public page metadata to pre-fill a submission form; it executes nothing and generates nothing.',
           'Where the flagged words come from. "Image Generation", "Video Generation" and "Text to Speech" are category and tag names in our catalogue, used to group third-party products such as Midjourney, Runway and ElevenLabs. The phrase "text-to-speech, voice cloning and dubbing" is the published description of the third-party product ElevenLabs, not a description of this site. These words describe products we link to; we neither host nor operate them, and following an outbound link leaves this service.',
           'Why no underlying AI model is named. We call no model and depend on no model provider. We do not use Flux, Seedream, Nano Banana (Gemini), GPT Image, Veo, Kling, or any other image, video or speech model. Waffo\'s AUP template instructs merchants to "Delete any category, channel, or action that doesn\'t apply to your product"; naming a model we do not use would be a false description of the service and a misrepresentation to our customers. There is therefore no model list to publish on an about page, a pricing page, a listing page or a generation interface — this site has no generation interface.',
-          `What is actually sold. A free listing, a one-time Boost listing with a permanent dofollow link, a weekly launch-board ad at ${boardWeekLabel}, and a weekly sidebar ad. Pins bought earlier keep their original end date. See https://dirtool.com/pricing and the Billing, Refunds and Cancellation section at https://dirtool.com/terms-of-service#billing. There is no subscription, no credits and no metered generation.`,
+          `What is actually sold. A one-time submission at ${tierPrice('boost')} with a permanent dofollow link, and ad slots at ${boardWeekLabel} per week. Pins bought earlier keep their original end date. See https://dirtool.com/pricing and the Billing, Refunds and Cancellation section at https://dirtool.com/terms-of-service#billing. There is no subscription, no credits and no metered generation.`,
           'Content rules still apply. Although we generate nothing, the six prohibited categories, the zero-tolerance list, our human submission screening, the reporting channel and the enforcement ladder are published in the Acceptable Use Policy at https://dirtool.com/terms-of-service#acceptable-use and apply to every listing, description, icon, screenshot and outbound link on this site.',
         ],
         zh: [
           '明确声明。dirtool 不提供「Image Generation / 图像生成」「Text to Speech / 语音合成」「Video Generation / 视频生成」「voice cloning / 声音克隆」或任何内容生成功能。本站发布的是第三方软件的编辑型目录：站内没有提示词输入框、没有生成按钮、没有模型切换列表、没有真人照片或语音上传通道，也不产出任何生成的图像、音频、视频或文本。唯一的自动化 URL 功能是读取公开网页元信息以预填提交表单，该过程不执行代码、不生成内容。',
           '被标记的这些词来自哪里。「Image Generation」「Video Generation」「Text to Speech」是我们产品库中的分类名与标签，用于归类 Midjourney、Runway、ElevenLabs 等第三方产品；「text-to-speech, voice cloning and dubbing」出现在第三方产品 ElevenLabs 的简介里，不是对本站的描述。这些词描述的是我们外链到的产品，我们不托管、不运营它们，点击外链即离开本服务。',
           '为什么不披露底层 AI 模型。本站不调用任何模型，也不依赖任何模型服务商；我们没有使用 Flux、Seedream、Nano Banana (Gemini)、GPT Image、Veo、Kling 或任何其他图像／视频／语音模型。Waffo 的 AUP 模板要求「删除任何不适用于你产品的类别、渠道或动作」；列出我们并未使用的模型名称，会构成对本站服务的虚假描述与对用户的误导。因此关于页、定价页、收录页或所谓「生成界面」都不存在模型清单 —— 本站根本没有生成界面。',
-          `本站实际售卖的内容。免费收录、一次性 Boost 收录（含永久 dofollow 外链）、每周 ${boardWeekLabel} 的发布榜广告，以及按周租用的右栏广告。此前已购买的置顶保留到原定结束日。见 https://dirtool.com/pricing 与 https://dirtool.com/terms-of-service#billing 的「计费、退款与取消」。没有订阅、没有积分、没有按量计费的生成服务。`,
+          `本站实际售卖的内容。一次性提交 ${tierPrice('boost')}（含永久 dofollow 外链），以及每周 ${boardWeekLabel} 的广告位。此前已购买的置顶保留到原定结束日。见 https://dirtool.com/pricing 与 https://dirtool.com/terms-of-service#billing 的「计费、退款与取消」。没有订阅、没有积分、没有按量计费的生成服务。`,
           '内容规则依然适用。虽然本站不生成任何内容，六类禁止内容、零容忍清单、人工提交筛查、举报渠道与处置阶梯仍完整发布于 https://dirtool.com/terms-of-service#acceptable-use 的可接受使用政策中，并适用于站内每一条收录、描述、图标、截图与外链。',
         ],
       },
@@ -336,8 +327,8 @@ export const termsOfService: LegalDoc = {
     {
       heading: { en: 'Listings and Submissions', zh: '收录与提交' },
       body: {
-        en: 'We may edit, decline or remove listings that are inaccurate, misleading, duplicated, or link to a site that does not work — including after publication. Free listings go live after manual review and carry a nofollow link; that review usually takes 7–14 days, is not guaranteed, and takes longer in busy periods. Paid placements are published automatically as soon as the payment succeeds: a signed webhook settles the order and publishes the listing or schedules the ad slot, with no operator confirming each receipt. Approval of a free listing is never guaranteed.',
-        zh: '对于不准确、误导、重复或链接失效的收录，我们可以编辑、拒绝或下架，上线之后同样适用。免费收录经人工审核后展示，外链为 nofollow；审核通常需 7–14 天，不保证时限，繁忙期可能更久。付费展示在付款成功后由系统自动发布：支付回调验签后完成订单并发布收录或排期广告位，不需要站长逐笔确认收款。免费提交不保证一定通过。',
+        en: 'We may edit, decline or remove listings that are inaccurate, misleading, duplicated, or link to a site that does not work — including after publication. A submission goes live when its one-time payment succeeds: a signed webhook settles the order and publishes the listing or schedules the ad slot. Listings already on the site stay up. An unpaid submission is not published.',
+        zh: '对于不准确、误导、重复或链接失效的收录，我们可以编辑、拒绝或下架，上线之后同样适用。提交在一次性付款成功后上线：支付回调验签后完成订单并发布收录或排期广告位。已经在架的收录继续保留。未付款的提交不会发布。',
       },
     },
     {
@@ -345,11 +336,11 @@ export const termsOfService: LegalDoc = {
       heading: { en: 'Billing, Refunds and Cancellation (One-time Payments)', zh: '计费、退款与取消（一次性付款）' },
       bullets: {
         en: [
-          `Billing model. Listing fees are a ONE-TIME purchase, never a subscription. The listing plans for sale are Free ${tierPrice('free')} and Boost ${tierPrice('boost')}. Standard, Featured and Pro are no longer sold; a pin already paid for stays up until its original end date. Ads are rented by the week, Monday to Sunday, and do not renew: the launch-board ad is ${boardWeekLabel} per week or ${boardBundleLabel} for four weeks, one brand per week; the sidebar is ${sidebarWeekLabel} per week or ${sidebarBundleLabel} for four weeks. New Billboard bids are closed. A Billboard placement already paid for stays on the board. Prices are shown at checkout and at https://dirtool.com/pricing. When a launch campaign is active, the discounted price shown on /pricing is the amount charged; after the campaign ends, the regular prices above return automatically. There is no recurring billing, no automatic renewal, no auto top-up, no credits or credit expiry, and no free trial that converts into a paid plan.`,
+          `Billing model. Listing fees are a ONE-TIME purchase, never a subscription. The submission price is ${tierPrice('boost')} for a product or an app, and it includes a permanent dofollow backlink. Standard, Featured and Pro are no longer sold; a pin already paid for stays up until its original end date. Every ad slot is ${boardWeekLabel} per week, Monday to Sunday, and does not renew: the launch board, the sidebar, and the app showcase. Four weeks is ${boardBundleLabel}, four times the weekly price. When the week ends, the ad placement ends. The product or app page stays, and its outbound link stays a permanent dofollow. New Billboard bids are closed. A Billboard placement already paid for stays on the board. Prices are shown at checkout and at https://dirtool.com/pricing. There is no recurring billing, no automatic renewal, no auto top-up, no credits or credit expiry, and no free trial that converts into a paid plan.`,
           'Why there is no subscription section. Waffo\'s Terms of Service template offers three billing blocks — V1 Subscription, V2 Credits/Top-up and V3 Hybrid — and instructs merchants to "Pick the one block that matches your billing model" and "Delete the other two". None of the three describes this business, so the recurring-billing authorisation, renewal notice, in-product subscription cancellation, credit validity, rollover and auto-top-up clauses are deliberately omitted under the template\'s own rule "Deleted the sections that don\'t apply". A completed checkout authorises ONE charge for the amount displayed at that checkout; nothing further is charged without a new, separate purchase.',
           'Payment processor. Online payments for this merchant account are handled by Waffo Pancake as the payment processor; Stripe and Creem are optional alternative providers in our code. A signed payment webhook settles each order and publishes the paid placement automatically. When no processor is enabled, the operator confirms receipt by hand as a fallback and no card data reaches this site. Payment card data is collected exclusively by the processor and is never stored on our servers. See the Privacy Policy at https://dirtool.com/privacy-policy. Prices are exclusive of applicable taxes unless stated otherwise at checkout.',
-          'Delivery. Boost delivers an editorial listing, a permanent dofollow link, a gold verified badge and a highlighted row above free listings. A free listing is nofollow and enters a manual review that usually takes 7–14 days and is not guaranteed. A weekly ad delivers one launch-board banner or one sidebar card for seven days, or twenty-eight days when four weeks are booked. Paid placements are delivered when the payment succeeds: the verified webhook settles the order and publishes the listing or schedules the ad.',
-          'Link attributes and SEO. Paid tiers change the outbound link from nofollow to permanent dofollow, exactly as described on the pricing page. We do not promise any search-engine ranking, traffic, indexing, domain-authority increase or other SEO outcome. The fee buys on-site editorial display and the stated link attribute, not a guaranteed result.',
+          'Delivery. A submission delivers a permanent product or app page and a permanent dofollow link. It goes live when payment succeeds. A weekly ad delivers the booked slot for seven days, or twenty-eight days when four weeks are booked. When that period ends, the ad comes down and the page stays. Paid placements are delivered when the payment succeeds: the verified webhook settles the order and publishes the listing or schedules the ad.',
+          'Link attributes and SEO. A paid submission includes a permanent dofollow outbound link, exactly as described on the pricing page. Listings already on the site keep the link attribute they already have. We do not promise any search-engine ranking, traffic, indexing, domain-authority increase or other SEO outcome. The fee buys on-site editorial display and the stated link attribute, not a guaranteed result.',
           'Refund policy and eligible cases. Paid placements are one-time purchases. Fees are generally non-refundable once the purchased placement has been delivered — that is, once the listing has been published under the purchased plan, or once the purchased pin, feature or advertising period has started. A full refund is given only for a confirmed duplicate charge or a payment made in error, or if we fail to deliver the purchased placement (including if we decline the submission at review before any paid placement starts, or if a paid pin or listing never goes live for a reason attributable to us). Nothing in these Terms limits any non-waivable withdrawal or refund right that applicable law grants you.',
           'Non-refundable cases. After delivery, the following are not refunded: a change of mind; dissatisfaction with traffic, ranking, clicks or results; partial use of a period that has already started; inaccurate information you submitted; and a paid placement removed because it violates the Acceptable Use Policy at https://dirtool.com/terms-of-service#acceptable-use.',
           'How to apply. Write to {contact} (or send a DM to {x} at {xUrl}) with the subject line "Refund request", your account email, transaction ID, order reference, listing URL and the reason. You can also open a ticket at https://dirtool.com/settings/tickets. An unpaid order needs no cancellation — simply do not complete the payment, because we never charge automatically; you can check its status at https://dirtool.com/settings/submissions.',
@@ -357,11 +348,11 @@ export const termsOfService: LegalDoc = {
           'Billing disputes. If you believe a charge is wrong or you do not recognise it, contact {contact} before disputing it with your bank: we respond within 2 business days and resolve confirmed billing errors within 5 business days. The same monitored inbox handles general support, billing, refunds, legal, privacy and security reports; we list only channels we actually read.',
         ],
         zh: [
-          `计费模式。收录费是**一次性购买，不是订阅**。在售收录为免费 ${tierPrice('free')} 与 Boost ${tierPrice('boost')}。标准、精选、专业档已停售；已经付款的置顶保留到原定结束日。广告按周租用，周一到周日，不自动续费：发布榜广告 ${boardWeekLabel}/周，连订 4 周 ${boardBundleLabel}，每周一个品牌；右栏 ${sidebarWeekLabel}/周，连订 4 周 ${sidebarBundleLabel}。Billboard 新出价已关闭。已经付款的 Billboard 仍留在榜上。价格以结账页及 https://dirtool.com/pricing 为准。活动期间以 /pricing 显示的活动价为实付金额；活动结束后自动恢复上述常规价。**没有订阅制**、没有周期性扣款、没有自动续费、没有自动充值、没有积分及其有效期，也没有会自动转为付费的免费试用。`,
+          `计费模式。收录费是**一次性购买，不是订阅**。产品提交和应用提交都是 ${tierPrice('boost')}，包含永久 dofollow 反链。标准、精选、专业档已停售；已经付款的置顶保留到原定结束日。每个广告位 ${boardWeekLabel}/周，周一到周日，不自动续费：发布榜、右栏和 APP 广告位都是这个价格。连订 4 周为 ${boardBundleLabel}，即周价乘 4。一周结束后撤下广告位。产品页或应用页继续留在站上，外链保持永久 dofollow。Billboard 新出价已关闭。已经付款的 Billboard 仍留在榜上。价格以结账页及 https://dirtool.com/pricing 为准。**没有订阅制**、没有周期性扣款、没有自动续费、没有自动充值、没有积分及其有效期，也没有会自动转为付费的免费试用。`,
           '为什么没有订阅章节。Waffo 服务条款模板只提供「V1 订阅」「V2 积分／充值」「V3 混合」三种计费区块，并要求「选一个与计费模式匹配的区块」且「删掉另外两个」。三者均不符合本站业务，因此循环扣款授权、续费提醒、站内订阅取消、积分有效期、积分结转与自动充值等条款，均按模板自身的「删除不适用章节」规则删除。每次结账仅授权当次显示金额的**一次**扣款；除非你再次单独购买，不会产生任何后续扣费。',
           '支付处理方。本站商户账号的在线支付由 Waffo Pancake 处理；代码中另保留 Stripe、Creem 作为可选替代处理方。支付回调验签后由系统自动完成订单并发布付费展示。未启用在线支付时由站长人工确认收款作为兜底，卡资料不进入本站。银行卡资料由 PCI-DSS 认证的处理方独家收集，本站服务器不存储。隐私政策见 https://dirtool.com/privacy-policy。除结账页另有说明外，价格不含适用税费。',
-          '交付内容。Boost 交付编辑型收录、永久 dofollow 外链、金色认证徽章，以及排在免费收录之前的高亮行。免费收录为 nofollow，进入人工审核，通常需 7–14 天且不保证。周广告交付一条发布榜横幅或一张右栏卡片，订 1 周为 7 天，连订 4 周为 28 天。付费项在付款成功后交付：支付回调验签后完成订单并发布收录或排期广告。',
-          '链接属性与 SEO。付费档会把外链从 nofollow 变更为永久 dofollow，与定价页描述一致。我们不承诺任何搜索排名、流量、收录、域名权重提升或其他 SEO 效果；费用购买的是站内编辑展示位与上述链接属性，而非保证的结果。',
+          '交付内容。提交交付永久产品页或应用页，以及永久 dofollow 外链，付款成功后上线。周广告交付所订位置，订 1 周为 7 天，连订 4 周为 28 天。周期结束后撤下广告，页面保留。付费项在付款成功后交付：支付回调验签后完成订单并发布收录或排期广告。',
+          '链接属性与 SEO。付费提交包含永久 dofollow 外链，与定价页描述一致。已经在架的收录保持原有链接属性。我们不承诺任何搜索排名、流量、收录、域名权重提升或其他 SEO 效果；费用购买的是站内编辑展示位与上述链接属性，而非保证的结果。',
           '退款政策与可退情形。付费项均为一次性购买。**一旦已购展示已经交付，原则上不予退款** —— 交付是指付费收录已按所购档位发布，或所购置顶／精选／广告周期已经开始。全额退款仅适用于：经确认的重复扣款或误扣；以及本站未能兑现已购展示（包括付费提交在任何付费展示开始前被审核拒绝，或因本站原因导致付费置顶／收录始终未能上线）。本条款不限制适用法律强制赋予、不可放弃的撤回或退款权利。',
           '不予退款的情形。交付之后，以下情形不予退款：改主意；对流量、排名、点击或效果不满意；已开始的展示周期只用了一部分；你提交的信息不准确；以及因违反可接受使用政策（https://dirtool.com/terms-of-service#acceptable-use）被下架的付费收录。',
           '申请方式。发邮件至 {contact}，或私信 {x}（{xUrl}），标题写「Refund request」，并附账号邮箱、交易 ID、订单号、收录网址与原因。也可在 https://dirtool.com/settings/tickets 开工单。**未付款的订单无需取消** —— 不完成付款即可，本站从不自动扣款；订单状态可在 https://dirtool.com/settings/submissions 查看。',
@@ -392,7 +383,7 @@ export const termsOfService: LegalDoc = {
           '5. Deepfakes and non-consensual impersonation, including synthetic depictions of real individuals used to deceive, defame or defraud.',
           '6. Copyright or trademark infringement, counterfeit offers, scraped or stolen content, malware or phishing destinations, and knowingly false claims about a product.',
           'C. Zero tolerance. CSAM, terrorism and violent extremism, weapons of mass destruction, genocide or ethnic hatred, non-consensual deepfakes of real individuals, and anything unlawful under applicable local law are refused outright. Where required, such cases are referred to the competent authorities.',
-          'D. No prohibited content may be approved by paying for a placement. Payment buys display only; editorial review applies equally to free and paid submissions.',
+          'D. No prohibited content may be approved by paying for a placement. Payment buys display only. Paying does not exempt a submission from these content rules.',
           'E. The rest of this policy is on this same page: moderation at https://dirtool.com/terms-of-service#content-moderation, reporting and appeals at https://dirtool.com/terms-of-service#reporting, and enforcement actions at https://dirtool.com/terms-of-service#enforcement.',
         ],
         zh: [
@@ -406,7 +397,7 @@ export const termsOfService: LegalDoc = {
           '5. 深度伪造与非自愿冒充，包括用于欺骗、诽谤或诈骗的真人合成形象。',
           '6. 侵犯著作权或商标、假冒商品、抓取或盗取的内容、恶意软件或钓鱼落地页，以及对产品的明知虚假陈述。',
           'C. 零容忍。CSAM、恐怖主义与暴力极端主义、大规模杀伤性武器、种族灭绝或族群仇恨、非自愿的真人深度伪造，以及适用当地法律认定为违法的一切内容，一律拒绝；在法律要求时移交主管机关。',
-          'D. 付费不能使禁止内容获得通过。付款购买的仅是展示位；免费与付费提交适用同一套编辑审核标准。',
+          'D. 付费不能使禁止内容获得通过。付款购买的仅是展示位。付款不能使提交免于这些内容规则。',
           'E. 本政策其余部分均在本页：内容审核 https://dirtool.com/terms-of-service#content-moderation，举报与申诉 https://dirtool.com/terms-of-service#reporting，处置措施 https://dirtool.com/terms-of-service#enforcement。',
         ],
       },

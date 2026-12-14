@@ -17,7 +17,6 @@ import { effectiveQuote } from '~~/shared/utils/pricing-effective'
 
 const { pick } = useLang()
 const tierPrice = (id: string) => effectiveQuote('listing', id).priceLabel
-const sidebar = effectiveQuote('sidebar', '1')
 const boardLabel = centsLabel(adPriceCents('board', 1))
 const bundleLabel = effectiveQuote('sidebar', '4').priceLabel
 const localePath = useLocalePath()
@@ -54,24 +53,24 @@ const groups = computed<AnswerGroup[]>(() => [
       {
         q: pick('dirtool 是什么？', 'What is dirtool?'),
         a: pick(
-          '一个软件产品目录。每个收录页写产品做什么、分类和创客。付费收录带永久 dofollow 链接；免费收录是 nofollow，并由人工审核。',
-          'A directory of software products. Each listing has a page with what the product does, its category, and its maker. Paid listings carry a permanent dofollow link; free listings are nofollow and are reviewed by a person.',
+          '一个软件产品目录。每个收录页写产品做什么、分类和创客。付费提交带永久 dofollow 链接。',
+          'A directory of software products. Each listing has a page with what the product does, its category, and its maker. A paid submission carries a permanent dofollow link.',
         ),
         link: { label: pick('看全部收录', 'Browse the directory'), to: '/products' },
       },
       {
         q: pick('可以免费收录吗？', 'Can I list for free?'),
         a: pick(
-          '可以，$0，页面会留下来，也照常参与每周榜单。链接是 nofollow。免费收录由人工审核。中位审核时间见统计页；忙碌时请按最多 7–14 天来预期。',
-          'Yes — $0, the page stays up, and it competes on the weekly board like any other. The link is nofollow. We review free listings by hand. The median time is shown on the stats page; plan for up to 7–14 days when it is busy.',
+          `不可以。产品提交和应用提交都是一次性 ${tierPrice('boost')}，付款成功后上线，包含永久 dofollow 反链。`,
+          `No. A product submission and an app submission are both ${tierPrice('boost')} once. The page goes live when payment succeeds and includes a permanent dofollow link.`,
         ),
         link: { label: pick('查看定价', 'See pricing'), to: '/pricing' },
       },
       {
         q: pick('审核要多久？', 'How long does review take?'),
         a: pick(
-          'Boost 在付款成功后上线。标准、精选和专业档已停售；已经付款的收录保留到原定置顶日期结束。免费收录由人工审核。中位审核时间见统计页；忙碌时请按最多 7–14 天来预期。',
-          'Boost goes live when payment succeeds. Standard, Featured, and Pro are no longer sold; a listing already paid for stays until its pin date ends. We review free listings by hand. The median time is shown on the stats page; plan for up to 7–14 days when it is busy.',
+          '提交在付款成功后上线。标准、精选和专业档已停售；已经付款的置顶保留到原定日期结束。',
+          'A submission goes live when payment succeeds. Standard, Featured, and Pro are no longer sold; a pin already paid for stays until its end date.',
         ),
         link: { label: pick('提交之后会发生什么', 'How it works'), to: '/how-it-works' },
       },
@@ -138,8 +137,8 @@ const groups = computed<AnswerGroup[]>(() => [
       {
         q: pick('付费能提高排名吗？', 'Does paying improve my rank?'),
         a: pick(
-          '不能。付费不增加票数、不改变任何一票的权重、不会把产品往榜单上推。付费收录和免费收录在同一个周榜上，用同一套票数竞争。',
-          'No. A payment adds no votes, changes no vote’s weight, and moves nothing up the board. Paid and free listings compete on the same board on the same vote count.',
+          '不能。付费不增加票数、不改变任何一票的权重、不会把产品往榜单上推。每周榜上的收录用同一套票数竞争。',
+          'No. A payment adds no votes, changes no vote’s weight, and moves nothing up the board. Listings on the weekly board compete on the same vote count.',
         ),
         link: { label: pick('付费买的是什么', 'What paying does buy'), to: '/pricing' },
       },
@@ -152,8 +151,8 @@ const groups = computed<AnswerGroup[]>(() => [
       {
         q: pick('链接是 dofollow 还是 nofollow？', 'Is the link dofollow or nofollow?'),
         a: pick(
-          '付费收录是永久 dofollow，不挂 badge、不复查；免费收录是 nofollow，不传递权重。',
-          'Paid listings are permanent dofollow, with no badge and no re-checking. Free listings are nofollow, so no authority passes.',
+          '付费提交是永久 dofollow，不挂 badge、不复查。广告周结束后，广告位撤下，页面链接仍是 dofollow。',
+          'A paid submission is a permanent dofollow link, with no badge and no re-checking. When an ad week ends, the ad comes down and the page link stays dofollow.',
         ),
         link: { label: pick('链接政策', 'Link policy'), to: '/rules' },
       },
@@ -167,8 +166,8 @@ const groups = computed<AnswerGroup[]>(() => [
       {
         q: pick('广告位的链接传递权重吗？', 'Do ad links pass authority?'),
         a: pick(
-          '不传递。广告链接一律带 rel="sponsored nofollow" —— 付费外链传递权重正是搜索引擎明确处罚的做法。',
-          'No. Every ad link carries rel="sponsored nofollow"; a paid link that passes PageRank is exactly what search engines penalise.',
+          '广告素材带 rel="sponsored nofollow"。付费提交的产品页或应用页外链是永久 dofollow。广告周结束后，留下的是这条 dofollow。',
+          'The ad creative carries rel="sponsored nofollow". The product or app page from a paid submission is a permanent dofollow. When the ad week ends, that dofollow link is what stays.',
         ),
       },
     ],
@@ -180,16 +179,16 @@ const groups = computed<AnswerGroup[]>(() => [
       {
         q: pick('有哪些档位，多少钱？', 'What are the plans and prices?'),
         a: pick(
-          `现在在售的收录是免费 ${tierPrice('free')} 和 Boost ${tierPrice('boost')}，都是一次性付款。标准、精选和专业档已停售。发布榜广告 ${boardLabel}/周，右栏 ${sidebar.priceLabel}/周，连订 4 周 ${bundleLabel}。没有订阅，没有自动续费，没有积分。`,
-          `The listing plans for sale are free ${tierPrice('free')} and Boost ${tierPrice('boost')}, both one-time. Standard, Featured and Pro are no longer sold. The launch-board ad is ${boardLabel} a week. The sidebar is ${sidebar.priceLabel} a week, or ${bundleLabel} for four weeks. No subscription, no auto-renewal, no credits.`,
+          `在售的是提交 ${tierPrice('boost')} 一次，以及广告位 ${boardLabel}/周。产品和应用同一价格。连订 4 周 ${bundleLabel}，按周价乘 4。没有订阅，没有自动续费，没有积分。`,
+          `For sale: a submission at ${tierPrice('boost')} once, and ad slots at ${boardLabel} a week. Products and apps use the same price. Four weeks is ${bundleLabel}, four times the weekly price. No subscription, no auto-renewal, no credits.`,
         ),
         link: { label: pick('完整定价表', 'Full pricing table'), to: '/pricing' },
       },
       {
         q: pick('广告位怎么卖？', 'How are ad slots sold?'),
         a: pick(
-          `发布榜广告是前三名下面的一条赞助横幅，每周一个品牌，周一到周日，${boardLabel}/周。右栏 ${sidebar.priceLabel}/周，连订 4 周 ${bundleLabel}。都不会自动续费。Billboard 已停止新出价；已经付款的出价仍留在榜上。Billboard 和每周投票榜不是同一份名单。`,
-          `The launch-board ad is one sponsored banner under the top 3, one brand per week, Monday to Sunday, at ${boardLabel} a week. The sidebar is ${sidebar.priceLabel} a week, or ${bundleLabel} for four weeks. Nothing renews. New Billboard bids are closed; a bid already paid stays on the board. Billboard is not the weekly vote list.`,
+          `发布榜、右栏和 APP 广告位都是 ${boardLabel}/周，周一到周日。连订 4 周 ${bundleLabel}。一周后撤下广告，产品页或应用页继续留在站上，外链保持永久 dofollow。不会自动续费。Billboard 已停止新出价；已经付款的出价仍留在榜上。Billboard 和每周投票榜不是同一份名单。`,
+          `The launch board, the sidebar and the app showcase are each ${boardLabel} a week, Monday to Sunday. Four weeks is ${bundleLabel}. When the week ends the ad comes down; the product or app page stays, and its outbound link stays a permanent dofollow. Nothing renews. New Billboard bids are closed; a bid already paid stays on the board. Billboard is not the weekly vote list.`,
         ),
         link: { label: pick('看 Billboard', 'See Billboard'), to: '/billboard' },
       },
