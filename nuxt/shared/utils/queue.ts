@@ -27,16 +27,11 @@ export function medianReviewDays(samples: readonly ReviewSpan[]): number | null 
 }
 
 /**
- * Pending free rows become the paid submission plan and wait for payment.
+ * Pending rows the owner has not published.
  *
- * `status` and `paid_at` are not written. The statement names only
- * `submissions`, so a live directory row is outside it.
+ * Free submissions and unpaid paid-plan attempts both sit here. Nothing in
+ * the app rewrites them in bulk: the owner approves one row at a time.
  */
-export const CONVERT_QUEUED_FREE_SQL = `UPDATE submissions
-    SET plan = 'boost', awaiting_payment = 1, updated_at = ?
-  WHERE status = 'pending' AND plan = 'free' AND paid_at IS NULL`
-
-/** Pending rows that cannot be published until the submission fee is paid. */
 export const UNPAID_QUEUE_WHERE = `status = 'pending' AND paid_at IS NULL AND (plan = 'free' OR awaiting_payment = 1)`
 
 export function queueStats(input: {

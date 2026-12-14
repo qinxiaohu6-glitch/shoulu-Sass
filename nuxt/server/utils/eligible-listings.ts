@@ -1,16 +1,14 @@
 /**
  * Who may appear on the weekly board: currently public listings.
  *
- * Catalogue seeds with status `approved`, plus submissions that pass the
- * same public gate as the directory (approved, and a paid plan only after
- * payment). Hidden and tombstoned slugs are out. The value is the list time
+ * Catalogue seeds with status `approved`, plus submissions the owner or a
+ * payment has approved. Hidden and tombstoned slugs are out. The value is the list time
  * used as a tie-break, in milliseconds. Earlier wins.
  */
 
 import { tools } from '~~/shared/utils/catalog'
 import type { Db } from './db'
 import { loadOverrides } from './overrides'
-import { PAID_PLANS } from './submissions'
 
 export function listedAtMs(value: unknown): number {
   if (typeof value === 'number' && Number.isFinite(value)) {
@@ -34,15 +32,12 @@ export async function loadEligibleListedAt(db: Db): Promise<Map<string, number>>
     out.set(tool.slug, listedAtMs(tool.created_at))
   }
 
-  const placeholders = PAID_PLANS.map(() => '?').join(',')
   try {
     const { results } = await db
       .prepare(
         `SELECT slug, created_at FROM submissions
-         WHERE status = 'approved'
-           AND (paid_at IS NOT NULL OR plan NOT IN (${placeholders}))`,
+         WHERE status = 'approved'`,
       )
-      .bind(...PAID_PLANS)
       .all<{ slug: string; created_at: number }>()
     for (const row of results) {
       if (!row.slug || hidden.has(row.slug)) continue

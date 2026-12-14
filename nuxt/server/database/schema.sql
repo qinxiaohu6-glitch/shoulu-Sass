@@ -34,11 +34,14 @@ CREATE TABLE IF NOT EXISTS submissions (
   slot              TEXT    NOT NULL DEFAULT '',
   -- pending | approved | rejected
   status            TEXT    NOT NULL DEFAULT 'pending',
-  -- Non-null only after an operator confirms the money arrived. A paid plan
-  -- with a null paid_at must not render a public page — see `publiclyListed`.
+  -- Non-null only after the money arrived. That makes the outbound link
+  -- dofollow. An approved row is public either way — see `publiclyListed`.
   paid_at           INTEGER,
   payment_ref       TEXT    NOT NULL DEFAULT '',
   awaiting_payment  INTEGER NOT NULL DEFAULT 0,
+  -- Owner override for an unpaid listing: '' defaults to nofollow, or
+  -- 'dofollow' / 'nofollow'. A paid row ignores this and stays dofollow.
+  link_follow       TEXT    NOT NULL DEFAULT '',
   created_at        INTEGER NOT NULL,
   updated_at        INTEGER NOT NULL,
   reviewed_at       INTEGER,

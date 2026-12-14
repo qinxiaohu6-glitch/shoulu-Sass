@@ -119,9 +119,9 @@ export const FIRST_ARTICLE: ArticleOutline = {
       heading_en: 'When a listing goes live',
       heading_zh: '何时上线',
       direction_en:
-        'A submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
+        'A free submission waits for the owner. A paid submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
       direction_zh:
-        '提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
+        '免费提交等站长审核。付费提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
     },
     {
       heading_en: 'What the link is',

@@ -411,7 +411,7 @@ const faq = computed(() => {
         },
         {
           q: '多久能上线？',
-          a: '提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
+          a: '免费提交等站长审核。付费提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
         },
         {
           q: '外链是 dofollow 吗？',
@@ -429,7 +429,7 @@ const faq = computed(() => {
         },
         {
           q: 'How fast does my listing go live?',
-          a: 'A submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
+          a: 'A free submission waits for the owner. A paid submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
         },
         {
           q: 'Is the outbound link dofollow?',

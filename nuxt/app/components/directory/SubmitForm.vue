@@ -71,18 +71,18 @@ const { categories: liveCategories, tags: liveTags } = useDirectoryMeta()
 const payment = await usePayment()
 
 /**
- * The only paid listing `/pricing` can preselect. Standard, Featured and Pro
- * stay in the price table so an old unpaid submission can still be charged,
- * and they are not offered here.
+ * Plans the form will submit. Standard, Featured and Pro stay in the price
+ * table so an old unpaid submission can still be charged, and they are not
+ * offered here.
  */
-const PAYABLE_PLANS = ['boost'] as const
+const SELECTABLE_PLANS = ['free', 'boost'] as const
 
-/** Product and app submissions both start on the paid plan. */
-const DEFAULT_PLAN = 'boost'
+/** A new product or app submission is free unless the URL asks for Boost. */
+const DEFAULT_PLAN = 'free'
 
 function planFromQuery(raw: unknown): string {
   const value = String(Array.isArray(raw) ? raw[0] ?? '' : raw ?? '').trim().toLowerCase()
-  return (PAYABLE_PLANS as readonly string[]).includes(value) ? value : ''
+  return (SELECTABLE_PLANS as readonly string[]).includes(value) ? value : ''
 }
 
 const requestedPlan = ref(planFromQuery(route.query.plan))
@@ -427,7 +427,7 @@ function restoreDraft() {
       }
     }
     const storedPlan = String(data.plan || '')
-    if (tiers.some((entry) => entry.id === storedPlan)) plan.value = storedPlan
+    if ((SELECTABLE_PLANS as readonly string[]).includes(storedPlan)) plan.value = storedPlan
     fetchNote.value = String(data.fetchNote || '')
     draftUrl.value = form.website
     drafted.value = typeof data.drafted === 'boolean' ? data.drafted : true
@@ -498,15 +498,18 @@ const currentCategoryLabel = computed(
 const selectedPlan = computed(() => plan.value)
 
 /**
- * The paid submission is the only listing plan for sale. Standard, Featured
+ * Free waits for the owner. Boost is the $4.99 submission. Standard, Featured
  * and Pro stay in the price table for an old unpaid row, and they are not
  * offered here. The price comes from `effectiveQuote`, the same charge checkout uses.
  */
 const planOptions = computed(() =>
-  tiers.filter((entry) => entry.forSale !== false && entry.amountCents > 0).map((entry) => {
+  tiers.filter((entry) => entry.forSale !== false).map((entry) => {
     const quote = effectiveQuote('listing', entry.id)
     const name = isZh.value ? entry.name.zh : entry.name.en
-    const label = isZh.value
+    const label =
+      entry.amountCents === 0
+        ? pick('免费提交 · $0', 'Submit free · $0')
+        : isZh.value
           ? `付款 ${quote.priceLabel} · ${name}`
           : `Pay ${quote.priceLabel} · ${name}`
     return {
@@ -887,7 +890,7 @@ function reset() {
           </li>
           <li class="flex gap-3">
             <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">3</span>
-            <div><p class="text-sm font-medium">{{ pick('登录并付款提交', 'Sign in and pay') }}</p><p class="mt-0.5 text-xs leading-5 text-muted-foreground">{{ pick('应用提交和产品提交一样，付款成功后上线。', 'An app submission uses the same rule as a product: it goes live when payment succeeds.') }}</p></div>
+            <div><p class="text-sm font-medium">{{ pick('登录后提交', 'Sign in and submit') }}</p><p class="mt-0.5 text-xs leading-5 text-muted-foreground">{{ pick('免费提交等站长审核，外链默认 nofollow。付费 4.99 美元则付款成功后上线，并带永久 dofollow。', 'A free submission waits for review and is nofollow. Paying $4.99 publishes it when payment succeeds, with a permanent dofollow link.') }}</p></div>
           </li>
         </ol>
       </section>

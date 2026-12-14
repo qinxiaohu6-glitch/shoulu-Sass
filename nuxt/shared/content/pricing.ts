@@ -42,20 +42,19 @@ export interface PriceTier {
 export const tiers: PriceTier[] = [
   {
     id: 'free',
-    forSale: false,
     name: { en: 'Free', zh: '免费' },
     tagline: {
-      en: 'No longer sold. A listing already on the site stays as it is.',
-      zh: '已停售。已经在架的收录保持原样。',
+      en: 'A product or an app page after review. The outbound link is nofollow unless the owner changes it.',
+      zh: '审核通过后的产品页或应用页。外链默认 nofollow，站长可以改成 dofollow。',
     },
     price: '$0',
     amountCents: 0,
     unit: { en: 'forever', zh: '永远' },
     features: {
-      en: ['Not offered', 'Existing pages stay up', 'Their link attributes stay as they are'],
-      zh: ['不再提供', '已有页面保留', '已有链接属性不变'],
+      en: ['Product and app submissions', 'Published when the owner approves it', 'Nofollow by default', 'The owner can switch that link to dofollow'],
+      zh: ['产品提交和应用提交', '站长批准后上线', '默认 nofollow', '站长可以把这条外链改成 dofollow'],
     },
-    cta: { en: 'Not offered', zh: '已停售' },
+    cta: { en: 'Submit free', zh: '免费提交' },
   },
   {
     id: 'boost',
@@ -287,7 +286,7 @@ export const comparison: { label: Pair; values: Pair[] }[] = [
   {
     label: { en: 'Go live', zh: '上线' },
     values: [
-      { en: 'Not for sale', zh: '已停售' },
+      { en: 'When the owner approves it', zh: '站长批准后上线' },
       { en: 'When payment succeeds', zh: '付款成功后上线' },
       { en: 'When payment succeeds', zh: '付款成功后上线' },
       { en: 'When payment succeeds', zh: '付款成功后上线' },
@@ -357,15 +356,15 @@ export const pricingFaq: { q: Pair; a: Pair }[] = [
   {
     q: { en: 'When does my launch go live?', zh: '我的发布什么时候上线？' },
     a: {
-      en: 'A submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
-      zh: '提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
+      en: 'A free submission waits for the owner. A paid submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
+      zh: '免费提交等站长审核。付费提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
     },
   },
   {
     q: { en: 'How do I get a dofollow link?', zh: '怎样获得 dofollow 反链？' },
     a: {
-      en: 'The $4.99 submission includes a permanent dofollow backlink on the product or app page. You do not need to display a badge to keep it. When an ad week ends, the ad comes down and that page link stays dofollow.',
-      zh: '4.99 美元的提交包含产品页或应用页上的永久 dofollow 反链。不需要展示徽章来保留这条链接。广告周结束后，广告位撤下，页面上的这条链接仍是 dofollow。',
+      en: 'The $4.99 submission includes a permanent dofollow backlink on the product or app page. A free submission is nofollow unless the owner changes it. You do not need to display a badge to keep a paid link. When an ad week ends, the ad comes down and that page link stays dofollow.',
+      zh: '4.99 美元的提交包含产品页或应用页上的永久 dofollow 反链。免费提交默认 nofollow，站长可以改。不需要展示徽章来保留付费链接。广告周结束后，广告位撤下，页面上的这条链接仍是 dofollow。',
     },
   },
   {

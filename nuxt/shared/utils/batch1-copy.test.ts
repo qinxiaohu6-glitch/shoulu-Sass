@@ -18,9 +18,9 @@ function read(path: string): string {
 
 const L1 = 'Pay once. It goes live when payment succeeds. No subscription, no renewal.'
 const L2 =
-  'A submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.'
+  'A free submission waits for the owner. A paid submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.'
 const L2_ZH =
-  '提交在一次性付款成功后上线。产品提交和应用提交用同一规则。'
+  '免费提交等站长审核。付费提交在一次性付款成功后上线。产品提交和应用提交用同一规则。'
 const MEDIAN = 'For submissions that have already been reviewed.'
 const MEDIAN_ZH = '仅针对已经审完的提交。'
 
@@ -84,7 +84,8 @@ test('a closed Billboard page does not promise an email or an invoice', () => {
   assert.equal(pricing.includes('Manual review, usually 7–14 days'), false)
   assert.equal(pricing.includes('人工审核，通常 7–14 天'), false)
   assert.equal(pricing.includes('Reviewed by hand'), false)
-  assert.equal(pricing.includes('Not for sale'), true)
+  assert.equal(pricing.includes('When the owner approves it'), true)
+  assert.equal(pricing.includes('Not for sale'), false)
   assert.equal(pricing.includes('Live on payment'), false)
   assert.equal(pricingPage.includes('Live the second you pay'), false)
   assert.equal(pricingPage.includes('付款即上线'), false)

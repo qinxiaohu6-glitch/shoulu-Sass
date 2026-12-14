@@ -90,17 +90,17 @@ const sections = computed<RuleSection[]>(() => [
     id: 'review',
     heading: pick('收录与审核', 'Listing and review'),
     lead: pick(
-      '提交在付款成功后上线。任何收录上线后仍受可接受使用政策约束，我们保留编辑与下架的权利。',
-      'A submission goes live when payment succeeds. Every listing stays subject to the Acceptable Use Policy after it goes live, and we may edit or remove it.',
+      '免费提交等站长审核。付费提交在付款成功后上线。任何收录上线后仍受可接受使用政策约束，我们保留编辑与下架的权利。',
+      'A free submission waits for the owner. A paid submission goes live when payment succeeds. Every listing stays subject to the Acceptable Use Policy after it goes live, and we may edit or remove it.',
     ),
     items: [
       pick(
-        '产品提交和应用提交都要先付款。未付款的提交不会发布。',
-        'Product and app submissions both have to be paid. An unpaid submission is not published.',
+        '产品提交和应用提交都可以免费提交。免费提交等站长批准后才上线，站长也可以不批准。',
+        'Product and app submissions can both be free. A free submission goes live only when the owner approves it.',
       ),
       pick(
-        '提交在付款成功后上线，包含永久 dofollow。标准、精选和专业档已停售；已经付款的置顶保留到原定日期结束。',
-        'A submission goes live when payment succeeds and includes a permanent dofollow link. Standard, Featured, and Pro are no longer sold; a pin already paid for stays until its end date.',
+        '4.99 美元的提交在付款成功后上线，包含永久 dofollow。标准、精选和专业档已停售；已经付款的置顶保留到原定日期结束。',
+        'The $4.99 submission goes live when payment succeeds and includes a permanent dofollow link. Standard, Featured, and Pro are no longer sold; a pin already paid for stays until its end date.',
       ),
       pick(
         '会被拒绝或上线后下架的：垃圾站、只为反链的提交、诈骗与恶意软件与钓鱼、成人内容、骚扰与仇恨、违法商品或服务、赌博、不是你的产品、打不开的站点、重复域名。',
@@ -121,8 +121,8 @@ const sections = computed<RuleSection[]>(() => [
         'A paid submission: a permanent dofollow link, with no badge and no re-checking.',
       ),
       pick(
-        '已经在架的收录保持原有链接属性。新的付费提交是永久 dofollow。',
-        'Listings already on the site keep the link attribute they already have. A new paid submission is a permanent dofollow.',
+        '已经在架的收录保持原有链接属性。新的免费提交默认 nofollow，站长可以改成 dofollow。新的付费提交是永久 dofollow。',
+        'Listings already on the site keep the link attribute they already have. A new free submission is nofollow unless the owner changes it. A new paid submission is a permanent dofollow.',
       ),
       pick(
         '已经付款的精选档在目录页和分类页置顶 7 天，专业档在分类页置顶 90 天。到期后链接不变。这两档已停售。',

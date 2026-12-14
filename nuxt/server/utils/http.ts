@@ -92,6 +92,16 @@ export const SUBMIT_ERRORS: Record<string, ErrorCopy> = {
     zh: '这条提交要先完成一次性付款，才能审核或发布。',
     en: 'This submission has to be paid before it can be reviewed or published.',
   },
+  follow_locked: {
+    status: 409,
+    zh: '已经付款的提交保持永久 dofollow，不能改成 nofollow。',
+    en: 'A paid submission keeps its permanent dofollow link.',
+  },
+  plan_retired: {
+    status: 400,
+    zh: '这个方案已停售。请选免费或 4.99 美元的提交。',
+    en: 'That plan is no longer sold. Choose Free or the $4.99 submission.',
+  },
   storage_unavailable: {
     status: 503,
     zh: '提交存储暂时不可用，请稍后再试。',

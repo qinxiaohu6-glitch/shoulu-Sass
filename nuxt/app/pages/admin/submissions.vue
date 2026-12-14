@@ -53,6 +53,8 @@ type Row = {
   status: 'pending' | 'approved' | 'rejected'
   awaiting_payment: boolean
   paid_at: number | null
+  link_follow: string
+  follow: 'dofollow' | 'nofollow'
   created_at: number
   updated_at: number
   notes: string
@@ -82,9 +84,11 @@ const COPY = {
     en: '{pending} awaiting review · {awaiting} awaiting payment',
   },
   paid_hint: {
-    zh: '付费档由支付回调验签后自动发布；下面的按钮只在回调丢失时手动兜底，直接点「通过」会被拒绝。',
-    en: 'Paid tiers publish automatically on the verified payment webhook. The button below is a manual fallback for a lost webhook; approving one outright is refused.',
+    zh: '免费提交和未付款的待审都可以点「通过并上线」。付费提交在付款成功后自动上线。未付款条目默认 nofollow，可以改成 dofollow；已经付款的保持永久 dofollow。下架和调整展示位置在「工具」里，不看是否付过款。',
+    en: 'Free and unpaid pending rows can be approved and published. A paid submission goes live when payment succeeds. Unpaid rows are nofollow unless you switch them. A paid row stays dofollow. Hide and reorder from Tools; neither depends on payment.',
   },
+  follow_dofollow: { zh: '改为 dofollow', en: 'Make dofollow' },
+  follow_nofollow: { zh: '改为 nofollow', en: 'Make nofollow' },
   tab_all: { zh: '全部', en: 'All' },
   tab_pending: { zh: '待审核', en: 'Pending' },
   tab_approved: { zh: '已通过', en: 'Approved' },
@@ -372,7 +376,7 @@ function openPayment(row: Row) {
 
 /** One write path for all three actions the review endpoint already supports. */
 async function review(
-  body: { id: string; action: 'approve' | 'reject' | 'payment'; notes?: string; ref?: string },
+  body: { id: string; action: 'approve' | 'reject' | 'payment' | 'follow'; notes?: string; ref?: string; follow?: 'dofollow' | 'nofollow' },
   successKey: keyof typeof COPY,
 ) {
   if (saving.value) return
@@ -395,6 +399,10 @@ async function review(
 
 function approve(row: Row) {
   return review({ id: row.id, action: 'approve' }, 'toast_approved')
+}
+
+function setFollow(row: Row, follow: 'dofollow' | 'nofollow') {
+  return review({ id: row.id, action: 'follow', follow }, follow === 'dofollow' ? 'follow_dofollow' : 'follow_nofollow')
 }
 
 function confirmReject() {
@@ -518,16 +526,35 @@ function confirmPayment() {
                 <Pencil class="size-3.5" />
               </UiButton>
               <UiButton
-                v-if="row.status === 'pending' && row.paid_at"
-                variant="ghost"
-                size="icon"
-                class="size-7"
-                :title="c('approve')"
-                :aria-label="c('approve')"
+                v-if="row.status === 'pending'"
+                variant="outline"
+                size="sm"
+                class="h-7 px-2"
                 :disabled="saving"
                 @click="approve(row)"
               >
                 <Check class="size-3.5 text-green-600" />
+                {{ c('approve') }}
+              </UiButton>
+              <UiButton
+                v-if="!row.paid_at"
+                variant="ghost"
+                size="sm"
+                class="h-7 px-2"
+                :disabled="saving || row.follow === 'dofollow'"
+                @click="setFollow(row, 'dofollow')"
+              >
+                {{ c('follow_dofollow') }}
+              </UiButton>
+              <UiButton
+                v-if="!row.paid_at"
+                variant="ghost"
+                size="sm"
+                class="h-7 px-2"
+                :disabled="saving || row.follow === 'nofollow'"
+                @click="setFollow(row, 'nofollow')"
+              >
+                {{ c('follow_nofollow') }}
               </UiButton>
               <UiButton
                 v-if="row.status === 'pending'"

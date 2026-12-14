@@ -76,6 +76,11 @@ export interface Tool {
    * reads this field.
    */
   plan?: string
+  /**
+   * Outbound link on a community submission. Catalogue rows omit it and keep
+   * the attribute `is_paid` already implied.
+   */
+  follow?: 'dofollow' | 'nofollow'
 }
 
 export interface Category {
