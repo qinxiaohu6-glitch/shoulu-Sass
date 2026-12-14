@@ -14,10 +14,29 @@
 
 import { useDb } from '../../utils/db'
 import type { Db } from '../../utils/db'
+import { loadDetailPicks } from '../../utils/directory-picks'
 import { getDirectoryTool } from '../../utils/directory'
 import { isHidden } from '../../utils/overrides'
 import { getPublicBySlug, PAID_PLANS, publicTool } from '../../utils/submissions'
+import type { Tool } from '~~/shared/types/catalog'
 import { isoWeekId } from '~~/shared/utils/catalog'
+
+/**
+ * Related and popular cards ride with the listing.
+ *
+ * They used to be computed in the page from `GET /api/tools`, which is every
+ * published submission including long copy. A failure here leaves the listing
+ * itself up and the rails empty — the same degrade as a missed tools fetch.
+ */
+async function withPicks(db: Db, slug: string, tool: Tool, source: 'db' | 'catalog' | 'submission') {
+  try {
+    const picks = await loadDetailPicks(db, { slug, category: tool.category || '' })
+    return { ok: true as const, tool, source, related: picks.related, popular: picks.popular }
+  } catch (err) {
+    console.error('[directory] picks', err)
+    return { ok: true as const, tool, source, related: [] as Tool[], popular: [] as Tool[] }
+  }
+}
 
 /**
  * The address a retired slug moved to, or ''.
@@ -88,7 +107,7 @@ export default defineEventHandler(async (event) => {
     }
 
     setResponseHeader(event, 'cache-control', 'no-store')
-    return { ok: true, tool, source: hit.source }
+    return withPicks(db, slug, tool, hit.source)
   }
 
   // Not in the overlay and not in the catalogue: a community submission may
@@ -114,5 +133,5 @@ export default defineEventHandler(async (event) => {
     .first<{ n: number }>()
 
   setResponseHeader(event, 'cache-control', 'no-store')
-  return { ok: true, tool: publicTool(row, Number(votes?.n ?? 0)), source: 'submission' }
+  return withPicks(db, slug, publicTool(row, Number(votes?.n ?? 0)), 'submission')
 })

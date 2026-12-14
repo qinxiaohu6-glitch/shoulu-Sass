@@ -10,13 +10,14 @@
  * rows, so a pulled listing disappears here at the same moment it disappears
  * from `/tools`, and the count matches what is on screen.
  */
-import type { LocalizedTool } from '~~/shared/types/catalog'
+import type { LocalizedTool, Tool } from '~~/shared/types/catalog'
 
 const { lang, isZh, pick } = useLang()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
 const overrides = useOverrides()
+const requestFetch = useRequestFetch()
 
 const slug = computed(() => String(route.params.slug || ''))
 
@@ -36,16 +37,34 @@ if (!raw.value) {
 
 const collection = computed(() => localizeCollection(raw.value!, lang.value))
 
-const submitted = await useSubmittedTools()
+const memberSlugs = raw.value!.tools
 
-const toolIndex = computed(() => {
-  const merged = mergeDirectory(
-    orderedTools(lang.value, overrides.value),
-    submitted.value,
-    overrides.value,
-  )
-  return new Map(merged.map((tool) => [tool.slug, tool]))
-})
+function catalogMember(memberSlug: string): Tool | null {
+  const directory = orderedTools(lang.value, overrides.value)
+  for (let i = directory.length - 1; i >= 0; i -= 1) {
+    if (directory[i]?.slug === memberSlug) return directory[i]!
+  }
+  return null
+}
+
+const { data: resolvedMembers } = await useAsyncData<(Tool | null)[]>(
+  () => `collection-members:${slug.value}`,
+  async () => {
+    const items = memberSlugs.map((listingSlug) => ({ listingSlug, productUrl: '' }))
+    if (!items.length) return []
+    try {
+      const res = await requestFetch<{ ok: boolean; listings?: (Tool | null)[] }>('/api/directory/resolve', {
+        method: 'POST',
+        body: { mode: 'slug', items, votes: true },
+      })
+      if (!res?.ok || !Array.isArray(res.listings)) return items.map((item) => catalogMember(item.listingSlug))
+      return res.listings
+    } catch {
+      return items.map((item) => catalogMember(item.listingSlug))
+    }
+  },
+  { watch: [slug] },
+)
 
 /**
  * The curated sequence, with anything unrenderable dropped.
@@ -56,8 +75,8 @@ const toolIndex = computed(() => {
  * heading's count is the number of cards below it.
  */
 const members = computed<LocalizedTool[]>(() =>
-  raw.value!.tools
-    .map((memberSlug) => toolIndex.value.get(memberSlug))
+  (resolvedMembers.value ?? memberSlugs.map((memberSlug) => catalogMember(memberSlug)))
+    .map((tool) => (tool ? localizeTool(tool, lang.value) : null))
     .filter((tool): tool is LocalizedTool => Boolean(tool)),
 )
 

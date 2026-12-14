@@ -29,9 +29,8 @@
  */
 import { SPOTLIGHT_PLANS, type Spotlight } from '~~/shared/content/spotlights'
 import { breadcrumbSchema, itemListSchema } from '~~/shared/utils/schema'
-import { categoryBySlug, localizeCategory, mergeDirectory, orderedTools } from '~~/shared/utils/catalog'
-import type { LocalizedTool } from '~~/shared/types/catalog'
-import { useSubmittedTools } from '~/composables/useSubmittedTools'
+import { categoryBySlug, localizeCategory } from '~~/shared/utils/catalog'
+import type { LocalizedTool, Tool } from '~~/shared/types/catalog'
 
 const { lang, pick } = useLang()
 const localePath = useLocalePath()
@@ -59,20 +58,40 @@ const { data } = await useAsyncData<Payload>(
 
 // The article record carries no logo, category or screenshot: those belong to
 // the listing, and the listing may be a community submission that only exists
-// in D1. Resolving through the same merge the product pages use keeps the card
-// consistent with what the reader sees after the click.
-const submitted = await useSubmittedTools()
+// in D1. The lookup asks for those slugs only, with the same last-slug-wins
+// rule as merging the full directory into a map.
 const overrides = useOverrides()
 const { categories } = useDirectoryMeta()
+const spotlightItems = data.value?.items ?? []
 
-const listings = computed(() => {
-  const merged = mergeDirectory(
-    orderedTools(lang.value, overrides.value),
-    submitted.value,
-    overrides.value,
-  )
-  return new Map(merged.map((tool) => [tool.slug, tool]))
-})
+function catalogListing(listingSlug: string): Tool | null {
+  const directory = orderedTools(lang.value, overrides.value)
+  for (let i = directory.length - 1; i >= 0; i -= 1) {
+    if (directory[i]?.slug === listingSlug) return directory[i]!
+  }
+  return null
+}
+
+const { data: resolved } = await useAsyncData<(Tool | null)[]>(
+  'spotlight-index-listings',
+  async () => {
+    const items = spotlightItems.map((item) => ({
+      listingSlug: item.listingSlug,
+      productUrl: item.productUrl,
+    }))
+    if (!items.length) return []
+    try {
+      const res = await requestFetch<{ ok: boolean; listings?: (Tool | null)[] }>('/api/directory/resolve', {
+        method: 'POST',
+        body: { mode: 'slug', items, shots: true, votes: true },
+      })
+      if (!res?.ok || !Array.isArray(res.listings)) return items.map((item) => catalogListing(item.listingSlug))
+      return res.listings
+    } catch {
+      return items.map((item) => catalogListing(item.listingSlug))
+    }
+  },
+)
 
 /**
  * The cover is the listing's first screenshot — the same image the product page
@@ -124,8 +143,9 @@ type Card = {
 }
 
 const cards = computed<Card[]>(() =>
-  (data.value?.items ?? []).map((item) => {
-    const listing = listings.value.get(item.listingSlug)
+  (data.value?.items ?? []).map((item, index) => {
+    const raw = resolved.value?.[index]
+    const listing = raw ? localizeTool(raw, lang.value) : undefined
     return {
       slug: item.slug,
       productName: item.productName,

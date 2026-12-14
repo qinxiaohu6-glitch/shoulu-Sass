@@ -846,6 +846,42 @@ function categoryOf(raw: string): string {
 }
 
 /**
+ * A published submission as a directory card.
+ *
+ * Same identity and ordering flags as `publicTool` (`categoryOf`, paid plan,
+ * newest-first `created_at`). Long copy, editorial detail and store metadata
+ * are left empty so a related-listing response cannot carry them. Screenshot
+ * names are included only when the row actually selected `shots`.
+ */
+export function publicToolCard(row: WebsiteCardRow, votesWeek = 0): Tool {
+  const votes = Number(votesWeek) || 0
+  return {
+    slug: row.slug,
+    listing_type: row.listing_type || 'website',
+    name_en: row.name,
+    name_zh: row.name,
+    short_en: row.short,
+    short_zh: row.short,
+    long_en: '',
+    long_zh: '',
+    url: row.url,
+    logo: row.logo,
+    category: categoryOf(row.category),
+    tags: safeTags(row.tags),
+    status: row.status,
+    is_featured: false,
+    is_paid: isPaidPlan(row.plan) && Boolean(row.paid_at),
+    featured_until: '',
+    plan: row.plan,
+    votes_total: votes,
+    votes_week: votes,
+    created_at: isoDate(row.created_at),
+    maker: row.maker || '',
+    shots: row.shots === undefined ? [] : safeShots(row.shots),
+  }
+}
+
+/**
  * A published submission expressed as a catalogue `Tool`.
  *
  * The detail page, the cards and the JSON-LD all speak `Tool`, so the mapping
@@ -1002,6 +1038,91 @@ export async function listPublishedTools(
   const votes = new Map(tallies.map((row) => [row.slug, Number(row.n)]))
 
   return results.map((row) => publicTool(row, votes.get(row.slug) ?? 0))
+}
+
+/**
+ * Columns a card can render: name, one-liner, logo, category, paid flag.
+ *
+ * `long_desc`, `detail_*`, `shots` and `app_stores` are the bulk of a published
+ * row. A page that shows six related listings must not select them for every
+ * live submission. `shots` is optional and only added by a caller that is
+ * about to render a cover for the slugs it already chose.
+ */
+const CARD_COLUMNS = `slug, name, short, url, logo, category, tags, plan, paid_at, created_at, maker, status, listing_type`
+
+export type WebsiteIndexRow = {
+  slug: string
+  url: string
+  category: string
+  plan: string
+  paid_at: number | null
+  created_at: number
+}
+
+export type WebsiteCardRow = WebsiteIndexRow & {
+  name: string
+  short: string
+  logo: string
+  tags: string
+  maker: string
+  status: string
+  listing_type: 'website' | 'app'
+  shots?: string
+}
+
+/**
+ * Ordering index for published website submissions, newest first.
+ *
+ * Same gate and limit as `listPublishedTools`, without the long copy. Callers
+ * that only need a handful of cards use the slugs from this list, then
+ * `listWebsiteCardsBySlug` for those slugs alone.
+ */
+export async function listPublishedWebsiteIndex(db: Db, limit = 500): Promise<WebsiteIndexRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT slug, url, category, plan, paid_at, created_at
+         FROM submissions
+        WHERE ${PUBLIC_SQL} AND listing_type = ?
+        ORDER BY created_at DESC
+        LIMIT ?`,
+    )
+    .bind(...PAID_PLANS, 'website', Math.max(1, Math.min(2000, limit)))
+    .all<WebsiteIndexRow>()
+  return results
+}
+
+/**
+ * Display fields for specific published website slugs.
+ *
+ * `shots` stays out unless the caller is rendering a cover. The product
+ * detail picks never ask for it.
+ */
+export async function listWebsiteCardsBySlug(
+  db: Db,
+  slugs: string[],
+  opts: { shots?: boolean } = {},
+): Promise<WebsiteCardRow[]> {
+  const unique = [...new Set(slugs.map((slug) => slug.trim()).filter(Boolean))]
+  if (!unique.length) return []
+  const columns = opts.shots ? `${CARD_COLUMNS}, shots` : CARD_COLUMNS
+  const out: WebsiteCardRow[] = []
+  // D1 allows 100 bound parameters. The public-gate placeholders plus the
+  // listing type already use six, so each chunk stays well under that.
+  const chunkSize = 80
+  for (let i = 0; i < unique.length; i += chunkSize) {
+    const chunk = unique.slice(i, i + chunkSize)
+    const marks = chunk.map(() => '?').join(',')
+    const { results } = await db
+      .prepare(
+        `SELECT ${columns}
+           FROM submissions
+          WHERE ${PUBLIC_SQL} AND listing_type = ? AND slug IN (${marks})`,
+      )
+      .bind(...PAID_PLANS, 'website', ...chunk)
+      .all<WebsiteCardRow>()
+    out.push(...results)
+  }
+  return out
 }
 
 /**

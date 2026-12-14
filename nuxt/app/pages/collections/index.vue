@@ -11,33 +11,63 @@
  * submissions — so a collection card can never advertise a logo that the
  * listing page would not show.
  */
-import type { LocalizedTool } from '~~/shared/types/catalog'
+import type { Tool } from '~~/shared/types/catalog'
 
 const { lang, isZh, pick } = useLang()
 const localePath = useLocalePath()
 const overrides = useOverrides()
+const requestFetch = useRequestFetch()
 
 const { collections } = useDirectoryMeta()
-const submitted = await useSubmittedTools()
 
-/** Every tool the site can render right now, keyed by slug. */
-const toolIndex = computed(() => {
-  const merged = mergeDirectory(
-    orderedTools(lang.value, overrides.value),
-    submitted.value,
-    overrides.value,
-  )
-  return new Map(merged.map((tool) => [tool.slug, tool]))
-})
+const memberQueries = collections.value.flatMap((collection) =>
+  collection.tools.map((listingSlug) => ({ listingSlug, productUrl: '' })),
+)
 
-const cards = computed(() =>
-  collections.value.map((collection) => {
+function catalogMember(memberSlug: string): Tool | null {
+  const directory = orderedTools(lang.value, overrides.value)
+  for (let i = directory.length - 1; i >= 0; i -= 1) {
+    if (directory[i]?.slug === memberSlug) return directory[i]!
+  }
+  return null
+}
+
+const { data: resolvedMembers } = await useAsyncData<(Tool | null)[]>(
+  'collection-index-members',
+  async () => {
+    if (!memberQueries.length) return []
+    try {
+      const res = await requestFetch<{ ok: boolean; listings?: (Tool | null)[] }>('/api/directory/resolve', {
+        method: 'POST',
+        body: {
+          mode: 'slug',
+          items: memberQueries.map(({ listingSlug, productUrl }) => ({ listingSlug, productUrl })),
+        },
+      })
+      if (!res?.ok || !Array.isArray(res.listings)) {
+        return memberQueries.map((item) => catalogMember(item.listingSlug))
+      }
+      return res.listings
+    } catch {
+      return memberQueries.map((item) => catalogMember(item.listingSlug))
+    }
+  },
+)
+
+const cards = computed(() => {
+  const resolved = resolvedMembers.value
+  let cursor = 0
+  return collections.value.map((collection) => {
     // Membership is stored as an ordered list of slugs, but a slug can point at
     // a listing that was pulled or never existed — the card counts what is
-    // actually renderable rather than what the row claims.
-    const members = collection.tools
-      .map((slug) => toolIndex.value.get(slug))
-      .filter((tool): tool is LocalizedTool => Boolean(tool))
+    // actually renderable rather than what the row claims. A null from the
+    // lookup stays null: falling through to the catalogue would resurrect a
+    // hidden listing.
+    const members = collection.tools.flatMap((memberSlug) => {
+      const tool = resolved ? resolved[cursor] : catalogMember(memberSlug)
+      cursor += 1
+      return tool ? [localizeTool(tool, lang.value)] : []
+    })
     return {
       ...localizeCollection(collection, lang.value),
       count: members.length,

@@ -442,17 +442,69 @@ export interface TaxonomyCounts {
   byTag: Map<string, number>
 }
 
+export interface DirectoryToolFact {
+  slug: string
+  category: string
+  tags: string[]
+}
+
+function catalogFact(tool: Tool): DirectoryToolFact {
+  return { slug: tool.slug, category: tool.category, tags: tool.tags }
+}
+
+/**
+ * Category and tag membership, without translations.
+ *
+ * `listingCounts` used to call `listDirectoryTools`, which reads every
+ * `dir_tool_tr` row — including `long_desc` — on every HTML request, because
+ * the meta plugin runs for product pages and app pages alike. Counts only
+ * need the head's category and tags, with the same tombstone rule as the
+ * full list.
+ */
+export async function directoryToolFacts(db: Db): Promise<DirectoryToolFact[]> {
+  let heads: { slug: string; category: string; tags: string; status: string }[] = []
+  try {
+    heads = (
+      await db.prepare('SELECT slug, category, tags, status FROM dir_tool').all<{
+        slug: string
+        category: string
+        tags: string
+        status: string
+      }>()
+    ).results
+  } catch {
+    return catalogTools.map(catalogFact)
+  }
+  if (!heads.length) return catalogTools.map(catalogFact)
+
+  const tombstoned = heads.filter((head) => head.status === 'deleted').map((head) => head.slug)
+  const live: DirectoryToolFact[] = []
+  for (const head of heads) {
+    if (head.status === 'deleted') continue
+    const fallback = catalogTools.find((tool) => tool.slug === head.slug)
+    const tags = parseArray(head.tags)
+    live.push({
+      slug: head.slug,
+      category: head.category || fallback?.category || '',
+      tags: tags.length ? tags : (fallback?.tags ?? []),
+    })
+  }
+  const seen = new Set(live.map((fact) => fact.slug))
+  return [...live, ...catalogFallback(catalogTools, seen, tombstoned).map(catalogFact)]
+}
+
 /**
  * Listing counts, derived rather than stored.
  *
  * Storing a count means two writes to keep in sync and one of them eventually
- * losing; counting thirty rows on read costs nothing and cannot drift.
+ * losing. The tally uses `directoryToolFacts`, so a page that only needs the
+ * badge numbers does not parse listing translations.
  */
 async function listingCounts(db: Db): Promise<TaxonomyCounts> {
   const byCategory = new Map<string, number>()
   const byTag = new Map<string, number>()
-  const tools = await listDirectoryTools(db)
-  for (const tool of tools) {
+  const facts = await directoryToolFacts(db)
+  for (const tool of facts) {
     byCategory.set(tool.category, (byCategory.get(tool.category) ?? 0) + 1)
     // Tags are stored as English labels; the tag rows are keyed by slug, so the
     // count has to go through the same `slugify` the tag pages use or "AI" and
