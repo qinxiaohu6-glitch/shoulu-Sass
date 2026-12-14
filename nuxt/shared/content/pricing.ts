@@ -42,20 +42,19 @@ export interface PriceTier {
 export const tiers: PriceTier[] = [
   {
     id: 'free',
-    forSale: false,
     name: { en: 'Free', zh: '免费' },
     tagline: {
-      en: 'No longer sold. A listing already on the site stays as it is.',
-      zh: '已停售。已经在架的收录保持原样。',
+      en: 'A product or an app page after review. The outbound link is nofollow unless the owner changes it.',
+      zh: '审核通过后的产品页或应用页。外链默认 nofollow，站长可以改成 dofollow。',
     },
     price: '$0',
     amountCents: 0,
     unit: { en: 'forever', zh: '永远' },
     features: {
-      en: ['Not offered', 'Existing pages stay up', 'Their link attributes stay as they are'],
-      zh: ['不再提供', '已有页面保留', '已有链接属性不变'],
+      en: ['Product and app submissions', 'Published when the owner approves it', 'Nofollow by default', 'The owner can switch that link to dofollow'],
+      zh: ['产品提交和应用提交', '站长批准后上线', '默认 nofollow', '站长可以把这条外链改成 dofollow'],
     },
-    cta: { en: 'Not offered', zh: '已停售' },
+    cta: { en: 'Submit free', zh: '免费提交' },
   },
   {
     id: 'boost',
@@ -287,7 +286,7 @@ export const comparison: { label: Pair; values: Pair[] }[] = [
   {
     label: { en: 'Go live', zh: '上线' },
     values: [
-      { en: 'Not for sale', zh: '已停售' },
+      { en: 'When the owner approves it', zh: '站长批准后上线' },
       { en: 'When payment succeeds', zh: '付款成功后上线' },
       { en: 'When payment succeeds', zh: '付款成功后上线' },
       { en: 'When payment succeeds', zh: '付款成功后上线' },
@@ -357,15 +356,15 @@ export const pricingFaq: { q: Pair; a: Pair }[] = [
   {
     q: { en: 'When does my launch go live?', zh: '我的发布什么时候上线？' },
     a: {
-      en: 'A submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
-      zh: '提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
+      en: 'A free submission waits for the owner. A paid submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
+      zh: '免费提交等站长审核。付费提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
     },
   },
   {
     q: { en: 'How do I get a dofollow link?', zh: '怎样获得 dofollow 反链？' },
     a: {
-      en: 'The $4.99 submission includes a permanent dofollow backlink on the product or app page. You do not need to display a badge to keep it. When an ad week ends, the ad comes down and that page link stays dofollow.',
-      zh: '4.99 美元的提交包含产品页或应用页上的永久 dofollow 反链。不需要展示徽章来保留这条链接。广告周结束后，广告位撤下，页面上的这条链接仍是 dofollow。',
+      en: 'The $4.99 submission includes a permanent dofollow backlink on the product or app page. A free submission is nofollow unless the owner changes it. You do not need to display a badge to keep a paid link. When an ad week ends, the ad comes down and that page link stays dofollow.',
+      zh: '4.99 美元的提交包含产品页或应用页上的永久 dofollow 反链。免费提交默认 nofollow，站长可以改。不需要展示徽章来保留付费链接。广告周结束后，广告位撤下，页面上的这条链接仍是 dofollow。',
     },
   },
   {
@@ -378,15 +377,15 @@ export const pricingFaq: { q: Pair; a: Pair }[] = [
   {
     q: { en: 'How do ad spots work?', zh: '广告位怎么运作？' },
     a: {
-      en: 'Every ad slot is $9.99 per week, Monday to Sunday: the launch board, the sidebar, and the app showcase. Four weeks is four times that weekly price. Nothing renews. When the week ends, the ad placement ends. The product or app page stays, and its outbound link stays a permanent dofollow. New Billboard bids are closed; a bid already paid stays on the board.',
-      zh: '每个广告位都是每周 9.99 美元，周一到周日：发布榜、右栏和 APP 广告位。连订 4 周按周价乘 4。不会自动续费。一周结束后广告位撤下。产品页或应用页继续留在站上，外链保持永久 dofollow。Billboard 新出价已关闭；已经付款的出价仍留在榜上。',
+      en: 'Every ad slot is $9.99 per week, Monday to Sunday: the launch board, the sidebar, and the app showcase. Four weeks is four times that weekly price. Nothing renews. When the week ends, the ad placement ends. The product or app page stays. The outbound link on a paid submission stays a permanent dofollow. New Billboard bids are closed; a bid already paid stays on the board.',
+      zh: '每个广告位都是每周 9.99 美元，周一到周日：发布榜、右栏和 APP 广告位。连订 4 周按周价乘 4。不会自动续费。一周结束后广告位撤下。产品页或应用页继续留在站上。付费提交的外链保持永久 dofollow。Billboard 新出价已关闭；已经付款的出价仍留在榜上。',
     },
   },
   {
     q: { en: 'Is anything a subscription?', zh: '有订阅吗？' },
     a: {
-      en: 'No. A submission is one payment. An ad slot is one week at a time, and nothing renews automatically.',
-      zh: '没有。提交是一次付清。广告位按周购买，不会自动续费。',
+      en: 'No. A free submission has no charge. A paid submission is one payment. An ad slot is one week at a time, and nothing renews automatically.',
+      zh: '没有。免费提交不收费。付费提交是一次付清。广告位按周购买，不会自动续费。',
     },
   },
   {

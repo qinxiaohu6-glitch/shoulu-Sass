@@ -31,7 +31,7 @@ const tl = (pair: { en: string[]; zh: string[] }) => (lang.value === 'zh' ? pair
 const title = computed(() => {
   const boost = effectiveQuote('listing', 'boost').priceLabel
   const week = effectiveQuote('sidebar', '1').priceLabel
-  return pick(`提交 ${boost}，一次付清。广告位 ${week}/周。`, `Submit for ${boost}, once. Ad slots ${week}/week.`)
+  return pick(`可以免费提交。付费提交 ${boost}，一次付清。广告位 ${week}/周。`, `You can submit free. A paid submission is ${boost}, once. Ad slots ${week}/week.`)
 })
 const lead = computed(() =>
   pick(
@@ -80,26 +80,54 @@ function submitTo(id: string) {
   return `${localePath('/submit')}?plan=${id}`
 }
 
+const freePlan = computed<PlanView>(() => {
+  const quote: EffectiveQuote = effectiveQuote('listing', 'free')
+  return {
+    id: 'free',
+    n: '1',
+    name: pick('免费提交', 'Free submission'),
+    description: pick('产品和应用程序用同一规则。站长批准后上线，外链默认 nofollow。', 'Products and apps use the same rule. It goes live when the owner approves it. The link is nofollow unless they change it.'),
+    price: quote.priceLabel,
+    unit: pick('免费', 'free'),
+    features: pick(
+      [
+        '产品提交和应用提交',
+        '站长批准后上线',
+        '默认 nofollow',
+        '站长可以把外链改成 dofollow',
+      ],
+      [
+        'Product and app submissions',
+        'Live when the owner approves it',
+        'Nofollow by default',
+        'The owner can switch the link to dofollow',
+      ],
+    ),
+    cta: pick('免费提交 ↗', 'Submit free ↗'),
+    to: submitTo('free'),
+  }
+})
+
 const boostPlan = computed<PlanView>(() => {
   const quote: EffectiveQuote = effectiveQuote('listing', 'boost')
   return {
     id: 'boost',
     n: '1',
-    name: pick('提交', 'Submission'),
-    description: pick('产品和应用用同一规则。永久页面，永久 dofollow。', 'Products and apps use the same rule. A permanent page and a permanent dofollow link.'),
+    name: pick('付费提交', 'Paid submission'),
+    description: pick('付费提交：产品和 App 同一价格。付款成功后立即上线，永久 dofollow。', 'Paid submission: products and apps use the same price. It goes live when payment succeeds, with a permanent dofollow link.'),
     price: quote.priceLabel,
     unit: pick('一次性', 'one-time'),
     original: quote.strikeLabel ?? undefined,
     features: pick(
       [
-        '产品提交和应用提交同一价格',
-        '付款成功后上线',
+        '付费的产品提交和应用提交同一价格',
+        '付款成功后立即上线',
         '永久产品页或应用页',
         '永久 dofollow 反链',
         '一次付清，不是订阅',
       ],
       [
-        'Product and app submissions use the same price',
+        'Paid product and app submissions use the same price',
         'Live when payment succeeds',
         'Permanent product or app page',
         'Permanent dofollow backlink',
@@ -204,7 +232,7 @@ const adPlans = computed<PlanView[]>(() => {
 })
 
 const whereItems = computed(() => [
-  { n: '1', title: pick('提交', 'Submission'), body: pick('永久产品页或应用页，外链为永久 dofollow。', 'A permanent product or app page. The outbound link is a permanent dofollow.'), spot: '1' },
+  { n: '1', title: pick('提交', 'Submission'), body: pick('免费提交等审核，外链默认 nofollow。4.99 美元的提交在付款成功后上线，外链为永久 dofollow。', 'A free submission waits for review and is nofollow. The $4.99 submission goes live when payment succeeds, with a permanent dofollow link.'), spot: '1' },
   { n: '2', title: pick('发布榜广告', 'Launch board ad'), body: pick('前三名下面的一条赞助横幅，每周一个品牌。一周后撤下。', 'A sponsored banner under the top 3. One brand per week. It comes down when the week ends.'), spot: '2' },
   { n: '3', title: pick('右栏广告', 'Right sidebar ad'), body: pick('首页右栏，以及小屏时的榜单下方。一周后撤下。', 'Right sidebar on the homepage, under the board on smaller screens. It comes down when the week ends.'), spot: '3' },
   { n: '4', title: pick('APP 广告位', 'App showcase'), body: pick('首屏左栏与榜单左右两栏。一周后撤下，应用页仍留在站上。', 'The hero left rail plus both directory rails. The ad comes down after the week; the app page stays.'), spot: '4' },
@@ -349,7 +377,8 @@ useHead({
 
         <section id="plans" class="pb-section" aria-labelledby="pb-plans-title">
           <h2 id="pb-plans-title" class="sr-only">{{ pick('收录方案', 'Listing plans') }}</h2>
-          <div class="pb-card-grid pb-card-grid--one">
+          <div class="pb-card-grid pb-card-grid--two">
+            <DirectoryPricingPlanCard :plan="freePlan" />
             <DirectoryPricingPlanCard :plan="boostPlan" />
           </div>
         </section>
@@ -446,7 +475,7 @@ useHead({
 
         <footer class="pb-page-foot">
           <p class="pb-fine">
-            {{ pick('页面价格即为实付。It goes live when payment succeeds. 不承诺搜索排名、流量或域名权重。', 'The price on the page is what you pay. It goes live when payment succeeds. No promise of search rank, traffic, or domain authority.') }}
+            {{ pick('页面价格即为实付。免费提交等站长审核。付费提交付款成功后上线。不承诺搜索排名、流量或域名权重。', 'The price on the page is what you pay. A free submission waits for review. A paid submission goes live when payment succeeds. No promise of search rank, traffic, or domain authority.') }}
           </p>
           <p v-if="campaignActive() && campaignDeadlineShanghai()" class="pb-fine">
             {{ pick(`当前优惠截止 ${deadline}（上海时间）。`, `Current pricing ends ${deadline} Asia/Shanghai.`) }}

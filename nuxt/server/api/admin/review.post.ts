@@ -3,14 +3,13 @@
  *
  * Three actions, two of them editorial and one financial:
  *
- *  * `approve`  — the listing may render. Refused for a paid plan that has not
- *                 been paid for, because "approved" must not be able to buy a
- *                 dofollow link on credit;
+ *  * `approve`  — publish this one row, paid or not. An unpaid page is nofollow
+ *                 unless the owner has set dofollow;
  *  * `reject`   — the record stays. A domain that was turned down must not be
  *                 able to re-submit the same thing silently;
- *  * `payment`  — money arrived. This is the only path that publishes without
- *                 an editorial decision, which is what "paid skips the queue"
- *                 is supposed to mean.
+ *  * `payment`  — money arrived. Publishes immediately and locks dofollow;
+ *  * `follow`   — set nofollow or dofollow on one unpaid row. Paid rows stay
+ *                 dofollow.
  */
 
 import { isAdmin } from '../../utils/admin'
@@ -27,6 +26,7 @@ import {
   adminRecord,
   confirmPayment,
   reviewSubmission,
+  setSubmissionFollow,
   SubmissionError,
 } from '../../utils/submissions'
 
@@ -51,6 +51,12 @@ export default defineEventHandler(async (event) => {
   try {
     const site = siteUrl(event)
 
+    if (action === 'follow') {
+      const follow = String(body.follow ?? '').trim().toLowerCase()
+      if (follow !== 'dofollow' && follow !== 'nofollow') throw new SubmissionError('bad_action')
+      const row = await setSubmissionFollow(db, id, follow)
+      return { ok: true, item: adminRecord(row) }
+    }
     if (action === 'payment') {
       const row = await confirmPayment(db, id, ref)
       // Confirming payment must not clear tool_overrides.hidden. Hide is not

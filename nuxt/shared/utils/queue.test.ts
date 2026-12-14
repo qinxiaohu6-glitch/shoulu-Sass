@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
-import { CONVERT_QUEUED_FREE_SQL, medianReviewDays, queueStats, UNPAID_QUEUE_WHERE } from './queue.ts'
+import { medianReviewDays, queueStats, UNPAID_QUEUE_WHERE } from './queue.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -33,7 +33,7 @@ test('the queue route counts unpaid pending rows and does not invent a date', ()
   assert.equal(/free_pending:\s*\d+/.test(source), false)
 })
 
-test('queued free submissions become the paid plan and stay unpublished', () => {
+test('approving one unpaid row does not rewrite the rest of the queue or a live catalogue row', () => {
   const sqlite = new DatabaseSync(':memory:')
   sqlite.exec(`
     CREATE TABLE submissions (
@@ -42,9 +42,10 @@ test('queued free submissions become the paid plan and stay unpublished', () => 
       status TEXT,
       paid_at INTEGER,
       awaiting_payment INTEGER,
-      updated_at INTEGER
+      updated_at INTEGER,
+      link_follow TEXT NOT NULL DEFAULT ''
     );
-    CREATE TABLE dir_tool (slug TEXT PRIMARY KEY, is_paid INTEGER);
+    CREATE TABLE dir_tool (slug TEXT PRIMARY KEY, is_paid INTEGER, status TEXT);
   `)
   const insert = sqlite.prepare(
     'INSERT INTO submissions (id, plan, status, paid_at, awaiting_payment, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -53,34 +54,32 @@ test('queued free submissions become the paid plan and stay unpublished', () => 
   insert.run('free-live', 'free', 'approved', null, 0, 1)
   insert.run('free-rejected', 'free', 'rejected', null, 0, 1)
   insert.run('boost-unpaid', 'boost', 'pending', null, 1, 1)
-  sqlite.prepare('INSERT INTO dir_tool (slug, is_paid) VALUES (?, ?)').run('peachchat', 1)
+  sqlite.prepare('INSERT INTO dir_tool (slug, is_paid, status) VALUES (?, ?, ?)').run('peachchat', 1, 'approved')
 
-  const converted = sqlite.prepare(CONVERT_QUEUED_FREE_SQL).run(50)
-  assert.equal(converted.changes, 1)
+  sqlite.prepare("UPDATE submissions SET status = 'approved', updated_at = ? WHERE id = ?").run(50, 'free-pending')
 
-  const rows = sqlite.prepare('SELECT id, plan, status, paid_at, awaiting_payment FROM submissions ORDER BY id').all() as {
+  const rows = sqlite.prepare('SELECT id, plan, status, paid_at, awaiting_payment, link_follow FROM submissions ORDER BY id').all() as {
     id: string
     plan: string
     status: string
     paid_at: number | null
     awaiting_payment: number
+    link_follow: string
   }[]
   const byId = Object.fromEntries(rows.map((row) => [row.id, row]))
-  assert.equal(byId['free-pending'].plan, 'boost')
-  assert.equal(byId['free-pending'].status, 'pending')
+  assert.equal(byId['free-pending'].plan, 'free')
+  assert.equal(byId['free-pending'].status, 'approved')
   assert.equal(byId['free-pending'].paid_at, null)
-  assert.equal(byId['free-pending'].awaiting_payment, 1)
-  assert.equal(byId['free-live'].plan, 'free')
+  assert.equal(byId['free-pending'].link_follow, '')
   assert.equal(byId['free-live'].status, 'approved')
-  assert.equal(byId['free-rejected'].plan, 'free')
+  assert.equal(byId['free-rejected'].status, 'rejected')
   assert.equal(byId['boost-unpaid'].plan, 'boost')
-  assert.equal(sqlite.prepare('SELECT is_paid FROM dir_tool WHERE slug = ?').get('peachchat')?.is_paid, 1)
-  assert.equal(CONVERT_QUEUED_FREE_SQL.includes('dir_tool'), false)
-  assert.equal(/DELETE/i.test(CONVERT_QUEUED_FREE_SQL), false)
-  assert.equal(CONVERT_QUEUED_FREE_SQL.includes("status = 'approved'"), false)
+  assert.equal(byId['boost-unpaid'].status, 'pending')
+  assert.equal(sqlite.prepare('SELECT is_paid, status FROM dir_tool WHERE slug = ?').get('peachchat')?.is_paid, 1)
 
   const review = readFileSync(join(here, '../../server/utils/submissions.ts'), 'utf8')
-  assert.match(review, /action === 'approve' && !row\.paid_at/)
-  assert.match(review, /if \(!isPaidPlan\(row\.plan\)\) throw new SubmissionError\('payment_required'\)/)
-  assert.match(review, /plan === 'free'/)
+  assert.equal(review.includes("action === 'approve' && !row.paid_at"), false)
+  assert.match(review, /export async function reviewSubmission/)
+  assert.match(review, /export async function setSubmissionFollow/)
+  assert.match(review, /if \(row\.paid_at && isPaidPlan\(row\.plan\)\) throw new SubmissionError\('follow_locked'\)/)
 })

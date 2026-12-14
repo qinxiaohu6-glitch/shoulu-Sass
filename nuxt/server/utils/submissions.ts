@@ -4,9 +4,9 @@
  * Ported from the old file store (`submissions.py`), including the rules that
  * were expensive to learn:
  *
- *  * `plan` is an **intent**, not an entitlement. A paid tier stays unpublished
- *    until an operator records the money (`paid_at`); otherwise "free instant
- *    publishing" would be one curl away.
+ *  * `plan` is an **intent**, not an entitlement. Free stays in review until
+ *    the owner approves it. Paying publishes on `paid_at` and makes the link
+ *    dofollow. Approving an unpaid row publishes it as nofollow.
  *  * One live submission per domain. A directory that accepts the same site
  *    twice has to explain to the first submitter why the second listing exists.
  *  * Bounded: a hard cap and a per-IP quota, because an unbounded write
@@ -17,8 +17,15 @@
 
 import catalogJson from '~~/shared/content/catalog.json'
 import { submissionTagError } from '~~/shared/utils/batch2'
-import { CONVERT_QUEUED_FREE_SQL } from '~~/shared/utils/queue'
 import { categories, categoryBySlug, isoWeekId, slugify as slugifyText } from '~~/shared/utils/catalog'
+import {
+  isPaidSubmissionPlan,
+  listingFollow,
+  normalizeSubmissionPlan,
+  PAID_SUBMISSION_PLANS,
+  submissionCopyIsRelaxed,
+  submissionIsPublic,
+} from '~~/shared/utils/listing-policy'
 import { legalLogoUrl } from '~~/shared/utils/logo'
 import { isReservedProductSlug } from '~~/shared/utils/product-routes'
 import { publicProductName } from '~~/shared/utils/public-name'
@@ -50,25 +57,20 @@ const STATUSES = ['pending', 'approved', 'rejected'] as const
 export type Status = (typeof STATUSES)[number]
 
 /**
- * Approving one of these before `paid_at` would publish what nobody paid for.
- * `standard`, `featured` and `pro` stay here so a listing already sold still
- * waits for payment. New submissions of those plans are rejected below.
+ * Plans that were sold for money. `paid_at` is what makes the link dofollow.
+ * It is not what makes an owner-approved page public.
  */
-export const PAID_PLANS = ['boost', 'standard', 'featured', 'pro', 'ad'] as const
-export const isPaidPlan = (plan: string) => (PAID_PLANS as readonly string[]).includes(plan)
+export const PAID_PLANS = PAID_SUBMISSION_PLANS
+export const isPaidPlan = isPaidSubmissionPlan
 
 /**
  * `publiclyListed` written as SQL.
  *
- * The sitemap, the listing pages and the admin stats all have to answer "is
- * this row live?" without reading every record into memory, so the rule is
- * spelled once here. Bind `...PAID_PLANS` before any other parameter.
+ * Approved is enough. A free row the owner published is on the site. A paid
+ * row is on the site when payment succeeds, because payment sets `approved`.
+ * Hide is `tool_overrides`, not this predicate.
  */
-const PAID_PLACEHOLDERS = PAID_PLANS.map(() => '?').join(',')
-const PUBLIC_SQL = `status = 'approved' AND (paid_at IS NOT NULL OR plan NOT IN (${PAID_PLACEHOLDERS}))`
-
-const PLANS = ['free', 'boost', 'standard', 'featured', 'pro', 'ad'] as const
-const RETIRED_NEW_PLANS = ['standard', 'featured', 'pro', 'ad', 'paid'] as const
+const PUBLIC_SQL = `status = 'approved'`
 
 /* -------------------------------------------------------------------------
    catalogue index
@@ -278,16 +280,13 @@ export function validate(payload: unknown): CleanSubmission {
   // invoice is written from. Collapsing them into "free" would bury a paid
   // order with no way to tell it apart; collapsing them into each other would
   // have the operator invoice the wrong amount.
-  // Product and app submissions share this gate. A missing plan, `free`,
-  // or any unknown plan is refused. There is no free listing to fall back to.
-  let plan = String(body.plan ?? '').trim().toLowerCase()
-  if ((RETIRED_NEW_PLANS as readonly string[]).includes(plan)) {
-    throw new SubmissionError('plan_retired', 'plan')
-  }
-  if (plan === 'free' || !(PLANS as readonly string[]).includes(plan) || !isPaidPlan(plan)) {
-    throw new SubmissionError('payment_required', 'plan')
-  }
+  // Free waits for the owner. Boost is the $4.99 submission. A missing or
+  // unknown plan is free. Standard, Featured and Pro are not sold again.
+  const planDecision = normalizeSubmissionPlan(body.plan)
+  if (!planDecision.ok) throw new SubmissionError(planDecision.code, 'plan')
+  const plan = planDecision.plan
   const paid = isPaidPlan(plan)
+  const relaxed = submissionCopyIsRelaxed(paid, listing_type)
 
   const importedPrimary = app_stores[0]
   const importedDescription = String(importedPrimary?.description ?? '').replace(/https?:\/\/\S+/gi, '')
@@ -295,11 +294,11 @@ export function validate(payload: unknown): CleanSubmission {
   if (!body.short) body.short = importedDescription.slice(0, SHORT_MAX)
   if (!body.long) body.long = importedDescription
   const name = publicProductName(
-    cleanText(body.name, 'name', textFloor(paid, NAME_MIN), NAME_MAX),
+    cleanText(body.name, 'name', textFloor(relaxed, NAME_MIN), NAME_MAX),
   )
   const isAppListing = listing_type === 'app'
-  const short = cleanText(body.short, 'short', textFloor(paid, SHORT_MIN), SHORT_MAX, true, isAppListing)
-  const long = cleanText(body.long, 'long', textFloor(paid, LONG_MIN), LONG_MAX, false, isAppListing)
+  const short = cleanText(body.short, 'short', textFloor(relaxed, SHORT_MIN), SHORT_MAX, true, isAppListing)
+  const long = cleanText(body.long, 'long', textFloor(relaxed, LONG_MIN), LONG_MAX, false, isAppListing)
 
   const importedCategory = app_stores.find((store) => store.category)?.category ?? ''
   const category = listing_type === 'app'
@@ -434,6 +433,12 @@ export type SubmissionRow = {
   ip_hash: string
   owner_sub: string
   owner_email: string
+  /**
+   * Owner's link choice for an unpaid row: `dofollow`, `nofollow`, or `''`
+   * for the default (nofollow). Absent on a database that has not added the
+   * column yet; that absence is the same default.
+   */
+  link_follow?: string
   /** '' until the operator writes editorial copy in the review queue. */
   detail_en: string
   detail_zh: string
@@ -694,6 +699,12 @@ export function adminRecord(row: SubmissionRow) {
     maker: row.maker,
     tags: safeTags(row.tags),
     paid_at: row.paid_at,
+    link_follow: String(row.link_follow || ''),
+    follow: listingFollow({
+      paidAt: row.paid_at,
+      plan: row.plan,
+      linkFollow: row.link_follow,
+    }),
     notes: row.notes || '',
     logo: row.logo,
     long_desc: row.long_desc,
@@ -871,10 +882,14 @@ export function publicTool(row: SubmissionRow, votesWeek = 0): Tool {
     tags: safeTags(row.tags),
     status: row.status,
     is_featured: false,
-    // A paid listing was sold a dofollow link; an unpaid one was not. The page
-    // only exists once `paid_at` is set, so this is never a promise the
-    // invoice did not make.
+    // Money paid, not "the owner published it". Rank and the sponsored mark
+    // still follow the invoice. The outbound rel follows `follow`.
     is_paid: isPaidPlan(row.plan) && Boolean(row.paid_at),
+    follow: listingFollow({
+      paidAt: row.paid_at,
+      plan: row.plan,
+      linkFollow: row.link_follow,
+    }),
     featured_until: '',
     // Which tier was paid for. The homepage offer slots read this so a real
     // Featured or Pro order can replace its recruit card. It does not change
@@ -900,16 +915,11 @@ export function publicTool(row: SubmissionRow, votesWeek = 0): Tool {
 export type AdminAction = 'approve' | 'reject' | 'payment'
 
 /**
- * `plan` is an intention until the money lands.
- *
- * A paid record that has been flipped to `approved` by an older build (or by
- * a direct write) still must not render a public page, so every "is it live"
- * question goes through this one predicate.
+ * Approved is on the site. `paid_at` chooses dofollow, not visibility.
+ * `tool_overrides.hidden` is what takes a live page down.
  */
 export function publiclyListed(row: SubmissionRow): boolean {
-  if (row.status !== 'approved') return false
-  if (isPaidPlan(row.plan) && !row.paid_at) return false
-  return true
+  return submissionIsPublic(row.status)
 }
 
 export async function getSubmission(db: Db, id: string): Promise<SubmissionRow | null> {
@@ -978,7 +988,7 @@ export async function listPublishedTools(
 ): Promise<Tool[]> {
   const { results } = await db
     .prepare(`SELECT * FROM submissions WHERE ${PUBLIC_SQL} AND listing_type = ? ORDER BY created_at DESC LIMIT ?`)
-    .bind(...PAID_PLANS, listingType, Math.max(1, Math.min(2000, limit)))
+    .bind(listingType, Math.max(1, Math.min(2000, limit)))
     .all<SubmissionRow>()
 
   if (!results.length) return []
@@ -1000,9 +1010,10 @@ export async function listPublishedTools(
  * Rejecting keeps the record: a domain that was turned down must not be able
  * to re-submit the same thing silently.
  *
- * A paid tier cannot be approved here — the public page and its dofollow link
- * wait for `confirmPayment`. That is the whole point of "paid skips the queue"
- * meaning something.
+ * Approving publishes the row whether or not it has been paid. Payment is
+ * what makes the link dofollow; it is not a gate on the owner's decision.
+ * This writes one row. It does not convert, approve, or delete the rest of
+ * the queue.
  */
 export async function reviewSubmission(
   db: Db,
@@ -1012,12 +1023,6 @@ export async function reviewSubmission(
 ): Promise<SubmissionRow> {
   const row = await getSubmission(db, id)
   if (!row) throw new SubmissionError('not_found')
-  // Unpaid rows stay in the queue. That includes a legacy `plan = 'free'`
-  // row that has not been converted yet. Approving it would publish a listing
-  // nobody paid for.
-  if (action === 'approve' && !row.paid_at) {
-    throw new SubmissionError('payment_required')
-  }
   const now = Math.floor(Date.now() / 1000)
   await db
     .prepare(
@@ -1026,19 +1031,6 @@ export async function reviewSubmission(
     .bind(action === 'approve' ? 'approved' : 'rejected', notes.slice(0, 500), now, 'admin', now, id)
     .run()
   return (await getSubmission(db, id))!
-}
-
-/**
- * Mark pending free submissions as the paid submission plan.
- *
- * They stay `pending`, `paid_at` stays null, and nothing is deleted. The
- * public page still waits for `confirmPayment`. Approved rows and the live
- * directory are not in this statement. Callers must not run it against
- * production until the owner asks.
- */
-export async function convertQueuedFreeSubmissions(db: Db, now = Math.floor(Date.now() / 1000)): Promise<number> {
-  const result = await db.prepare(CONVERT_QUEUED_FREE_SQL).bind(now).run()
-  return Number(result.changes ?? 0)
 }
 
 /**
@@ -1066,6 +1058,43 @@ export async function confirmPayment(db: Db, id: string, ref = ''): Promise<Subm
   return (await getSubmission(db, id))!
 }
 
+/**
+ * The follow choice is a column added after the table. Checked on each write
+ * so a database that does not have the column yet can still be read, and the
+ * first save adds it. Public pages only `SELECT *`, so a missing column is
+ * just an absent field.
+ */
+export async function ensureLinkFollowColumn(db: Db): Promise<void> {
+  const cols = await db.prepare('PRAGMA table_info(submissions)').all<{ name: string }>()
+  if (!cols.results.some((col) => col.name === 'link_follow')) {
+    await db.prepare("ALTER TABLE submissions ADD COLUMN link_follow TEXT NOT NULL DEFAULT ''").run()
+  }
+}
+
+/**
+ * Owner's link choice for one unpaid submission.
+ *
+ * A row that has been paid stays dofollow. This does not publish, unpublish,
+ * or touch any other row.
+ */
+export async function setSubmissionFollow(
+  db: Db,
+  id: string,
+  follow: 'dofollow' | 'nofollow',
+): Promise<SubmissionRow> {
+  if (follow !== 'dofollow' && follow !== 'nofollow') throw new SubmissionError('bad_action')
+  await ensureLinkFollowColumn(db)
+  const row = await getSubmission(db, id)
+  if (!row) throw new SubmissionError('not_found')
+  if (row.paid_at && isPaidPlan(row.plan)) throw new SubmissionError('follow_locked')
+  const now = Math.floor(Date.now() / 1000)
+  await db
+    .prepare('UPDATE submissions SET link_follow = ?, updated_at = ? WHERE id = ?')
+    .bind(follow, now, id)
+    .run()
+  return (await getSubmission(db, id))!
+}
+
 export async function submissionStats(db: Db) {
   const total = await db.prepare('SELECT COUNT(*) AS n FROM submissions').first<{ n: number }>()
   const pending = await db
@@ -1077,14 +1106,8 @@ export async function submissionStats(db: Db) {
   const awaiting = await db
     .prepare('SELECT COUNT(*) AS n FROM submissions WHERE awaiting_payment = 1')
     .first<{ n: number }>()
-  // "Approved" means publicly visible, so the paid-but-unpaid rows are not
-  // counted here — the same rule the detail page uses.
   const approved = await db
-    .prepare(
-      `SELECT COUNT(*) AS n FROM submissions
-        WHERE status = 'approved'
-          AND (paid_at IS NOT NULL OR plan NOT IN ('standard','featured','pro','ad'))`,
-    )
+    .prepare(`SELECT COUNT(*) AS n FROM submissions WHERE ${PUBLIC_SQL}`)
     .first<{ n: number }>()
   return {
     total: Number(total?.n ?? 0),

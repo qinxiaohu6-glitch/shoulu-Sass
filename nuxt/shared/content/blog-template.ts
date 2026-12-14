@@ -112,16 +112,16 @@ export const FIRST_ARTICLE: ArticleOutline = {
     {
       heading_en: 'Free, or pay once',
       heading_zh: '免费，或一次付费',
-      direction_en: 'Pay once. It goes live when payment succeeds.',
-      direction_zh: '一次付费，付款成功后上线。',
+      direction_en: 'You can submit free, or pay once. A free submission waits for the owner and is nofollow unless the owner changes it. A paid submission goes live when payment succeeds and is a permanent dofollow.',
+      direction_zh: '可以免费提交，也可以一次付费。免费提交等站长审核，外链默认 nofollow，站长可以改成 dofollow。付费提交在付款成功后立即上线，永久 dofollow。',
     },
     {
       heading_en: 'When a listing goes live',
       heading_zh: '何时上线',
       direction_en:
-        'A submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
+        'A free submission waits for the owner. A paid submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
       direction_zh:
-        '提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
+        '免费提交等站长审核。付费提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
     },
     {
       heading_en: 'What the link is',

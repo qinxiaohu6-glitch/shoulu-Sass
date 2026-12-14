@@ -60,10 +60,11 @@ test('validate() decides paid-ness before it measures the copy', () => {
 
 test('no field is measured against a bare free-tier floor', () => {
   const body = validateBody()
+  assert.match(body, /const relaxed = submissionCopyIsRelaxed\(paid, listing_type\)/)
   for (const field of ['name', 'short', 'long']) {
     assert.ok(
-      body.includes(`cleanText(body.${field}, '${field}', textFloor(paid,`),
-      `${field} must use textFloor(paid, …) — a bare minimum blocks paying buyers`,
+      body.includes(`cleanText(body.${field}, '${field}', textFloor(relaxed,`),
+      `${field} must use textFloor(relaxed, …) — a bare minimum blocks paying buyers and imported app copy`,
     )
   }
 })

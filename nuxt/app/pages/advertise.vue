@@ -64,10 +64,10 @@ const cards = computed(() => {
       kicker: 'BOOST',
       title: pick('提交', 'Submission'),
       price: boost.priceLabel,
-      when: pick('付款成功后自动发布', 'Published when payment succeeds'),
+      when: pick('付费提交，付款成功后自动发布', 'Paid submission, published when payment succeeds'),
       body: pick(
-        '永久 dofollow 反链。一次付清，不是订阅。',
-        'A permanent dofollow link. One payment, not a subscription.',
+        '付费提交：永久 dofollow 反链。一次付清，不是订阅。也可以免费提交，等站长审核。',
+        'Paid submission: a permanent dofollow link. One payment, not a subscription. You can also submit free and wait for review.',
       ),
       to: `${localePath('/submit')}?plan=boost`,
       cta: pick('去提交', 'Submit'),

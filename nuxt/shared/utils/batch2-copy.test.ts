@@ -113,7 +113,7 @@ test('how it works uses the approved review sentence and does not sell an invoic
   const page = read('../../app/pages/how-it-works.vue')
   assert.equal(page.includes('L2'), true)
   assert.equal(page.includes('L2_ZH'), true)
-  assert.equal(L2.startsWith('A submission goes live when the one-time payment succeeds.'), true)
+  assert.equal(L2.startsWith('A free submission waits for the owner.'), true)
   assert.equal(page.includes('HOW_FREE_LINK'), true)
   assert.equal(page.includes('HOW_WEEKLY'), true)
   assert.equal(page.includes('BADGE_OPTIONAL'), true)

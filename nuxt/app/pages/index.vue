@@ -407,15 +407,15 @@ const faq = computed(() => {
     ? [
         {
           q: '提交要花钱吗？',
-          a: `提交一次 ${boost}，产品和应用同一价格，付款成功后上线，包含永久 dofollow。每个广告位 ${boardLabel}/周，一周后撤下广告，页面留下，外链仍是 dofollow。不是订阅。已经买过的置顶留到原定日期结束。`,
+          a: `可以免费提交。免费提交等站长审核，外链默认 nofollow，站长可以改成 dofollow。付费提交一次 ${boost}，产品和应用同一价格，付款成功后立即上线，永久 dofollow。每个广告位 ${boardLabel}/周。不是订阅。已经买过的置顶留到原定日期结束。`,
         },
         {
           q: '多久能上线？',
-          a: '提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
+          a: '免费提交等站长审核。付费提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
         },
         {
           q: '外链是 dofollow 吗？',
-          a: '付费提交包含永久 dofollow。不用挂 badge，也不会因为广告周结束而消失。广告周结束后撤下的是广告位，页面留下。已经在架的收录保持原有链接属性。',
+          a: '免费提交默认 nofollow，站长可以改成 dofollow。付费提交包含永久 dofollow。不用挂 badge，也不会因为广告周结束而消失。广告周结束后撤下的是广告位，页面留下。已经在架的收录保持原有链接属性。',
         },
         {
           q: '上线后还能改吗？',
@@ -425,15 +425,15 @@ const faq = computed(() => {
     : [
         {
           q: 'How much does it cost?',
-          a: `A submission is ${boost} once. Products and apps use the same price. It goes live when payment succeeds and includes a permanent dofollow link. Every ad slot is ${boardLabel} a week. When the week ends the ad comes down, the page stays, and the link stays dofollow. Nothing is a subscription. A pin already paid for stays until its original end date.`,
+          a: `You can submit free. A free submission waits for the owner and is nofollow unless the owner changes it to dofollow. A paid submission is ${boost} once. Products and apps use the same price. It goes live when payment succeeds and is a permanent dofollow. Every ad slot is ${boardLabel} a week. When the week ends the ad comes down and the paid page link stays dofollow. Nothing is a subscription. A pin already paid for stays until its original end date.`,
         },
         {
           q: 'How fast does my listing go live?',
-          a: 'A submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
+          a: 'A free submission waits for the owner. A paid submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
         },
         {
           q: 'Is the outbound link dofollow?',
-          a: 'A paid submission includes a permanent dofollow link. You do not have to place a badge on your site to keep it, and it does not end when an ad week ends. Listings already on the site keep the link attribute they already have.',
+          a: 'A free submission is nofollow unless the owner changes it to dofollow. A paid submission includes a permanent dofollow link. You do not have to place a badge on your site to keep it, and it does not end when an ad week ends. Listings already on the site keep the link attribute they already have.',
         },
         {
           q: 'Can I edit after it goes live?',
@@ -453,8 +453,8 @@ useSeo({
   ),
   description: computed(() =>
     isZh.value
-      ? '向 dirtool 提交软件产品。提交一次付清，付款成功后上线，并包含永久 dofollow 反链。不是订阅。'
-      : 'Submit a software product to dirtool. A submission is one payment, includes a permanent dofollow backlink, and goes live when payment succeeds. Not a subscription.',
+      ? '向 dirtool 提交软件产品。可以免费提交，等站长审核，外链默认 nofollow。付费提交一次付清，付款成功后立即上线，永久 dofollow。不是订阅。'
+      : 'Submit a software product to dirtool. You can submit free and wait for review, with a nofollow link unless the owner changes it. A paid submission is one payment, goes live when payment succeeds, and includes a permanent dofollow backlink. Not a subscription.',
   ),
 })
 
@@ -544,8 +544,8 @@ useHead({ script: schemaScripts })
           <p class="hero-launch__sub">
             {{
               pick(
-                '提交一次付清，付款成功后上线，并包含永久 dofollow 反链。不是订阅。',
-                'A submission is one payment. It includes a permanent dofollow backlink and goes live when payment succeeds. Not a subscription.',
+                '可以免费提交，等站长审核，外链默认 nofollow。付费提交一次付清，付款成功后立即上线，永久 dofollow。不是订阅。',
+                'You can submit free and wait for review. The link is nofollow unless the owner changes it. A paid submission is one payment, goes live when payment succeeds, and includes a permanent dofollow backlink. Not a subscription.',
               )
             }}
           </p>
@@ -567,7 +567,7 @@ useHead({ script: schemaScripts })
             </button>
           </form>
           <p class="hero-launch__note">
-            {{ pick('一次付费，付款成功后即上线。无订阅、无续费。', 'Pay once. It goes live when payment succeeds. No subscription, no renewal.') }}
+            {{ pick('免费提交等站长审核。付费提交一次付清，付款成功后上线。无订阅、无续费。', 'A free submission waits for review. A paid submission is one payment and goes live when payment succeeds. No subscription, no renewal.') }}
           </p>
         </section>
 
@@ -630,7 +630,7 @@ useHead({ script: schemaScripts })
             <p class="rail-promo__kicker">{{ pick('提交', 'SUBMIT') }}</p>
             <p class="rail-promo__big">{{ boostQuote.priceLabel }} <small>{{ pick('一次性', 'one-time') }}</small></p>
             <p class="rail-promo__copy">
-              {{ pick('永久页面，永久 dofollow。一次付清。', 'A permanent page and a permanent dofollow link. One payment.') }}
+              {{ pick('付费提交：永久页面，永久 dofollow。一次付清。', 'Paid submission: a permanent page and a permanent dofollow link. One payment.') }}
             </p>
             <NuxtLink class="rail-promo__cta" :to="boostTo">
               {{ pick('去提交', 'Submit') }} →
@@ -886,11 +886,11 @@ useHead({ script: schemaScripts })
         <section class="feat-sell">
           <span class="launch-row__badge">{{ boostQuote.priceLabel }}</span>
           <h2 id="featured-sell-title">{{ pick('你的产品', 'Your product') }}</h2>
-          <p>{{ pick('永久 dofollow 反链。一次付费，不是月费。', 'A permanent dofollow link. One payment, not a monthly fee.') }}</p>
+          <p>{{ pick('付费提交：永久 dofollow 反链。一次付费，不是月费。', 'Paid submission: a permanent dofollow link. One payment, not a monthly fee.') }}</p>
           <ul>
-            <li>{{ pick('永久 dofollow 反链', 'Permanent dofollow backlink') }}</li>
+            <li>{{ pick('付费提交的永久 dofollow 反链', 'Permanent dofollow backlink on a paid submission') }}</li>
             <li>{{ pick('永久产品页', 'Permanent product page') }}</li>
-            <li>{{ pick('付款成功后上线', 'Live when payment succeeds') }}</li>
+            <li>{{ pick('付费提交付款成功后上线', 'A paid submission goes live when payment succeeds') }}</li>
           </ul>
           <p class="feat-sell__price">
             <s v-if="boostQuote.strikeLabel">{{ boostQuote.strikeLabel }}</s>
@@ -901,7 +901,7 @@ useHead({ script: schemaScripts })
             {{ pick(`去付款 · ${boostQuote.priceLabel}`, `Pay · ${boostQuote.priceLabel}`) }}
           </NuxtLink>
           <p class="feat-sell__note">
-            {{ pick('付款成功后上线。', 'It goes live when payment succeeds.') }}
+            {{ pick('付费提交在付款成功后上线。', 'A paid submission goes live when payment succeeds.') }}
           </p>
         </section>
         <ul class="feat-mini">

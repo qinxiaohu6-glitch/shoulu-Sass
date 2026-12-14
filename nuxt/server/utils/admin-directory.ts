@@ -809,7 +809,11 @@ async function allAdminToolRows(db: Db): Promise<AdminTool[]> {
   try {
     // Same predicate the homepage, /tools, the detail page and the sitemap use.
     // A failure here must not blank the editorial list.
-    submitted = await listPublishedTools(db)
+    const [sites, apps] = await Promise.all([
+      listPublishedTools(db),
+      listPublishedTools(db, 500, 'app'),
+    ])
+    submitted = [...sites, ...apps]
   } catch (err) {
     console.error('[admin/directory/tools] submissions unavailable', err)
   }

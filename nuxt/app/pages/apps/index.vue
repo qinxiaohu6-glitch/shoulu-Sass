@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { DirectorySortValue } from '~/utils/directory-ui'
 import type { AppPlatform } from '~~/shared/types/app-store'
+import { compareListingOrder, listingRank, listingWeight } from '~~/shared/utils/listing-order'
 
 const { lang, pick } = useLang()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
 const apps = await useSubmittedApps()
+const overrides = useOverrides()
 
 const platformOptions: { value: AppPlatform | ''; label: string }[] = [
   { value: '', label: pick('全部应用', 'All apps') },
@@ -24,7 +26,22 @@ const filtered = computed(() => platform.value
   ? apps.value.filter((app) => app.app_stores?.some((store) => store.platform === platform.value))
   : apps.value,
 )
-const sorted = computed(() => sortTools(filtered.value, sort.value, lang.value))
+const sorted = computed(() => {
+  if (sort.value !== 'recommended') return sortTools(filtered.value, sort.value, lang.value)
+  return filtered.value
+    .map((tool, index) => ({ tool, index }))
+    .sort((a, b) =>
+      compareListingOrder(
+        listingRank(Boolean(a.tool.is_paid), Boolean(a.tool.is_featured), false),
+        listingRank(Boolean(b.tool.is_paid), Boolean(b.tool.is_featured), false),
+        listingWeight(overrides.value, a.tool.slug),
+        listingWeight(overrides.value, b.tool.slug),
+        a.index,
+        b.index,
+      ),
+    )
+    .map(({ tool }) => tool)
+})
 const totalPages = computed(() => Math.ceil(sorted.value.length / DIRECTORY_PAGE_SIZE))
 const items = computed(() => pageSlice(sorted.value, page.value))
 

@@ -37,6 +37,7 @@ import type { Tool } from '~~/shared/types/catalog'
 import { hasChineseCopy } from '~~/shared/utils/catalog'
 import { CHECKED_BLOCK, FEATURES_EMPTY, PRICING_EMPTY, RELATED_HEADING } from '~~/shared/utils/batch2'
 import { listingDocumentTitle } from '~~/shared/utils/listing-title'
+import { outboundRel } from '~~/shared/utils/listing-policy'
 
 const { lang, isZh, pick } = useLang()
 const localePath = useLocalePath()
@@ -349,13 +350,13 @@ useHead({
         </header>
 
         <div v-if="tool.url" class="mb-6 flex flex-wrap items-center gap-2">
-          <!-- The outbound rel has to match the invoice: a paid listing was sold a
-               dofollow link, so shipping `nofollow` here would make the pricing
-               page a lie in the one place a buyer would check. -->
+          <!-- Paid listings were sold a dofollow link. Unpaid listings are
+               nofollow unless the owner stored `follow`. Catalogue rows omit
+               `follow` and keep the attribute `is_paid` already implied. -->
           <a
             :href="withDirectoryUtm(tool.url)"
             target="_blank"
-            :rel="tool.is_paid ? 'noopener noreferrer' : 'nofollow noopener noreferrer'"
+            :rel="outboundRel(tool.follow, tool.is_paid)"
             class="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/80"
           >
             {{ t('directory.visit_website') }}
