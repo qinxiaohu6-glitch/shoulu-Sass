@@ -60,6 +60,18 @@ test('app copy skips the free-queue length floor so a short store blurb can be s
   assert.equal(27 >= siteFloor, false)
 })
 
+test('the approved tab can still switch nofollow and dofollow', () => {
+  const page = readFileSync(join(here, '../../app/pages/admin/submissions.vue'), 'utf8')
+  const actions = page.slice(page.indexOf('#cell-actions'))
+  assert.ok(actions.includes('follow_dofollow'))
+  assert.ok(actions.includes('follow_nofollow'))
+  assert.match(actions, /v-if="!row\.paid_at"/)
+  const followAt = actions.indexOf('follow_dofollow')
+  const pendingBeforeFollow = actions.slice(0, followAt)
+  assert.equal(pendingBeforeFollow.includes('row.status === \'pending\''), true)
+  assert.equal(/v-if="row\.status === 'pending'"[\s\S]{0,80}follow_dofollow/.test(actions), false)
+})
+
 test('queued free rows are not rewritten into a paid plan', () => {
   const submissions = readFileSync(join(here, '../../server/utils/submissions.ts'), 'utf8')
   const queue = readFileSync(join(here, './queue.ts'), 'utf8')

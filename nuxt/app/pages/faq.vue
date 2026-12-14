@@ -61,16 +61,16 @@ const groups = computed<AnswerGroup[]>(() => [
       {
         q: pick('可以免费收录吗？', 'Can I list for free?'),
         a: pick(
-          `不可以。产品提交和应用提交都是一次性 ${tierPrice('boost')}，付款成功后上线，包含永久 dofollow 反链。`,
-          `No. A product submission and an app submission are both ${tierPrice('boost')} once. The page goes live when payment succeeds and includes a permanent dofollow link.`,
+          `可以。产品和 App 都可以免费提交。免费提交等站长审核，外链默认 nofollow，站长可以改成 dofollow。${tierPrice('boost')} 的付费提交在付款成功后立即上线，永久 dofollow。广告位仍是 ${boardLabel}/周。`,
+          `Yes. Products and apps can both be submitted free. A free submission waits for the owner, its link is nofollow unless the owner changes it to dofollow, and a ${tierPrice('boost')} paid submission goes live when payment succeeds with a permanent dofollow link. Ad slots stay ${boardLabel} a week.`,
         ),
         link: { label: pick('查看定价', 'See pricing'), to: '/pricing' },
       },
       {
         q: pick('审核要多久？', 'How long does review take?'),
         a: pick(
-          '提交在付款成功后上线。标准、精选和专业档已停售；已经付款的置顶保留到原定日期结束。',
-          'A submission goes live when payment succeeds. Standard, Featured, and Pro are no longer sold; a pin already paid for stays until its end date.',
+          `免费提交等站长审核，外链默认 nofollow，站长可以改成 dofollow。${tierPrice('boost')} 的付费提交在付款成功后立即上线，永久 dofollow。标准、精选和专业档已停售；已经付款的置顶保留到原定日期结束。`,
+          `A free submission waits for the owner and is nofollow unless the owner changes it. A paid submission goes live when payment succeeds and is a permanent dofollow. Standard, Featured, and Pro are no longer sold; a pin already paid for stays until its end date.`,
         ),
         link: { label: pick('提交之后会发生什么', 'How it works'), to: '/how-it-works' },
       },
@@ -151,8 +151,8 @@ const groups = computed<AnswerGroup[]>(() => [
       {
         q: pick('链接是 dofollow 还是 nofollow？', 'Is the link dofollow or nofollow?'),
         a: pick(
-          '付费提交是永久 dofollow，不挂 badge、不复查。广告周结束后，广告位撤下，页面链接仍是 dofollow。',
-          'A paid submission is a permanent dofollow link, with no badge and no re-checking. When an ad week ends, the ad comes down and the page link stays dofollow.',
+          '免费提交默认 nofollow，站长可以改成 dofollow。付费提交是永久 dofollow，不挂 badge、不复查。广告周结束后，广告位撤下，付费页面的链接仍是 dofollow。',
+          'A free submission is nofollow unless the owner changes it to dofollow. A paid submission is a permanent dofollow link, with no badge and no re-checking. When an ad week ends, the ad comes down and the paid page link stays dofollow.',
         ),
         link: { label: pick('链接政策', 'Link policy'), to: '/rules' },
       },
@@ -179,8 +179,8 @@ const groups = computed<AnswerGroup[]>(() => [
       {
         q: pick('有哪些档位，多少钱？', 'What are the plans and prices?'),
         a: pick(
-          `在售的是提交 ${tierPrice('boost')} 一次，以及广告位 ${boardLabel}/周。产品和应用同一价格。连订 4 周 ${bundleLabel}，按周价乘 4。没有订阅，没有自动续费，没有积分。`,
-          `For sale: a submission at ${tierPrice('boost')} once, and ad slots at ${boardLabel} a week. Products and apps use the same price. Four weeks is ${bundleLabel}, four times the weekly price. No subscription, no auto-renewal, no credits.`,
+          `可以免费提交。付费提交是 ${tierPrice('boost')} 一次，付款成功后立即上线，永久 dofollow。广告位 ${boardLabel}/周。产品和应用同一价格。连订 4 周 ${bundleLabel}，按周价乘 4。没有订阅，没有自动续费，没有积分。`,
+          `You can submit free. A paid submission is ${tierPrice('boost')} once, goes live when payment succeeds, and is a permanent dofollow. Ad slots are ${boardLabel} a week. Products and apps use the same price. Four weeks is ${bundleLabel}, four times the weekly price. No subscription, no auto-renewal, no credits.`,
         ),
         link: { label: pick('完整定价表', 'Full pricing table'), to: '/pricing' },
       },

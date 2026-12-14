@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
     '[identity]',
     'name: dirtool',
     `url: ${SITE}/`,
-    'description: A directory of software products. Every listing has its own page with what the product does, its category, and its maker. Free listings are reviewed by hand and carry nofollow; paid listings go live when payment succeeds and carry a permanent dofollow link.',
+    'description: A directory of software products. Every listing has its own page with what the product does, its category, and its maker. You can submit free. A free submission waits for the owner and is nofollow unless the owner changes it to dofollow. A paid submission goes live when payment succeeds and carries a permanent dofollow link.',
     `counts: ${sizeLine}`,
     `contact: ${CONTACT_EMAIL}`,
     `llms-txt: ${SITE}/llms.txt`,

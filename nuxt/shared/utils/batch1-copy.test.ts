@@ -16,7 +16,7 @@ function read(path: string): string {
   return readFileSync(join(here, path), 'utf8')
 }
 
-const L1 = 'Pay once. It goes live when payment succeeds. No subscription, no renewal.'
+const L1 = 'A free submission waits for review. A paid submission is one payment and goes live when payment succeeds. No subscription, no renewal.'
 const L2 =
   'A free submission waits for the owner. A paid submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.'
 const L2_ZH =
@@ -33,7 +33,7 @@ test('L1 and L2 are the approved sentences on the home and pricing FAQ', () => {
   assert.equal(home.includes(L2_ZH), true)
   assert.equal(pricing.includes(L2), true)
   assert.equal(pricing.includes(L2_ZH), true)
-  assert.equal(pricingPage.includes('It goes live when payment succeeds.'), true)
+  assert.equal(pricingPage.includes('A paid submission goes live when payment succeeds.'), true)
   assert.equal(home.includes('usually 7–14 days'), false)
   assert.equal(home.includes('通常 7–14 天'), false)
   assert.equal(home.includes('若走发票'), false)

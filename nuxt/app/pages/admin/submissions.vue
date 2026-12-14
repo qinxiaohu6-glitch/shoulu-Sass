@@ -84,8 +84,8 @@ const COPY = {
     en: '{pending} awaiting review · {awaiting} awaiting payment',
   },
   paid_hint: {
-    zh: '免费提交和未付款的待审都可以点「通过并上线」。付费提交在付款成功后自动上线。未付款条目默认 nofollow，可以改成 dofollow；已经付款的保持永久 dofollow。下架和调整展示位置在「工具」里，不看是否付过款。',
-    en: 'Free and unpaid pending rows can be approved and published. A paid submission goes live when payment succeeds. Unpaid rows are nofollow unless you switch them. A paid row stays dofollow. Hide and reorder from Tools; neither depends on payment.',
+    zh: '免费提交和未付款的待审都可以点「通过并上线」。批准上线之后，已通过列表里仍可把这条免费提交改成 dofollow 或改回 nofollow。付费提交在付款成功后自动上线，并保持永久 dofollow。下架和调整展示位置在「工具」里，不看是否付过款。',
+    en: 'Free and unpaid pending rows can be approved and published. After it is live, the Approved tab still lets you switch that free submission between nofollow and dofollow. A paid submission goes live when payment succeeds and stays dofollow. Hide and reorder from Tools; neither depends on payment.',
   },
   follow_dofollow: { zh: '改为 dofollow', en: 'Make dofollow' },
   follow_nofollow: { zh: '改为 nofollow', en: 'Make nofollow' },

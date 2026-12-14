@@ -31,7 +31,7 @@ const tl = (pair: { en: string[]; zh: string[] }) => (lang.value === 'zh' ? pair
 const title = computed(() => {
   const boost = effectiveQuote('listing', 'boost').priceLabel
   const week = effectiveQuote('sidebar', '1').priceLabel
-  return pick(`提交 ${boost}，一次付清。广告位 ${week}/周。`, `Submit for ${boost}, once. Ad slots ${week}/week.`)
+  return pick(`可以免费提交。付费提交 ${boost}，一次付清。广告位 ${week}/周。`, `You can submit free. A paid submission is ${boost}, once. Ad slots ${week}/week.`)
 })
 const lead = computed(() =>
   pick(
@@ -113,21 +113,21 @@ const boostPlan = computed<PlanView>(() => {
   return {
     id: 'boost',
     n: '1',
-    name: pick('提交', 'Submission'),
-    description: pick('产品和应用用同一规则。永久页面，永久 dofollow。', 'Products and apps use the same rule. A permanent page and a permanent dofollow link.'),
+    name: pick('付费提交', 'Paid submission'),
+    description: pick('付费提交：产品和 App 同一价格。付款成功后立即上线，永久 dofollow。', 'Paid submission: products and apps use the same price. It goes live when payment succeeds, with a permanent dofollow link.'),
     price: quote.priceLabel,
     unit: pick('一次性', 'one-time'),
     original: quote.strikeLabel ?? undefined,
     features: pick(
       [
-        '产品提交和应用提交同一价格',
-        '付款成功后上线',
+        '付费的产品提交和应用提交同一价格',
+        '付款成功后立即上线',
         '永久产品页或应用页',
         '永久 dofollow 反链',
         '一次付清，不是订阅',
       ],
       [
-        'Product and app submissions use the same price',
+        'Paid product and app submissions use the same price',
         'Live when payment succeeds',
         'Permanent product or app page',
         'Permanent dofollow backlink',
@@ -475,7 +475,7 @@ useHead({
 
         <footer class="pb-page-foot">
           <p class="pb-fine">
-            {{ pick('页面价格即为实付。It goes live when payment succeeds. 不承诺搜索排名、流量或域名权重。', 'The price on the page is what you pay. It goes live when payment succeeds. No promise of search rank, traffic, or domain authority.') }}
+            {{ pick('页面价格即为实付。免费提交等站长审核。付费提交付款成功后上线。不承诺搜索排名、流量或域名权重。', 'The price on the page is what you pay. A free submission waits for review. A paid submission goes live when payment succeeds. No promise of search rank, traffic, or domain authority.') }}
           </p>
           <p v-if="campaignActive() && campaignDeadlineShanghai()" class="pb-fine">
             {{ pick(`当前优惠截止 ${deadline}（上海时间）。`, `Current pricing ends ${deadline} Asia/Shanghai.`) }}

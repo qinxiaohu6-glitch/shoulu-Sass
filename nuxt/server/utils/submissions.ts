@@ -1058,16 +1058,17 @@ export async function confirmPayment(db: Db, id: string, ref = ''): Promise<Subm
   return (await getSubmission(db, id))!
 }
 
-let linkFollowColumnReady = false
-
-/** The follow choice is a column added after the table. Local dev adds it on boot; this covers a database that has not. */
+/**
+ * The follow choice is a column added after the table. Checked on each write
+ * so a database that does not have the column yet can still be read, and the
+ * first save adds it. Public pages only `SELECT *`, so a missing column is
+ * just an absent field.
+ */
 export async function ensureLinkFollowColumn(db: Db): Promise<void> {
-  if (linkFollowColumnReady) return
   const cols = await db.prepare('PRAGMA table_info(submissions)').all<{ name: string }>()
   if (!cols.results.some((col) => col.name === 'link_follow')) {
     await db.prepare("ALTER TABLE submissions ADD COLUMN link_follow TEXT NOT NULL DEFAULT ''").run()
   }
-  linkFollowColumnReady = true
 }
 
 /**

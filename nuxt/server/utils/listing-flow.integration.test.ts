@@ -13,8 +13,11 @@ import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 import { isHidden, setListingWeight, setOverride } from './overrides.ts'
 import {
+  adminRecord,
   confirmPayment,
   createSubmission,
+  listPublishedTools,
+  listSubmissions,
   publiclyListed,
   publicTool,
   reviewSubmission,
@@ -25,9 +28,22 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url))
 
-function openDb() {
+function schemaSql(includeLinkFollow = true): string {
+  const sql = readFileSync(join(here, '../database/schema.sql'), 'utf8')
+  if (includeLinkFollow) return sql
+  const stripped = sql.replace(
+    /\n  -- Owner override for an unpaid listing:[\s\S]*?\n  link_follow\s+TEXT\s+NOT NULL DEFAULT '',/,
+    '',
+  )
+  if (stripped === sql || /\blink_follow\b/.test(stripped)) {
+    throw new Error('could not remove link_follow from the schema')
+  }
+  return stripped
+}
+
+function openDb(includeLinkFollow = true) {
   const sqlite = new DatabaseSync(':memory:')
-  sqlite.exec(readFileSync(join(here, '../database/schema.sql'), 'utf8'))
+  sqlite.exec(schemaSql(includeLinkFollow))
   sqlite.prepare('INSERT INTO dir_tool (slug, status, is_paid, updated_at) VALUES (?, ?, ?, ?)').run('peachchat', 'approved', 1, 1)
 
   function statement(sql: string, params: unknown[] = []) {
@@ -236,4 +252,43 @@ test('a free website still has to clear the writing floor, and a retired plan is
       }),
     (error: unknown) => error instanceof SubmissionError && error.code === 'plan_retired',
   )
+})
+
+test('public reads and the review list work before link_follow exists, and the owner can set it after approval', async () => {
+  const { db, sqlite } = openDb(false)
+  const columns = sqlite.prepare('PRAGMA table_info(submissions)').all() as { name: string }[]
+  assert.equal(columns.some((column) => column.name === 'link_follow'), false)
+
+  const row = await createSubmission(db, {
+    listing_type: 'website',
+    url: 'https://no-column.example.com',
+    name: 'No Column',
+    short: 'A tagline long enough for the free floor.',
+    long: 'D'.repeat(140),
+    category: 'chatbots',
+    tags: ['API'],
+    email: 'maker@example.com',
+    logo: 'https://cdn.example.com/icon.png',
+    plan: 'free',
+  })
+  const approved = await reviewSubmission(db, row.id, 'approve')
+  assert.equal(publiclyListed(approved), true)
+  assert.equal(publicTool(approved).follow, 'nofollow')
+
+  const published = await listPublishedTools(db)
+  assert.equal(published.find((tool) => tool.slug === approved.slug)?.follow, 'nofollow')
+
+  const queue = await listSubmissions(db, 'approved')
+  const visible = queue.find((item) => item.id === row.id)
+  assert.ok(visible)
+  assert.equal(adminRecord(visible).follow, 'nofollow')
+  assert.equal(adminRecord(visible).status, 'approved')
+
+  const changed = await setSubmissionFollow(db, row.id, 'dofollow')
+  assert.equal(publicTool(changed).follow, 'dofollow')
+  const back = await setSubmissionFollow(db, row.id, 'nofollow')
+  assert.equal(publicTool(back).follow, 'nofollow')
+  assert.equal(back.status, 'approved')
+  const after = sqlite.prepare('PRAGMA table_info(submissions)').all() as { name: string }[]
+  assert.equal(after.some((column) => column.name === 'link_follow'), true)
 })

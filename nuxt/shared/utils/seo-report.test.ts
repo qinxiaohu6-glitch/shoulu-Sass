@@ -127,7 +127,7 @@ test('the pdf route re-runs the audit and does not invent a file when that fails
   assert.equal(deal.includes('~30% OFF'), false)
   assert.equal(deal.includes('30% off'), false)
   assert.match(deal, /See prices and pay/)
-  assert.match(deal, /Pay once and it goes live when payment succeeds\. No promise of search rank, traffic, or DR\./)
+  assert.match(deal, /A paid submission is one payment and goes live when payment succeeds\. No promise of search rank, traffic, or DR\./)
   assert.equal(deal.includes('Request invoice'), false)
   assert.equal(deal.includes('Invoice confirmed'), false)
   assert.match(deal, /effectiveQuote/)

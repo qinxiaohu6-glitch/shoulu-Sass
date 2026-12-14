@@ -85,7 +85,7 @@ useSeo({
     :title="pick('欢迎回来', 'Welcome back')"
     :description="pick('用 Google 登录。这一页没有密码，也不需要银行卡。', 'Sign in with Google. No password on this page, and no card.')"
     :hero="pick('登录', 'Sign in')"
-    :lead="pick('用 Google 免费建账号。目录页会留下来。付费位置一次付清，付款成功后系统自动发布。', 'Create a free account with Google. The listing page stays up. Paid placement is one payment, and it goes live when that payment succeeds.')"
+    :lead="pick('用 Google 免费建账号。可以免费提交，等站长审核。付费提交一次付清，付款成功后自动上线。', 'Create a free account with Google. You can submit free and wait for review. A paid submission is one payment, and it goes live when that payment succeeds.')"
   >
     <div
       v-if="configsLoaded && !hasAnyMethod"

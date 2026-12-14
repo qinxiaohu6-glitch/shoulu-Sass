@@ -169,8 +169,8 @@ const units = computed(() => {
         <p class="bf-deal__fine">
           {{
             pick(
-              '一次付费，付款成功后上线。不承诺搜索排名、流量或域名权重。',
-              'Pay once and it goes live when payment succeeds. No promise of search rank, traffic, or DR.',
+              '付费提交一次付清，付款成功后上线。不承诺搜索排名、流量或域名权重。',
+              'A paid submission is one payment and goes live when payment succeeds. No promise of search rank, traffic, or DR.',
             )
           }}
         </p>

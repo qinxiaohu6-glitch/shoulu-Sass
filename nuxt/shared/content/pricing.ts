@@ -377,15 +377,15 @@ export const pricingFaq: { q: Pair; a: Pair }[] = [
   {
     q: { en: 'How do ad spots work?', zh: '广告位怎么运作？' },
     a: {
-      en: 'Every ad slot is $9.99 per week, Monday to Sunday: the launch board, the sidebar, and the app showcase. Four weeks is four times that weekly price. Nothing renews. When the week ends, the ad placement ends. The product or app page stays, and its outbound link stays a permanent dofollow. New Billboard bids are closed; a bid already paid stays on the board.',
-      zh: '每个广告位都是每周 9.99 美元，周一到周日：发布榜、右栏和 APP 广告位。连订 4 周按周价乘 4。不会自动续费。一周结束后广告位撤下。产品页或应用页继续留在站上，外链保持永久 dofollow。Billboard 新出价已关闭；已经付款的出价仍留在榜上。',
+      en: 'Every ad slot is $9.99 per week, Monday to Sunday: the launch board, the sidebar, and the app showcase. Four weeks is four times that weekly price. Nothing renews. When the week ends, the ad placement ends. The product or app page stays. The outbound link on a paid submission stays a permanent dofollow. New Billboard bids are closed; a bid already paid stays on the board.',
+      zh: '每个广告位都是每周 9.99 美元，周一到周日：发布榜、右栏和 APP 广告位。连订 4 周按周价乘 4。不会自动续费。一周结束后广告位撤下。产品页或应用页继续留在站上。付费提交的外链保持永久 dofollow。Billboard 新出价已关闭；已经付款的出价仍留在榜上。',
     },
   },
   {
     q: { en: 'Is anything a subscription?', zh: '有订阅吗？' },
     a: {
-      en: 'No. A submission is one payment. An ad slot is one week at a time, and nothing renews automatically.',
-      zh: '没有。提交是一次付清。广告位按周购买，不会自动续费。',
+      en: 'No. A free submission has no charge. A paid submission is one payment. An ad slot is one week at a time, and nothing renews automatically.',
+      zh: '没有。免费提交不收费。付费提交是一次付清。广告位按周购买，不会自动续费。',
     },
   },
   {

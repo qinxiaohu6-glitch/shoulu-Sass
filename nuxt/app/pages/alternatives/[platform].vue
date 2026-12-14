@@ -63,8 +63,8 @@ const faq = computed(() => [
   {
     q: pick('在本站发布要花钱吗？', 'Does it cost money to launch here?'),
     a: pick(
-      `要。提交一次 ${boostLabel.value}，产品和应用同一价格。付款成功后上线，包含永久 dofollow。不是订阅，不会自动续费。`,
-      `Yes. A submission is ${boostLabel.value} once. Products and apps use the same price. It goes live when payment succeeds and includes a permanent dofollow link. It is not a subscription and nothing renews.`,
+      `可以免费提交。免费提交等站长审核，外链默认 nofollow，站长可以改成 dofollow。付费提交一次 ${boostLabel.value}，产品和应用同一价格，付款成功后立即上线，永久 dofollow。不是订阅，不会自动续费。广告位另按周计价。`,
+      `You can submit free. A free submission waits for the owner and is nofollow unless the owner changes it to dofollow. A paid submission is ${boostLabel.value} once. Products and apps use the same price. It goes live when payment succeeds and is a permanent dofollow. It is not a subscription and nothing renews. Ad slots are priced per week.`,
     ),
   },
   {
@@ -86,8 +86,8 @@ useSeo({
   ),
   description: computed(() =>
     pick(
-      `在找 ${name.value} 的替代品？对比 ${name.value} 与 dirtool 的发布节奏、适合人群与链接方式。提交一次付清。`,
-      `Looking for a ${name.value} alternative? Compare ${name.value} and dirtool: launch rhythm, who each is for, and how backlinks work. A submission is one payment.`,
+      `在找 ${name.value} 的替代品？对比 ${name.value} 与 dirtool 的发布节奏、适合人群与链接方式。可以免费提交；付费提交一次付清。`,
+      `Looking for a ${name.value} alternative? Compare ${name.value} and dirtool: launch rhythm, who each is for, and how backlinks work. You can submit free. A paid submission is one payment.`,
     ),
   ),
 })

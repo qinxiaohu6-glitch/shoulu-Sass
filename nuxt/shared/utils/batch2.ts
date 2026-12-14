@@ -22,7 +22,7 @@ export const L2_ZH =
 export const L3 =
   'A directory of software products. Each listing has a page with what the product does, its category, and its maker. A paid submission carries a permanent dofollow link.'
 export const L4 =
-  'A submission goes live when payment succeeds. Standard, Featured, and Pro are no longer sold; a pin already paid for stays until its end date.'
+  'A free submission waits for the owner and is nofollow unless the owner changes it. A paid submission goes live when payment succeeds and is a permanent dofollow. Standard, Featured, and Pro are no longer sold; a pin already paid for stays until its end date.'
 export const L5 =
   'Four ways to show up. Listed prices where we have them; a written review is quoted by an editor.'
 export const WRITTEN_REVIEW_HONEST =
@@ -34,7 +34,7 @@ export const LIVE_NUMBERS =
 export const BADGE_OPTIONAL =
   'A listing badge is optional. Paid listings already include a dofollow link; you do not need to display the badge to keep it.'
 export const LOGIN_GO_LIVE =
-  'When payment succeeds, a submission or a weekly ad goes live automatically.'
+  'When payment succeeds, a paid submission or a weekly ad goes live automatically.'
 export const REFUND_FAQ =
   'If we do not deliver the placement, or we charge you in error, we refund it. After the listing or placement is live, we do not refund a change of mind or weak results. Full terms are in the billing section.'
 export const BILLBOARD_PAY_AGAIN =

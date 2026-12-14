@@ -89,7 +89,7 @@ const localePath = useLocalePath()
       <div class="feat-promo">
         <span class="launch-row__badge">FEATURED</span>
         <h3>{{ pick('永久 dofollow', 'Permanent dofollow') }}</h3>
-        <p>{{ pick('提交是一次付费，不是订阅。', 'A submission is one payment, not a subscription.') }}</p>
+        <p>{{ pick('付费提交是一次付费，不是订阅。', 'A paid submission is one payment, not a subscription.') }}</p>
         <p class="feat-promo__price">
           <b>{{ featuredPrice }}</b>
           <span>{{ pick('一次性', 'one-time') }}</span>
