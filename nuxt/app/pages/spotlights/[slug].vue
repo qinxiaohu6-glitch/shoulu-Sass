@@ -27,15 +27,13 @@
  * that never existed — so the URL cannot be used to probe the queue.
  */
 import type { Spotlight } from '~~/shared/content/spotlights'
+import type { Tool } from '~~/shared/types/catalog'
 import { breadcrumbSchema } from '~~/shared/utils/schema'
-import { mergeDirectory, orderedTools } from '~~/shared/utils/catalog'
 import { findSpotlightListing } from '~~/shared/utils/spotlight-listing'
-import { useSubmittedTools } from '~/composables/useSubmittedTools'
 
 const route = useRoute()
 const { lang, isZh, pick } = useLang()
 const localePath = useLocalePath()
-const submitted = await useSubmittedTools()
 const overrides = useOverrides()
 
 const slug = String(route.params.slug ?? '')
@@ -78,13 +76,39 @@ if (!spotlight) {
   })
 }
 
-// Resolved once at setup, not a computed: everything it reads is already
-// awaited above, and a plain value is what lets the template narrow it.
-const merged = mergeDirectory(
-  orderedTools(lang.value, overrides.value),
-  submitted.value,
-  overrides.value,
+const others = (list.value?.items ?? []).filter((item) => item.slug !== spotlight.slug)
+const lookup = [
+  { listingSlug: spotlight.listingSlug, productUrl: spotlight.productUrl },
+  ...others.map((item) => ({ listingSlug: item.listingSlug, productUrl: item.productUrl })),
+]
+
+/**
+ * Catalogue-only when the narrow lookup fails. That is the same degrade as
+ * an empty submissions list: the article still renders, and a seeded listing
+ * still keeps its dofollow link.
+ */
+function catalogMatches(): (Tool | null)[] {
+  const directory = orderedTools(lang.value, overrides.value)
+  return lookup.map((item) => findSpotlightListing(item.listingSlug, item.productUrl, directory))
+}
+
+const { data: resolved } = await useAsyncData<(Tool | null)[]>(
+  `spotlight-listings-${slug}`,
+  async () => {
+    try {
+      const res = await requestFetch<{ ok: boolean; listings?: (Tool | null)[] }>('/api/directory/resolve', {
+        method: 'POST',
+        body: { mode: 'detail', items: lookup },
+      })
+      if (!res?.ok || !Array.isArray(res.listings)) return catalogMatches()
+      return res.listings
+    } catch {
+      return catalogMatches()
+    }
+  },
 )
+
+const matches = resolved.value ?? catalogMatches()
 
 /**
  * The article outlives the listing's slug.
@@ -96,7 +120,7 @@ const merged = mergeDirectory(
  * a listing that is genuinely gone no longer kills the page, it only drops the
  * internal link to it (and the dofollow claim that came with it).
  */
-const listing = findSpotlightListing(spotlight.listingSlug, spotlight.productUrl, merged)
+const listing = matches[0] ? localizeTool(matches[0], lang.value) : null
 
 const productName = listing?.name ?? spotlight.productName
 const productShort = listing?.short ?? spotlight.tagline
@@ -113,10 +137,9 @@ const publishedLabel = published.toLocaleDateString(isZh.value ? 'zh-CN' : 'en-U
 })
 
 const more = computed(() =>
-  (list.value?.items ?? [])
-    .filter((item) => item.slug !== spotlight.slug)
+  others
     // A "More spotlights" card that leads to a 404 is worse than one card fewer.
-    .filter((item) => findSpotlightListing(item.listingSlug, item.productUrl, merged) !== null)
+    .filter((_, index) => matches[index + 1])
     .slice(0, 3),
 )
 

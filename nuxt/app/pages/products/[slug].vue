@@ -7,10 +7,12 @@
  * and a sticky rail on the right (sponsor slot + popular tools), then "More in
  * {category}" underneath.
  *
- * Data loading is unchanged from this build's earlier version — `/api/directory/:slug`
- * answers from D1 when an operator has edited the listing, from the catalogue
- * otherwise, and from `submission` for community entries; a pulled listing is 410,
- * a missing one 404. Only the presentation is the source's.
+ * `/api/directory/:slug` answers from D1 when an operator has edited the listing,
+ * from the catalogue otherwise, and from `submission` for community entries; a
+ * pulled listing is 410, a missing one 404. The same response carries the
+ * related cards and the popular rail. Those used to be sliced out of every
+ * published submission, which put the whole directory into this page's
+ * payload. The listing itself is unchanged.
  *
  * Mapping, source → here:
  *
@@ -45,7 +47,6 @@ const t = useDirectoryCopy()
 
 const slug = computed(() => String(route.params.slug || ''))
 const overrides = useOverrides()
-const submitted = await useSubmittedTools()
 const { categories: liveCategories, collections } = useDirectoryMeta()
 
 /**
@@ -79,6 +80,10 @@ type DirectoryPayload = {
   reason?: string
   /** The live slug, when the requested one is a retired address. */
   to?: string
+  /** Same-category cards, directory order, at most six, excluding this listing. */
+  related?: Tool[]
+  /** Open-week board cards that exist in the directory, at most five. */
+  popular?: Tool[]
 }
 
 const { data: payload, error: loadError } = await useAsyncData<DirectoryPayload>(
@@ -165,13 +170,7 @@ const tagLinks = computed(() =>
 
 /** Same-category listings that are live. Hidden when this product is the only one. */
 const related = computed(() =>
-  mergeDirectory(
-    orderedTools(lang.value, overrides.value),
-    submitted.value,
-    overrides.value,
-  )
-    .filter((entry) => entry.slug !== tool.value!.slug && entry.category === tool.value!.category)
-    .slice(0, 6),
+  (payload.value?.related ?? []).map((entry) => localizeTool(entry, lang.value)),
 )
 
 const hasFeatures = computed(() => tool.value!.detail.features.length > 0)
@@ -180,17 +179,9 @@ const hasPricing = computed(() =>
 )
 
 /* "Popular tools" in the rail — the same open week as the homepage board. */
-const boardData = await useBoardData()
-const topPicks = computed(() => {
-  const directory = mergeDirectory(orderedTools(lang.value, overrides.value), submitted.value, overrides.value)
-  const bySlug = new Map(directory.map((entry) => [entry.slug, entry]))
-  return (boardData.value.current?.ranking ?? [])
-    .filter((row) => row.votes > 0)
-    .map((row) => bySlug.get(row.slug))
-    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
-    .filter((entry) => entry.slug !== tool.value!.slug)
-    .slice(0, 5)
-})
+const topPicks = computed(() =>
+  (payload.value?.popular ?? []).map((entry) => localizeTool(entry, lang.value)),
+)
 
 /**
  * The curated catalogue stores bare filenames under `/assets/img/screenshots`.
