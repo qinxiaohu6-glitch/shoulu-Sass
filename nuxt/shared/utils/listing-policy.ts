@@ -2,7 +2,7 @@
  * What a submission is allowed to be, and what link it publishes.
  *
  * Free is a real plan again: it waits for the owner. Boost is the paid
- * submission ($4.99). A paid row's outbound link is dofollow once `paid_at`
+ * submission ($6.99). A paid row's outbound link is dofollow once `paid_at`
  * is set, and that does not get taken back. An unpaid row is nofollow unless
  * the owner stored `dofollow` or `nofollow` on the row.
  *

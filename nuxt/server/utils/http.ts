@@ -99,8 +99,8 @@ export const SUBMIT_ERRORS: Record<string, ErrorCopy> = {
   },
   plan_retired: {
     status: 400,
-    zh: '这个方案已停售。请选免费或 4.99 美元的提交。',
-    en: 'That plan is no longer sold. Choose Free or the $4.99 submission.',
+    zh: '这个方案已停售。请选免费或 6.99 美元的提交。',
+    en: 'That plan is no longer sold. Choose Free or the $6.99 submission.',
   },
   storage_unavailable: {
     status: 503,

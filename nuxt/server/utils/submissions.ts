@@ -282,7 +282,7 @@ export function validate(payload: unknown): CleanSubmission {
   // invoice is written from. Collapsing them into "free" would bury a paid
   // order with no way to tell it apart; collapsing them into each other would
   // have the operator invoice the wrong amount.
-  // Free waits for the owner. Boost is the $4.99 submission. A missing or
+  // Free waits for the owner. Boost is the $6.99 submission. A missing or
   // unknown plan is free. Standard, Featured and Pro are not sold again.
   const planDecision = normalizeSubmissionPlan(body.plan)
   if (!planDecision.ok) throw new SubmissionError(planDecision.code, 'plan')

@@ -15,7 +15,7 @@
 import { EMPTY_AD_AVAILABILITY, openAdWeeks, type AdAvailability } from '~/composables/useAds'
 import { campaignActive } from '~~/shared/content/campaign'
 import { campaignDeadlineShanghai, centsLabel } from '~~/shared/content/billboard'
-import { adPriceCents } from '~~/shared/content/pricing'
+import { adPriceCents, bundleActive, LAUNCH_BUNDLE } from '~~/shared/content/pricing'
 import { effectiveQuote, type EffectiveQuote } from '~~/shared/utils/pricing-effective'
 import { sortWeeklyPlacement } from '~~/shared/utils/board-listing'
 import { liveRankingRows } from '~~/shared/utils/archive-rows'
@@ -50,8 +50,8 @@ const metaDescription = computed(() => {
   const price = (id: string) => effectiveQuote('listing', id).priceLabel
   const week = effectiveQuote('sidebar', '1').priceLabel
   return pick(
-    `提交一次 ${price('boost')}，包含永久 dofollow。每个广告位 ${week}/周。无订阅，不自动续费。`,
-    `A submission is ${price('boost')} once and includes a permanent dofollow link. Every ad slot is ${week} a week. No subscription, nothing renews.`,
+    `提交一次 ${price('boost')}，包含永久 dofollow。广告位 ${week}/周起。无订阅，不自动续费。`,
+    `A submission is ${price('boost')} once and includes a permanent dofollow link. Ads start at ${week} a week. No subscription, nothing renews.`,
   )
 })
 const promises = computed(() => [
@@ -249,7 +249,7 @@ const adPlans = computed<PlanView[]>(() => {
 })
 
 const whereItems = computed(() => [
-  { n: '1', title: pick('提交', 'Submission'), body: pick('免费提交等审核，外链默认 nofollow。4.99 美元的提交在付款成功后上线，外链为永久 dofollow。', 'A free submission waits for review and is nofollow. The $4.99 submission goes live when payment succeeds, with a permanent dofollow link.'), spot: '1' },
+  { n: '1', title: pick('提交', 'Submission'), body: pick('免费提交等审核，外链默认 nofollow。6.99 美元的提交在付款成功后上线，外链为永久 dofollow。', 'A free submission waits for review and is nofollow. The $6.99 submission goes live when payment succeeds, with a permanent dofollow link.'), spot: '1' },
   { n: '2', title: pick('发布榜广告', 'Launch board ad'), body: pick('前三名下面的一条赞助横幅，每周一个品牌。一周后撤下。', 'A sponsored banner under the top 3. One brand per week. It comes down when the week ends.'), spot: '2' },
   { n: '3', title: pick('右栏广告', 'Right sidebar ad'), body: pick('首页右栏，以及小屏时的榜单下方。一周后撤下。', 'Right sidebar on the homepage, under the board on smaller screens. It comes down when the week ends.'), spot: '3' },
   { n: '4', title: pick('APP 广告位', 'App showcase'), body: pick('首屏左栏与榜单左右两栏。一周后撤下，应用页仍留在站上。', 'The hero left rail plus both directory rails. The ad comes down after the week; the app page stays.'), spot: '4' },
@@ -395,6 +395,17 @@ useHead({
           <div class="pb-card-grid pb-card-grid--two">
             <DirectoryPricingPlanCard :plan="freePlan" />
             <DirectoryPricingPlanCard :plan="boostPlan" />
+          </div>
+          <div v-if="bundleActive() && openAdWeeks(liveData.slots.sidebar).length" class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-300 bg-orange-50 p-4 text-sm text-stone-950">
+            <div>
+              <strong>{{ pick('新年首发组合', 'New Year Launch Bundle') }} · {{ centsLabel(LAUNCH_BUNDLE.cents) }}</strong>
+              <p class="mt-1">{{ pick('立即上线 + 右栏独占一周，在提交页选择档期。', 'Instant launch + one week in the sidebar. Choose your week when submitting.') }}</p>
+              <p class="mt-1 text-xs">{{ pick('北京时间 2027 年 1 月 1 日零点结束', 'Ends Jan 1, 2027 at 00:00 UTC+8') }}</p>
+            </div>
+            <div class="flex gap-4 font-semibold underline">
+              <NuxtLink :to="submitTo('boost')">{{ pick('提交网站', 'Website') }} ↗</NuxtLink>
+              <NuxtLink :to="localePath('/apps/submit') + '?plan=boost'">{{ pick('提交应用', 'App') }} ↗</NuxtLink>
+            </div>
           </div>
         </section>
 

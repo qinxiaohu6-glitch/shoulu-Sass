@@ -231,7 +231,7 @@ test('directory regular prices, campaign prices and the deadline stay pinned', (
   const pricing = read('../content/pricing.ts')
   assert.match(campaign, /endsAt: '2026-12-01T06:59:00\+08:00'/)
   assert.match(pricing, /amountCents: 0/)
-  assert.match(pricing, /amountCents: 499/)
+  assert.match(pricing, /amountCents: 699/)
   assert.equal(pricing.includes('amountCents: 1000'), false)
   assert.match(pricing, /amountCents: 1900/)
   assert.match(pricing, /amountCents: 3900/)

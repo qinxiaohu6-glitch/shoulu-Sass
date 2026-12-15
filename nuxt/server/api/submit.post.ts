@@ -36,13 +36,13 @@ import { submissionSessionOwner, payableDuplicateFor } from '~~/shared/utils/lis
  * without a session: ownership, payment state and a fee-bearing plan.
  */
 async function payableDuplicate(event: H3Event, err: SubmissionError) {
-  if (err.code !== 'duplicate' || !err.detail) return null
+  if ((err.code !== 'duplicate' && err.code !== 'duplicate_app') || !err.detail) return null
   const owner = submissionSessionOwner(await readSession(event))
   if (!owner) return null
 
   const db = await useDb(event)
   const existing = await getSubmission(db, err.detail)
-  if (!existing || !payableDuplicateFor(existing, owner.sub, PAID_PLANS)) return null
+  if (!existing || existing.plan !== 'boost' || existing.status !== 'pending' || !payableDuplicateFor(existing, owner.sub, PAID_PLANS)) return null
 
   setResponseStatus(event, 200)
   return { ok: true, duplicate: true, id: existing.id, next: 'paid' as const }
@@ -84,7 +84,7 @@ export default defineEventHandler(async (event) => {
     }
   } catch (err) {
     if (err instanceof SubmissionError) {
-      const payable = await payableDuplicate(event, err).catch(() => null)
+      const payable = body.plan === 'boost' ? await payableDuplicate(event, err).catch(() => null) : null
       if (payable) return payable
       return sendSubmitError(event, err)
     }

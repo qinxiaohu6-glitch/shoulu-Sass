@@ -21,7 +21,9 @@ import { effectiveQuote } from '~~/shared/utils/pricing-effective'
 
 const { pick } = useLang()
 const boardLabel = centsLabel(adPriceCents('board', 1))
+const sideLabel = effectiveQuote('sidebar', '1').priceLabel
 const bundleLabel = effectiveQuote('sidebar', '4').priceLabel
+const premiumBundle = centsLabel(adPriceCents('board', 4))
 const localePath = useLocalePath()
 
 useSeo({
@@ -99,8 +101,8 @@ const sections = computed<RuleSection[]>(() => [
         'Product and app submissions can both be free. A free submission goes live only when the owner approves it.',
       ),
       pick(
-        '4.99 美元的提交在付款成功后上线，包含永久 dofollow。标准、精选和专业档已停售；已经付款的置顶保留到原定日期结束。',
-        'The $4.99 submission goes live when payment succeeds and includes a permanent dofollow link. Standard, Featured, and Pro are no longer sold; a pin already paid for stays until its end date.',
+        '6.99 美元的提交在付款成功后上线，包含永久 dofollow。标准、精选和专业档已停售；已经付款的置顶保留到原定日期结束。',
+        'The $6.99 submission goes live when payment succeeds and includes a permanent dofollow link. Standard, Featured, and Pro are no longer sold; a pin already paid for stays until its end date.',
       ),
       pick(
         '会被拒绝或上线后下架的：垃圾站、只为反链的提交、诈骗与恶意软件与钓鱼、成人内容、骚扰与仇恨、违法商品或服务、赌博、不是你的产品、打不开的站点、重复域名。',
@@ -161,12 +163,12 @@ const sections = computed<RuleSection[]>(() => [
     ),
     items: [
       pick(
-        `每个广告位 ${boardLabel}/周：发布榜、右栏和 APP 广告位都是这个价格。发布榜是前三名下面一条横幅，每周一个品牌。不插进每周投票榜。已经付款的 Billboard 仍留在 Billboard 页。`,
-        `Every ad slot is ${boardLabel} a week: the launch board, the sidebar and the app showcase. The launch board is one banner under the top 3, one brand per week. It is not inserted into the weekly vote list. A Billboard bid already paid stays on the Billboard page.`,
+        `右栏 ${sideLabel}/周，发布榜和 App 展示位各 ${boardLabel}/周。发布榜是前三名下面一条横幅，每周一个品牌。不插进每周投票榜。已经付款的 Billboard 仍留在 Billboard 页。`,
+        `The sidebar costs ${sideLabel} per week. The launch board and app showcase each cost ${boardLabel} per week. The launch board is one banner under the top 3, one brand per week. It is not inserted into the weekly vote list. A Billboard bid already paid stays on the Billboard page.`,
       ),
       pick(
-        `连订 4 周是 ${bundleLabel}，即周价乘 4。一周结束后撤下广告，产品页或应用页继续留在站上，外链保持永久 dofollow。`,
-        `Four weeks is ${bundleLabel}, four times the weekly price. When the week ends the ad comes down. The product or app page stays, and its outbound link stays a permanent dofollow.`,
+        `连订 4 周右栏为 ${bundleLabel}，发布榜和 App 展示位各为 ${premiumBundle}，即周价乘 4。一周结束后撤下广告，产品页或应用页继续留在站上，外链保持永久 dofollow。`,
+        `Four weeks cost ${bundleLabel} for the sidebar or ${premiumBundle} for the board or app showcase, four times the weekly price. When the week ends the ad comes down. The product or app page stays, and its outbound link stays a permanent dofollow.`,
       ),
       pick(
         '广告素材带 rel="sponsored nofollow"。付费提交的页面外链是永久 dofollow。',

@@ -1,7 +1,7 @@
 /**
  * POST /api/payments/checkout — start paying for one submission.
  *
- * The request carries a submission id and nothing else. Plan, amount, currency
+ * The buyer may also opt into one specific sidebar week. Plan, amount, currency
  * and description are all read server-side: a client that can name its own
  * price is not a price, and this endpoint is reachable by anyone.
  *
@@ -11,6 +11,10 @@
  * marked `failed` and the submitter keeps the manual instructions.
  */
 
+import { bundleActive, LAUNCH_BUNDLE, adPriceCents } from '~~/shared/content/pricing'
+import { readSession } from '../../utils/session'
+import { bookingWindow, createAdBooking, isBookableMonday, setAdBookingStatus } from '../../utils/ad-bookings'
+import { validate as validateAd } from '../../utils/ads'
 import { getSubmission } from '../../utils/submissions'
 import { useDb } from '../../utils/db'
 import { campaignSnapshot } from '~~/shared/content/campaign'
@@ -36,7 +40,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const body = (await readBody(event).catch(() => null)) as { submission_id?: string } | null
+  const body = (await readBody(event).catch(() => null)) as { submission_id?: string; bundle_start?: unknown; quoted_cents?: number } | null
   const submissionId = String(body?.submission_id || '').trim()
   if (!submissionId) {
     throw createError({ statusCode: 400, statusMessage: 'Bad Request' })
@@ -60,8 +64,35 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const amountCents = effectiveAmountCents('listing', submission.plan)
-  const listCents = listAmountCents('listing', submission.plan)
+  const launch = body?.bundle_start !== undefined
+  const start = String(body?.bundle_start ?? '')
+  function reject(reason: string, message_en: string, message_zh: string): never {
+    throw createError({ statusCode: 409, data: { reason, message_en, message_zh } })
+  }
+  if (launch) {
+    const user = await readSession(event)
+    if (!user?.sub || submission.owner_sub !== user.sub || submission.plan !== 'boost' || submission.status !== 'pending') {
+      reject('not_eligible', 'Sign in with the account that submitted this listing.', '请使用提交该产品的账号登录。')
+    }
+    if (!bundleActive() || !isBookableMonday(start)) {
+      reject('offer_closed', 'This offer or week has expired. Review the options again.', '优惠或档期已过期，请重新选择。')
+    }
+  }
+  const plan = launch ? 'bundle' : submission.plan
+  const amountCents = launch ? LAUNCH_BUNDLE.cents : effectiveAmountCents('listing', submission.plan)
+  const listCents = listAmountCents('listing', submission.plan) + (launch ? adPriceCents('sidebar', 1) : 0)
+  if ((launch || submission.plan === 'boost' || body?.quoted_cents !== undefined) && body?.quoted_cents !== amountCents) {
+    reject('quote_changed', 'Pricing has changed. Refresh and review the total before paying.', '价格已更新，请刷新后确认总价。')
+  }
+  let creative
+  if (launch) {
+    try {
+      creative = validateAd({ slot: 'sidebar', ...bookingWindow(start, 1), url: submission.url, logo: submission.logo,
+        name: submission.name.slice(0, 60), headline: submission.short.slice(0, 90) })
+    } catch {
+      reject('bad_creative', 'Check your name, tagline and URL for the sidebar.', '请检查右栏广告的名称、标语和链接。')
+    }
+  }
   if (!amountCents) {
     throw createError({
       statusCode: 409,
@@ -81,22 +112,32 @@ export default defineEventHandler(async (event) => {
   await createOrder(db, {
     id: orderId,
     submissionId: submission.id,
-    plan: submission.plan,
+    plan,
     amountCents,
     currency: config.currency,
     provider: provider.id,
     buyerEmail: submission.email,
   })
 
+  if (creative) {
+    const held = await createAdBooking(db, {
+      ...creative, weeks: 1, orderId, email: submission.email, amountCents,
+    })
+    if (!held) {
+      await setOrderStatus(db, orderId, 'cancelled', { note: 'slot_taken' })
+      reject('slot_taken', 'That week is no longer available. Choose another week or launch without the ad.', '这一周已被预订，请换一周或仅购买立即上线。')
+    }
+  }
+
   try {
     const session = await provider.createCheckout({
       orderId,
       submissionId: submission.id,
-      plan: submission.plan,
+      plan,
       amountCents,
       currency: config.currency,
       email: submission.email,
-      description: `${submission.name} — directory listing`,
+      description: launch ? `${submission.name} — launch + sidebar week of ${start}` : `${submission.name} — directory listing`,
       successUrl: urls.successUrl,
       cancelUrl: urls.cancelUrl,
     })
@@ -111,6 +152,7 @@ export default defineEventHandler(async (event) => {
     }
   } catch (err) {
     console.error('[payments] checkout failed', err)
+    if (launch) await setAdBookingStatus(db, orderId, 'cancelled')
     const badAmount = err instanceof PaymentError && err.code === 'bad_amount'
     await setOrderStatus(db, orderId, 'failed', {
       note: err instanceof Error ? err.message.slice(0, 200) : 'provider_error',

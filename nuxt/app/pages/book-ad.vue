@@ -86,8 +86,8 @@ function tabWeekLabel(id: string): string {
   return id === 'sidebar' ? sidebarWeekQuote.value.priceLabel : centsLabel(adPriceCents(id, 1))
 }
 const weekQuote = computed(() =>
-  slot.value === 'board'
-    ? { priceLabel: centsLabel(adPriceCents('board', 1)), strikeLabel: null as string | null }
+  slot.value !== 'sidebar'
+    ? { priceLabel: tabWeekLabel(slot.value), strikeLabel: null as string | null }
     : effectiveQuote('sidebar', '1'),
 )
 const priceCents = computed(() => quote.value.amountCents)
@@ -190,6 +190,7 @@ async function submit() {
     const res = await $fetch<{ ok: boolean; url?: string }>('/api/payments/ad-checkout', {
       method: 'POST',
       body: {
+        quoted_cents: priceCents.value,
         slot: slot.value,
         weeks: weeks.value,
         start: start.value,
@@ -309,7 +310,7 @@ useHead({
             >
               {{ option === 1 ? pick('1 周', '1 week') : pick('连投 4 周', '4 weeks') }}
               <span class="ml-1.5 tabular-nums opacity-80">
-                {{ effectiveQuote('sidebar', String(option)).priceLabel }}
+                {{ centsLabel(effectiveAdCents(slot, option)) }}
               </span>
             </button>
           </div>

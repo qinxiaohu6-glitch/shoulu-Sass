@@ -18,7 +18,9 @@ import { effectiveQuote } from '~~/shared/utils/pricing-effective'
 const { pick } = useLang()
 const tierPrice = (id: string) => effectiveQuote('listing', id).priceLabel
 const boardLabel = centsLabel(adPriceCents('board', 1))
+const sideLabel = effectiveQuote('sidebar', '1').priceLabel
 const bundleLabel = effectiveQuote('sidebar', '4').priceLabel
+const premiumBundle = centsLabel(adPriceCents('board', 4))
 const localePath = useLocalePath()
 
 useSeo({
@@ -61,8 +63,8 @@ const groups = computed<AnswerGroup[]>(() => [
       {
         q: pick('可以免费收录吗？', 'Can I list for free?'),
         a: pick(
-          `可以。产品和 App 都可以免费提交。免费提交等站长审核，外链默认 nofollow，站长可以改成 dofollow。${tierPrice('boost')} 的付费提交在付款成功后立即上线，永久 dofollow。广告位仍是 ${boardLabel}/周。`,
-          `Yes. Products and apps can both be submitted free. A free submission waits for the owner, its link is nofollow unless the owner changes it to dofollow, and a ${tierPrice('boost')} paid submission goes live when payment succeeds with a permanent dofollow link. Ad slots stay ${boardLabel} a week.`,
+          `可以。产品和 App 都可以免费提交。免费提交等站长审核，外链默认 nofollow，站长可以改成 dofollow。${tierPrice('boost')} 的付费提交在付款成功后立即上线，永久 dofollow。广告位 ${sideLabel}/周起。`,
+          `Yes. Products and apps can both be submitted free. A free submission waits for the owner, its link is nofollow unless the owner changes it to dofollow, and a ${tierPrice('boost')} paid submission goes live when payment succeeds with a permanent dofollow link. Ads start at ${sideLabel} a week.`,
         ),
         link: { label: pick('查看定价', 'See pricing'), to: '/pricing' },
       },
@@ -179,16 +181,16 @@ const groups = computed<AnswerGroup[]>(() => [
       {
         q: pick('有哪些档位，多少钱？', 'What are the plans and prices?'),
         a: pick(
-          `可以免费提交。付费提交是 ${tierPrice('boost')} 一次，付款成功后立即上线，永久 dofollow。广告位 ${boardLabel}/周。产品和应用同一价格。连订 4 周 ${bundleLabel}，按周价乘 4。没有订阅，没有自动续费，没有积分。`,
-          `You can submit free. A paid submission is ${tierPrice('boost')} once, goes live when payment succeeds, and is a permanent dofollow. Ad slots are ${boardLabel} a week. Products and apps use the same price. Four weeks is ${bundleLabel}, four times the weekly price. No subscription, no auto-renewal, no credits.`,
+          `可以免费提交。付费提交是 ${tierPrice('boost')} 一次，付款成功后立即上线，永久 dofollow。广告位 ${sideLabel}/周起。产品和应用同一价格。连订 4 周右栏为 ${bundleLabel}，发布榜和 App 展示位各为 ${premiumBundle}，按周价乘 4。没有订阅，没有自动续费，没有积分。`,
+          `You can submit free. A paid submission is ${tierPrice('boost')} once, goes live when payment succeeds, and is a permanent dofollow. Ads start at ${sideLabel} a week. Products and apps use the same price. Four weeks cost ${bundleLabel} for the sidebar or ${premiumBundle} for the board or app showcase, four times the weekly price. No subscription, no auto-renewal, no credits.`,
         ),
         link: { label: pick('完整定价表', 'Full pricing table'), to: '/pricing' },
       },
       {
         q: pick('广告位怎么卖？', 'How are ad slots sold?'),
         a: pick(
-          `发布榜、右栏和 APP 广告位都是 ${boardLabel}/周，周一到周日。连订 4 周 ${bundleLabel}。一周后撤下广告，产品页或应用页继续留在站上，外链保持永久 dofollow。不会自动续费。Billboard 已停止新出价；已经付款的出价仍留在榜上。Billboard 和每周投票榜不是同一份名单。`,
-          `The launch board, the sidebar and the app showcase are each ${boardLabel} a week, Monday to Sunday. Four weeks is ${bundleLabel}. When the week ends the ad comes down; the product or app page stays, and its outbound link stays a permanent dofollow. Nothing renews. New Billboard bids are closed; a bid already paid stays on the board. Billboard is not the weekly vote list.`,
+          `右栏 ${sideLabel}/周，发布榜和 App 展示位各 ${boardLabel}/周，周一到周日。连订 4 周右栏为 ${bundleLabel}，发布榜和 App 展示位各为 ${premiumBundle}。一周后撤下广告，产品页或应用页继续留在站上，外链保持永久 dofollow。不会自动续费。Billboard 已停止新出价；已经付款的出价仍留在榜上。Billboard 和每周投票榜不是同一份名单。`,
+          `The sidebar costs ${sideLabel} a week. The launch board and app showcase each cost ${boardLabel} a week, Monday to Sunday. Four weeks cost ${bundleLabel} for the sidebar or ${premiumBundle} for the board or app showcase. When the week ends the ad comes down; the product or app page stays, and its outbound link stays a permanent dofollow. Nothing renews. New Billboard bids are closed; a bid already paid stays on the board. Billboard is not the weekly vote list.`,
         ),
         link: { label: pick('看 Billboard', 'See Billboard'), to: '/billboard' },
       },

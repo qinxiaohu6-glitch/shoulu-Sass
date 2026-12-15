@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
 
   // An ad order has no submission; the return page shows its window instead.
   // Nothing sensitive is exposed here — no email, no session id, no creative.
-  const booking = order.plan === 'ad' ? await getAdBooking(db, order.id) : null
+  const booking = order.plan === 'ad' || order.plan === 'bundle' ? await getAdBooking(db, order.id) : null
   const submission = order.submission_id ? await getSubmission(db, order.submission_id) : null
 
   return {
@@ -51,12 +51,13 @@ export default defineEventHandler(async (event) => {
       // The listing's public identity, so the page can say which product this
       // was without exposing the submitter's address. For an ad order this is
       // the slot and the rented window instead.
-      name: booking
-        ? `${booking.slot === 'board' ? 'Board slot' : 'Sidebar slot'} · ${booking.start} → ${booking.end}`
+      listing_type: submission?.listing_type,
+      name: order.plan === 'bundle' ? `${submission?.name ?? ''} · Launch Bundle` : booking
+        ? `${booking.slot === 'board' ? 'Board slot' : booking.slot === 'app' ? 'App showcase' : 'Sidebar slot'} · ${booking.start} → ${booking.end}`
         : (submission?.name ?? ''),
       slug: submission?.slug ?? '',
       live: booking
-        ? booking.status === 'live'
+        ? booking.status === 'live' && (order.plan !== 'bundle' || Boolean(submission?.paid_at && submission.status === 'approved'))
         : Boolean(submission?.status === 'approved' && submission?.paid_at),
       ad: booking
         ? {

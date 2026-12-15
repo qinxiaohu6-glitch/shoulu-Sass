@@ -35,6 +35,7 @@ type OrderView = {
     paid_at: number | null
     submission_id: string
     name: string
+    listing_type?: string
     slug: string
     live: boolean
     /** Present only for a weekly ad booking; null for a listing payment. */
@@ -123,7 +124,8 @@ async function retry() {
   const submissionId = order.value?.submission_id
   if (!submissionId) return
   // `pay()` redirects on success and reports a provider failure as a toast.
-  await pay(submissionId)
+  const current = order.value!
+  await pay(submissionId, current.amount_cents, current.plan === 'bundle' ? current.ad?.start : undefined)
 }
 
 /**
@@ -138,11 +140,12 @@ let timer: ReturnType<typeof setInterval> | null = null
 onMounted(() => {
   pageMounted = true
   if (status.value === 'paid') celebratePaidOrder()
-  if (status.value !== 'pending' || cancelled.value) return
+  const waiting = () => status.value === 'pending' || (status.value === 'paid' && !order.value?.live && ad.value?.status !== 'conflict')
+  if (!waiting() || cancelled.value) return
   timer = setInterval(async () => {
     tries.value += 1
     await refresh()
-    if (status.value !== 'pending' || tries.value >= 15) {
+    if (!waiting() || tries.value >= 15) {
       if (timer) clearInterval(timer)
       timer = null
     }
@@ -171,6 +174,10 @@ const lead = computed(() => {
         '钱已收到，但这一周刚被别人订走了。请联系我们改期或退款，订单记录已保留。',
         'We have the money, but that week was just booked by someone else. Contact us to reschedule or refund — the order record is kept.',
       )
+    }
+    if (order.value?.live && order.value.plan === 'bundle') {
+      return pick(`产品已上线。右栏广告已排期，${ad.value.start} 至 ${ad.value.end} 展示。`,
+        `Your listing is live. Your sidebar ad runs from ${ad.value.start} through ${ad.value.end}.`)
     }
     return order.value?.live
       ? pick(
@@ -277,7 +284,7 @@ useHead({
       <!-- An ad has no submission to retry a charge against, so the buyer
            restarts from the booking page where the open weeks are listed. -->
       <NuxtLink
-        v-if="rebookLink && (status === 'failed' || status === 'cancelled' || cancelled)"
+        v-if="rebookLink && order?.plan !== 'bundle' && (status === 'failed' || status === 'cancelled' || cancelled)"
         class="btn btn--primary"
         :to="rebookLink"
       >
@@ -293,7 +300,7 @@ useHead({
       <NuxtLink
         v-if="order?.slug && order.live"
         class="btn btn--primary"
-        :to="localePath(`/products/${order.slug}`)"
+        :to="localePath(`/${order.listing_type === 'app' ? 'apps' : 'products'}/${order.slug}`)"
       >
         {{ pick('打开我的详情页', 'Open my listing') }}<Icon name="arrow-right" />
       </NuxtLink>

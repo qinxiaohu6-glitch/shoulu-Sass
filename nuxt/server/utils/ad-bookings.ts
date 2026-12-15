@@ -23,7 +23,7 @@
  */
 
 import type { Db } from './db'
-import { createAd, stopAd, today } from './ads'
+import { stopAd, today } from './ads'
 
 /** An unstarted checkout holds its week for this long, then frees it. */
 const RESERVATION_SECONDS = 30 * 60
@@ -105,14 +105,18 @@ export interface NewAdBooking {
   amountCents: number
 }
 
-export async function createAdBooking(db: Db, input: NewAdBooking): Promise<AdBooking> {
+export async function createAdBooking(db: Db, input: NewAdBooking): Promise<AdBooking | null> {
   const ts = now()
-  await db
+  // D1 serializes the check and insert as one statement, even for concurrent tabs.
+  const result = await db
     .prepare(
       `INSERT INTO ad_booking (
          order_id, slot, weeks, start, end, name, headline, url, logo, email,
          amount_cents, status, ad_id, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', '', ?, ?)`,
+       ) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', '', ?, ?
+       WHERE NOT EXISTS (SELECT 1 FROM ads WHERE slot = ? AND active = 1 AND start <= ? AND end >= ?)
+         AND NOT EXISTS (SELECT 1 FROM ad_booking WHERE slot = ? AND start <= ? AND end >= ?
+           AND (status = 'live' OR (status = 'pending' AND created_at >= ?)))`,
     )
     .bind(
       input.orderId,
@@ -128,9 +132,11 @@ export async function createAdBooking(db: Db, input: NewAdBooking): Promise<AdBo
       input.amountCents,
       ts,
       ts,
+      input.slot, input.end, input.start,
+      input.slot, input.end, input.start, ts - RESERVATION_SECONDS,
     )
     .run()
-  return (await getAdBooking(db, input.orderId))!
+  return result.changes ? getAdBooking(db, input.orderId) : null
 }
 
 export async function getAdBooking(db: Db, orderId: string): Promise<AdBooking | null> {
@@ -257,28 +263,32 @@ export async function activateAdBooking(db: Db, orderId: string): Promise<Activa
     return { ok: true, adId: booking.ad_id, duplicate: true }
   }
 
-  const conflict = await slotConflict(db, booking.slot, booking.start, booking.end, {
-    excludeOrderId: orderId,
-    email: booking.email,
-  })
-  if (conflict) {
-    await setAdBookingStatus(db, orderId, 'conflict')
+  if (booking.status !== 'pending' || booking.end < today()) {
+    if (booking.status === 'pending') await setAdBookingStatus(db, orderId, 'conflict')
     return { ok: false, reason: 'slot_conflict' }
   }
 
-  const ad = await createAd(db, {
-    slot: booking.slot,
-    name: booking.name,
-    headline: booking.headline,
-    url: booking.url,
-    logo: booking.logo,
-    start: booking.start,
-    end: booking.end,
-    active: true,
-    note: `self-serve order ${orderId} (${booking.weeks}w)`,
-  })
-  await setAdBookingStatus(db, orderId, 'live', ad.id)
-  return { ok: true, adId: ad.id, duplicate: false }
+  // A delivery can be retried after losing the response to either write.
+  // Use a stable opaque id, without exposing the payment order id in the ad.
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(orderId))
+  const adId = 'ad-' + Array.from(new Uint8Array(digest, 0, 12), b => b.toString(16).padStart(2, '0')).join('')
+  await db.prepare(
+    `INSERT OR IGNORE INTO ads (id, slot, name, headline, url, logo, start, end, active, note, created_at, stopped_at)
+       SELECT ?, slot, name, headline, url, logo, start, end, 1, ?, ?, NULL FROM ad_booking
+       WHERE order_id = ? AND status = 'pending'
+         AND NOT EXISTS (SELECT 1 FROM ads WHERE slot = ? AND active = 1 AND start <= ? AND end >= ?)
+         AND NOT EXISTS (SELECT 1 FROM ad_booking WHERE slot = ? AND start <= ? AND end >= ?
+           AND order_id <> ? AND (status = 'live' OR (status = 'pending' AND created_at >= ?)))`,
+  ).bind(adId, `self-serve order ${orderId} (${booking.weeks}w)`, now(), orderId,
+    booking.slot, booking.end, booking.start, booking.slot, booking.end, booking.start,
+    orderId, now() - RESERVATION_SECONDS).run()
+  const placed = await db.prepare('SELECT id FROM ads WHERE id = ?').bind(adId).first()
+  if (!placed) {
+    await setAdBookingStatus(db, orderId, 'conflict')
+    return { ok: false, reason: 'slot_conflict' }
+  }
+  await setAdBookingStatus(db, orderId, 'live', adId)
+  return { ok: true, adId, duplicate: false }
 }
 
 /** A refund takes the placement down but keeps the invoice history. */

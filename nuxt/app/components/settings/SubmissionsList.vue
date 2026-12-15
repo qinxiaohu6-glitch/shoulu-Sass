@@ -21,6 +21,7 @@
  * cancel page's "start the payment again from My submissions" a dead end: the
  * only place that could start a payment was the submit form itself.
  */
+import { effectiveQuote } from '~~/shared/utils/pricing-effective'
 import { planLabelOf, planPriceOf, type MySubmission } from '~/composables/useMySubmissions'
 import { Crown, ExternalLink } from 'lucide-vue-next'
 
@@ -72,7 +73,7 @@ async function onPay(item: MySubmission) {
     payError.value = t('common.checkout_failed')
     return
   }
-  await pay(item.id)
+  await pay(item.id, effectiveQuote('listing', item.plan).amountCents)
 }
 </script>
 

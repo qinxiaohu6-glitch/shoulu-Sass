@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 import { isoWeekId } from '../../shared/utils/iso-week.ts'
 import { productPicks } from './product-picks.ts'
-import { bookingWindow, slotConflict, upcomingMondays, weekAvailability } from './ad-bookings.ts'
+import { activateAdBooking, bookingWindow, createAdBooking, getAdBooking, setAdBookingStatus, slotConflict, stopAdBooking, upcomingMondays, weekAvailability } from './ad-bookings.ts'
 import { emptyStoreInfo, parseAppStoreUrl } from '../../shared/utils/store-link.ts'
 import { isHidden, setListingWeight, setOverride } from './overrides.ts'
 import {
@@ -361,5 +361,33 @@ test('one availability read agrees with checkout for live, held, expired and ove
       const { end } = bookingWindow(start, length)
       assert.equal(slots[start], !(await slotConflict(db, 'board', start, end)))
     }
+  }
+})
+
+test('bundle and sidebar compete for one hold, with retry, release and refund', async () => {
+  const { db, sqlite } = openDb()
+  try {
+    const [start] = upcomingMondays()
+    const reserve = (orderId: string) => createAdBooking(db, {
+      ...bookingWindow(start!, 1), slot: 'sidebar', weeks: 1, orderId,
+      name: 'Product', headline: 'Example product', url: 'https://example.com',
+      email: 'owner@example.com', logo: '', amountCents: orderId === 'bundle' ? 1299 : 999,
+    })
+    const held = await Promise.all([reserve('initial'), reserve('other')])
+    assert.equal(held.filter(Boolean).length, 1)
+    await setAdBookingStatus(db, 'initial', 'cancelled')
+    assert.ok(await reserve('bundle'))
+    assert.equal(await reserve('same-email'), null)
+    const results = await Promise.all([activateAdBooking(db, 'bundle'), activateAdBooking(db, 'bundle')])
+    assert.ok(results.every(r => r.ok))
+    assert.equal((await getAdBooking(db, 'bundle'))?.status, 'live')
+    assert.equal(sqlite.prepare('SELECT count(*) AS n FROM ads WHERE active = 1').get()?.n, 1)
+    assert.equal(await reserve('sold'), null)
+    await stopAdBooking(db, 'bundle')
+    assert.equal((await getAdBooking(db, 'bundle'))?.status, 'refunded')
+    assert.equal(sqlite.prepare('SELECT count(*) AS n FROM ads WHERE active = 1').get()?.n, 0)
+    assert.ok(await reserve('available'))
+  } finally {
+    sqlite.close()
   }
 })

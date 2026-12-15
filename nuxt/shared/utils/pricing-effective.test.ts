@@ -4,20 +4,20 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { CAMPAIGN, campaignActive } from '../content/campaign.ts'
-import { AD_WEEK_OPTIONS, planAmountCents } from '../content/pricing.ts'
+import { AD_WEEK_OPTIONS, planAmountCents, bundleActive, LAUNCH_BUNDLE } from '../content/pricing.ts'
 import { BILLBOARD_FLOOR_CENTS } from './billboard-bid.ts'
-import { effectiveAmountCents, effectiveQuote, listAmountCents } from './pricing-effective.ts'
+import { effectiveAdCents, effectiveAmountCents, effectiveQuote, listAmountCents } from './pricing-effective.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const before = Date.parse('2026-12-01T06:58:59+08:00')
 const atEnd = Date.parse(CAMPAIGN.endsAt)
 
-test('a submission is $4.99 once, before and after the campaign clock', () => {
-  assert.equal(planAmountCents('boost'), 499)
-  assert.equal(listAmountCents('listing', 'boost'), 499)
-  assert.equal(effectiveAmountCents('listing', 'boost', before), 499)
-  assert.equal(effectiveAmountCents('listing', 'boost', atEnd), 499)
-  assert.equal(effectiveQuote('listing', 'boost', before).priceLabel, '$4.99')
+test('a submission is $6.99 once, before and after the campaign clock', () => {
+  assert.equal(planAmountCents('boost'), 699)
+  assert.equal(listAmountCents('listing', 'boost'), 699)
+  assert.equal(effectiveAmountCents('listing', 'boost', before), 699)
+  assert.equal(effectiveAmountCents('listing', 'boost', atEnd), 699)
+  assert.equal(effectiveQuote('listing', 'boost', before).priceLabel, '$6.99')
   assert.equal(effectiveQuote('listing', 'boost', before).strikeLabel, null)
   const form = readFileSync(join(here, '../../app/components/directory/SubmitForm.vue'), 'utf8')
   assert.match(form, /SELECTABLE_PLANS = \[[^\]]*'free'[^\]]*'boost'/)
@@ -156,4 +156,17 @@ test('the submit button quotes the campaign price, not the list price', () => {
   assert.equal(/btn_pay', \{ price: selectedTier\.price \}/.test(form), false)
   assert.match(form, /btn_pay', \{ price: paidPrice \}/)
   assert.match(form, /planOptions\.value\.find\(\(entry\) => entry\.id === plan\.value\)\?\.price/)
+})
+
+test('the bundle is time-bounded and saves $3.99 off boost plus a sidebar week', () => {
+  assert.equal(bundleActive(LAUNCH_BUNDLE.startsAt - 1), false)
+  assert.equal(bundleActive(LAUNCH_BUNDLE.startsAt), true)
+  assert.equal(bundleActive(LAUNCH_BUNDLE.endsAt - 1), true)
+  assert.equal(bundleActive(Date.parse('2026-12-31T16:00:00Z')), false)
+  assert.equal(LAUNCH_BUNDLE.cents, 1299)
+  assert.equal(effectiveAmountCents('listing', 'boost') + effectiveAdCents('sidebar', 1) - LAUNCH_BUNDLE.cents, 399)
+  for (const slot of ['board', 'app']) {
+    assert.equal(effectiveAdCents(slot, 1), 1999)
+    assert.equal(effectiveAdCents(slot, 4), 7996)
+  }
 })

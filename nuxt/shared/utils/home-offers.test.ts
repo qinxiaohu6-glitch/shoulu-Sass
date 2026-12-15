@@ -109,7 +109,7 @@ test('offer slots quote the price checkout charges, not a second price list', ()
     slots.map((slot) => slot.id),
     ['board', 'sidebar'],
   )
-  assert.equal(slots[0]?.price, '$9.99')
+  assert.equal(slots[0]?.price, '$19.99')
   assert.equal(slots[1]?.price, '$9.99')
   // The sidebar price is the charged amount, so it tracks the campaign clock.
   // The launch-board ad is a flat weekly price and is not discounted.
@@ -120,8 +120,8 @@ test('offer slots quote the price checkout charges, not a second price list', ()
   assert.deepEqual(slots[1]?.href, { path: '/book-ad', query: { slot: 'sidebar', weeks: '1' } })
   assert.equal(slots[0]?.flag, 'BOARD')
   assert.equal(slots[1]?.flag, 'SIDEBAR')
-  assert.equal(offerSpotLine(slots[0]!, 'zh'), '发布榜广告 $9.99/周')
-  assert.equal(offerSpotLine(slots[0]!, 'en'), 'Launch board ad $9.99/week')
+  assert.equal(offerSpotLine(slots[0]!, 'zh'), '发布榜广告 $19.99/周')
+  assert.equal(offerSpotLine(slots[0]!, 'en'), 'Launch board ad $19.99/week')
   assert.equal(offerSpotLine(slots[1]!, 'zh'), '右栏广告 $9.99/周')
   assert.equal(offerSpotLine(slots[1]!, 'en'), 'Right sidebar ad $9.99/week')
   assert.equal(slots.some((slot) => /spots left|\d+\/\d+/.test(offerSpotLine(slot, 'en'))), false)
@@ -225,11 +225,11 @@ test('the homepage no longer hosts the four benefit cards, and pricing does', ()
   )
   assert.deepEqual(
     tiers.map((tier) => `${tier.id}:${tier.price}`),
-    ['free:$0', 'boost:$4.99', 'standard:$19', 'featured:$39', 'pro:$69'],
+    ['free:$0', 'boost:$6.99', 'standard:$19', 'featured:$39', 'pro:$69'],
   )
   assert.deepEqual(
     adPlans.map((plan) => `${plan.id}:${plan.price}`),
-    ['board:$9.99', 'sidebar:$9.99', 'app:$9.99'],
+    ['board:$19.99', 'sidebar:$9.99', 'app:$19.99'],
   )
   assert.deepEqual(
     BILLBOARD_TIERS.map((tier) => `${tier.id}:${tier.price}`),

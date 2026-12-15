@@ -94,7 +94,7 @@ export function publicAd(row: AdRow) {
     logo: row.logo,
     start: row.start,
     end: row.end,
-    note: row.note,
+    note: row.note.startsWith('self-serve order ') ? '' : row.note,
   }
 }
 

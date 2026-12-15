@@ -36,6 +36,7 @@ import { effectiveAdCents } from '~~/shared/utils/pricing-effective'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 type Body = {
+  quoted_cents?: unknown
   slot?: unknown
   weeks?: unknown
   start?: unknown
@@ -93,6 +94,9 @@ export default defineEventHandler(async (event) => {
   const amountCents = effectiveAdCents(slot, weeks)
   const listCents = adPriceCents(slot, weeks)
   if (!amountCents) badRequest('bad_price')
+  if (body.quoted_cents !== amountCents) {
+    badRequest('quote_changed', 'slot', 'Pricing changed. Refresh this page to review the new price.')
+  }
 
   // Reuses the operator console's own validation: real dates, a window that
   // is not inverted, an http(s) target, and bounded creative text. A
@@ -132,7 +136,7 @@ export default defineEventHandler(async (event) => {
     provider: provider.id,
     buyerEmail: email,
   })
-  await createAdBooking(db, {
+  const held = await createAdBooking(db, {
     orderId,
     slot,
     weeks,
@@ -146,11 +150,16 @@ export default defineEventHandler(async (event) => {
     amountCents,
   })
 
+  if (!held) {
+    await setOrderStatus(db, orderId, 'cancelled', { note: 'slot_taken' })
+    throw createError({ statusCode: 409, data: { reason: 'slot_taken', message_en: 'Choose another week.', message_zh: '该周已被预订，请换一周。' } })
+  }
+
   try {
     const session = await provider.createCheckout({
       orderId,
       submissionId: '',
-      plan: 'ad',
+      plan: provider.id === 'waffo' ? `ad_${slot}` : 'ad',
       amountCents,
       currency: config.currency,
       email,

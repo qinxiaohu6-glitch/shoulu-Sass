@@ -412,7 +412,7 @@ const faq = computed(() => {
     ? [
         {
           q: '提交要花钱吗？',
-          a: `可以免费提交。免费提交等站长审核，外链默认 nofollow，站长可以改成 dofollow。付费提交一次 ${boost}，产品和应用同一价格，付款成功后立即上线，永久 dofollow。每个广告位 ${boardLabel}/周。不是订阅。已经买过的置顶留到原定日期结束。`,
+          a: `可以免费提交。免费提交等站长审核，外链默认 nofollow，站长可以改成 dofollow。付费提交一次 ${boost}，产品和应用同一价格，付款成功后立即上线，永久 dofollow。右栏 ${sidebarQuote.value.priceLabel}/周，发布榜和 App 展示位各 ${boardLabel}/周。不是订阅。已经买过的置顶留到原定日期结束。`,
         },
         {
           q: '多久能上线？',
@@ -430,7 +430,7 @@ const faq = computed(() => {
     : [
         {
           q: 'How much does it cost?',
-          a: `You can submit free. A free submission waits for the owner and is nofollow unless the owner changes it to dofollow. A paid submission is ${boost} once. Products and apps use the same price. It goes live when payment succeeds and is a permanent dofollow. Every ad slot is ${boardLabel} a week. When the week ends the ad comes down and the paid page link stays dofollow. Nothing is a subscription. A pin already paid for stays until its original end date.`,
+          a: `You can submit free. A free submission waits for the owner and is nofollow unless the owner changes it to dofollow. A paid submission is ${boost} once. Products and apps use the same price. It goes live when payment succeeds and is a permanent dofollow. Sidebar ads are ${sidebarQuote.value.priceLabel} per week. Board and app ads are ${boardLabel} per week. When the week ends the ad comes down and the paid page link stays dofollow. Nothing is a subscription. A pin already paid for stays until its original end date.`,
         },
         {
           q: 'How fast does my listing go live?',

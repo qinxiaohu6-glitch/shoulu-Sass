@@ -1,8 +1,8 @@
 /**
  * The only function that turns a SKU into the cents a checkout may charge.
  *
- * A submission lists and charges $4.99. Every ad slot lists and charges
- * $9.99 per week, and four weeks is four times that. Retired listing tiers
+ * Boost and ad slots each have their own price. Four weeks cost four times
+ * the price of one week. Retired listing tiers
  * still have their old list and sale amounts so an old unpaid row can be
  * labelled. While the campaign clock is open a retired tier with a lower
  * sale price would charge that sale; the submission and the ad slots do not.

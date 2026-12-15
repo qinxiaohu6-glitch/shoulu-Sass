@@ -19,7 +19,7 @@
  */
 
 import { confirmPayment, getSubmission } from '../../utils/submissions'
-import { activateAdBooking, setAdBookingStatus, stopAdBooking } from '../../utils/ad-bookings'
+import { activateAdBooking, getAdBooking, setAdBookingStatus, stopAdBooking } from '../../utils/ad-bookings'
 import { activateBillboardPlacement, deactivateBillboardPlacement } from '../../utils/billboard-fulfilment'
 import { useDb } from '../../utils/db'
 import { classifyCharge } from '~~/shared/payments/waffo-amount'
@@ -62,6 +62,12 @@ export default defineEventHandler(async (event) => {
   }
 
   const raw = rawBody.slice(0, 20_000)
+  const includesAd = order.plan === 'ad' || order.plan === 'bundle'
+  // Terminal events can arrive out of order. A late failure must not remove a paid slot.
+  if (order.status === 'refunded' && parsed.status !== 'refunded') return { ok: true, duplicate: true }
+  if (order.status === 'paid' && parsed.status !== 'paid' && parsed.status !== 'refunded') {
+    return { ok: true, duplicate: true }
+  }
 
   if (parsed.status !== 'paid') {
     await setOrderStatus(db, order.id, parsed.status, { raw })
@@ -70,7 +76,7 @@ export default defineEventHandler(async (event) => {
     // `active` rather than deleting it. Any other terminal status releases the
     // 30-minute reservation immediately — a cancelled charge must not keep a
     // week off sale for half an hour.
-    if (order.plan === 'ad') {
+    if (includesAd) {
       if (parsed.status === 'refunded') {
         await stopAdBooking(db, order.id)
       } else {
@@ -97,6 +103,7 @@ export default defineEventHandler(async (event) => {
     goodsCents: parsed.goodsCents ?? null,
   })
   if (!verdict.ok) {
+    if (order.status === 'paid') return { ok: true, ignored: 'already_paid' }
     await setOrderStatus(db, order.id, 'failed', {
       raw,
       note: `amount mismatch (${verdict.reason}): paid ${parsed.amountCents} ${parsed.currency}, expected ${order.amount_cents} ${order.currency}${parsed.goodsCents != null ? `, goods ${parsed.goodsCents}` : ''}. Do not fulfill. Refund the card if it was charged.`,
@@ -104,7 +111,7 @@ export default defineEventHandler(async (event) => {
     console.error('[payments] amount mismatch', order.id, verdict.reason, parsed.amountCents, order.amount_cents)
     // The charge did not clear at the right price, so the held week goes back
     // on sale now rather than after the reservation timeout.
-    if (order.plan === 'ad') {
+    if (includesAd) {
       await setAdBookingStatus(db, order.id, 'cancelled')
     }
     // 200: this is not a delivery problem, it is a decision. Retrying would
@@ -122,11 +129,15 @@ export default defineEventHandler(async (event) => {
     return { ok: true, ignored: 'missing_after_settle' }
   }
 
-  if (alreadySettled) {
+  // A signed retry after a worker interruption must finish both halves.
+  if (alreadySettled && !(settled.status === 'paid' && includesAd)) {
     // Normal: the provider retried, or two events for one session arrived.
     return { ok: true, duplicate: true, status: settled.status }
   }
 
+  if (alreadySettled && (await getAdBooking(db, settled.id))?.status !== 'pending') {
+    return { ok: true, duplicate: true, status: settled.status }
+  }
   if (settled.plan === 'billboard') {
     const result = await activateBillboardPlacement(db, settled.id)
     if (!result.ok) {
@@ -148,7 +159,18 @@ export default defineEventHandler(async (event) => {
    * charge is still real, so the order stays `paid` and carries a note asking
    * an operator to refund or reschedule rather than pretending it delivered.
    */
-  if (settled.plan === 'ad' || !settled.submission_id) {
+  if (settled.plan === 'bundle') {
+    const submission = await getSubmission(db, settled.submission_id)
+    const reference = `${provider.id}:${settled.id}`
+    if (!submission || submission.plan !== 'boost' ||
+      (submission.paid_at ? submission.payment_ref !== reference : submission.status !== 'pending')) {
+      await setOrderStatus(db, settled.id, 'paid', { note: 'PAID, BUNDLE LISTING UNAVAILABLE: review for refund' })
+      await setAdBookingStatus(db, settled.id, 'conflict')
+      return { ok: true, fulfilment: 'listing_conflict' }
+    }
+    if (!submission.paid_at) await confirmPayment(db, submission.id, reference)
+  }
+  if (settled.plan === 'ad' || settled.plan === 'bundle' || !settled.submission_id) {
     const result = await activateAdBooking(db, settled.id)
     if (!result.ok) {
       const note =

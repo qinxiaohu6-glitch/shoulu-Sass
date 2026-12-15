@@ -10,7 +10,7 @@
  * excess can still be tax; a second copy of the catalogue price cannot.
  */
 
-import { adPlans, adPriceCents, adSalePriceCents, tiers } from '../content/pricing.ts'
+import { LAUNCH_BUNDLE, adPlans, adPriceCents, adSalePriceCents, tiers } from '../content/pricing.ts'
 
 /** Above this, an extra charge is a wrong price, not tax. 30% covers VAT. */
 export const TAX_CEILING_RATIO = 0.3
@@ -24,7 +24,7 @@ const LISTING_PLANS = ['boost', 'standard', 'featured', 'pro'] as const
 const AD_SLOTS = ['board', 'sidebar', 'app'] as const
 
 export interface WaffoChargeProduct {
-  /** `plan:cents`, the key in `NUXT_WAFFO_PRODUCT_IDS`. Ads all use plan `ad`. */
+  /** `plan:cents`, the key in `NUXT_WAFFO_PRODUCT_IDS`. Ad product names identify the actual slot. */
   key: string
   plan: string
   amountCents: number
@@ -211,6 +211,8 @@ export function waffoChargeProducts(): WaffoChargeProduct[] {
     }
   }
 
+  add('bundle', LAUNCH_BUNDLE.cents, 'Launch Bundle', 'Instant publication and one reserved week in the dirtool.com sidebar. One-time payment.')
+
   for (const slot of AD_SLOTS) {
     const plan = adPlans.find((entry) => entry.id === slot)
     if (!plan) continue
@@ -220,7 +222,7 @@ export function waffoChargeProducts(): WaffoChargeProduct[] {
       for (const cents of amounts) {
         const amount = toAmountString(cents, 'usd')
         add(
-          'ad',
+          `ad_${slot}`,
           cents,
           `${plan.name.en} ${span}`,
           `${plan.name.en}, ${span}, on dirtool.com. One-time charge of ${amount} USD.`,

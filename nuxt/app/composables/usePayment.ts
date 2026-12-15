@@ -62,13 +62,13 @@ export async function usePayment() {
   /** Which submission is currently mid-redirect, so one row's spinner is not every row's. */
   const busy = ref('')
 
-  async function pay(submissionId: string): Promise<boolean> {
+  async function pay(submissionId: string, quotedCents: number, bundleStart?: string): Promise<boolean> {
     if (busy.value) return false
     busy.value = submissionId
     try {
       const res = await $fetch<{ ok: boolean; url?: string }>('/api/payments/checkout', {
         method: 'POST',
-        body: { submission_id: submissionId },
+        body: { submission_id: submissionId, quoted_cents: quotedCents, bundle_start: bundleStart },
       })
       if (res?.url) {
         window.location.href = res.url
@@ -76,7 +76,9 @@ export async function usePayment() {
       }
       return false
     } catch (err) {
-      const message = (err as { data?: { reason?: string; message_zh?: string; message_en?: string } })?.data
+      type Failure = { reason?: string; message_zh?: string; message_en?: string }
+      const payload = (err as { data?: Failure & { data?: Failure } })?.data
+      const message = payload?.data ?? payload
       const raw = String((isZh.value ? message?.message_zh : message?.message_en) || '')
       // The toast stays human; the console keeps the fact. A checkout that never
       // reaches the server looks identical to one the provider refused, and

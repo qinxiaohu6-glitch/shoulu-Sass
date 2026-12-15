@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
   const counted = shanghaiDay()
   const boost = effectiveQuote('listing', 'boost')
   const board = centsLabel(adPriceCents('board', 1))
-  const month = effectiveQuote('sidebar', '4')
+  const side = effectiveQuote('sidebar', '1')
 
   let productCount = 0
   let categoryCount = categories.filter((category) => category.slug).length
@@ -61,7 +61,7 @@ export default defineEventHandler(async (event) => {
     `- ${sizeLine} ([all products](${SITE}/products))`,
     `- A free submission waits for the owner and is nofollow unless the owner changes it. A paid submission goes live when payment succeeds and includes a permanent dofollow link. Product and app submissions use the same rule. ([pricing](${SITE}/pricing))`,
     `- Listing plans on dirtool are one-time, not subscriptions. You can submit free. A paid submission is ${boost.priceLabel} and includes a permanent dofollow link. Ad slots stay a separate weekly price. Standard, Featured and Pro are no longer sold; a pin already paid for stays until its end date. ([pricing](${SITE}/pricing))`,
-    `- Every ad slot is ${board} a week: the launch board, the sidebar and the app showcase. Four weeks is ${month.priceLabel}, four times the weekly price. When the week ends the ad comes down. The product or app page stays, and its outbound link stays a permanent dofollow. New Billboard bids are closed. A bid already paid stays on the board. ([pricing](${SITE}/pricing))`,
+    `- Sidebar ads are ${side.priceLabel} a week. The launch board and app showcase each cost ${board} per week. Four weeks cost four times the weekly price. When the week ends the ad comes down. The product or app page stays, and its outbound link stays a permanent dofollow. New Billboard bids are closed. A bid already paid stays on the board. ([pricing](${SITE}/pricing))`,
     `- The dirtool weekly board resets every Monday and records one vote per signed-in person per product per week; a vote is not a rating. ([weekly board](${SITE}/weekly))`,
     `- On the homepage board and /weekly, a paid listing stays ahead of listings the owner approved by hand. Votes order each group. Paying does not add votes. ([ranking rules](${SITE}/rules))`,
     '',
@@ -105,7 +105,7 @@ export default defineEventHandler(async (event) => {
     `- [Alternatives](${SITE}/alternatives): how launch platforms compare, and a multi-site launch plan`,
     `- [Questions](${SITE}/faq): how listing, votes, links, pricing and ad slots work, in short answers`,
     `- [Billboard](${SITE}/billboard): placements already paid for. New bids are closed`,
-    `- [Pricing](${SITE}/pricing): a submission at ${boost.priceLabel} once, and every ad slot at ${board} a week`,
+    `- [Pricing](${SITE}/pricing): a submission at ${boost.priceLabel} once, and ads from ${side.priceLabel} a week`,
     `- [Advertise](${SITE}/advertise): where Billboard, the sidebar, a written review and a featured listing are described`,
     `- [Sponsor a week](${SITE}/sponsor): weekly advertising — the featured spot and four sidebar slots`,
     `- [Privacy policy](${SITE}/privacy-policy)`,

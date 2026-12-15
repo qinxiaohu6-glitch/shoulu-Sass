@@ -37,7 +37,8 @@ import { submissionTagError } from '~~/shared/utils/batch2'
  * Google redirect.
  */
 import { campaignActive, campaignDeadlineShanghai } from '~~/shared/content/campaign'
-import { tiers } from '~~/shared/content/pricing'
+import { centsLabel } from '~~/shared/content/campaign'
+import { bundleActive, LAUNCH_BUNDLE, tiers } from '~~/shared/content/pricing'
 import { effectiveQuote } from '~~/shared/utils/pricing-effective'
 import { publicProductName } from '~~/shared/utils/public-name'
 import type { SubmitFaqItem } from '~/utils/directory-ui'
@@ -142,6 +143,8 @@ const appPlatforms: { value: AppPlatform; placeholder: string }[] = [
 const submitting = ref(false)
 const drafting = ref(false)
 const drafted = ref(false)
+const bundleStart = ref('')
+watch(plan, () => { bundleStart.value = '' })
 const draftUrl = ref('')
 const fetchNote = ref('')
 const error = ref('')
@@ -440,6 +443,7 @@ function stashDraft() {
       listingType: props.listingType,
       drafted: drafted.value,
       plan: plan.value,
+      bundleStart: bundleStart.value,
       fetchNote: fetchNote.value,
     }),
   )
@@ -471,6 +475,9 @@ function restoreDraft() {
     }
     const storedPlan = String(data.plan || '')
     if (!requestedPlan.value && (SELECTABLE_PLANS as readonly string[]).includes(storedPlan)) plan.value = storedPlan
+    if (plan.value === 'boost' && storedPlan === 'boost' && /^\d{4}-\d{2}-\d{2}$/.test(String(data.bundleStart))) {
+      bundleStart.value = String(data.bundleStart)
+    }
     fetchNote.value = String(data.fetchNote || '')
     draftUrl.value = form.website
     drafted.value = typeof data.drafted === 'boolean' ? data.drafted : true
@@ -541,7 +548,7 @@ const currentCategoryLabel = computed(
 const selectedPlan = computed(() => plan.value)
 
 /**
- * Free waits for the owner. Boost is the $4.99 submission. Standard, Featured
+ * Free waits for the owner. Boost is the $6.99 submission. Standard, Featured
  * and Pro stay in the price table for an old unpaid row, and they are not
  * offered here. The price comes from `effectiveQuote`, the same charge checkout uses.
  */
@@ -584,7 +591,7 @@ const selectedTier = computed(() => tiers.find((entry) => entry.id === plan.valu
  * one number a buyer checks before paying was the one number that was wrong.
  */
 const paidPrice = computed(
-  () => planOptions.value.find((entry) => entry.id === plan.value)?.price ?? selectedTier.value.price,
+  () => bundleStart.value ? centsLabel(LAUNCH_BUNDLE.cents) : planOptions.value.find((entry) => entry.id === plan.value)?.price ?? selectedTier.value.price,
 )
 const isFreePlan = computed(() => selectedTier.value.amountCents === 0)
 
@@ -636,7 +643,17 @@ function toggleTag(name: string) {
   else if (form.tags.length < 4) form.tags.push(name)
 }
 
+async function startPayment(id: string) {
+  const cents = bundleStart.value ? LAUNCH_BUNDLE.cents : effectiveQuote('listing', plan.value).amountCents
+  return payment.pay(id, cents, bundleStart.value || undefined)
+}
+
 async function submit() {
+  if (submitting.value) return
+  if (bundleStart.value && !bundleActive()) {
+    error.value = pick('优惠已到期。请移除组合后重新确认金额。', 'Offer ended. Remove the bundle and review the total.')
+    return
+  }
   const stores = currentAppStores.value.map(store => store.name ? store : {
     ...store, name: form.name.trim(), description: form.intro.trim(), icon: form.logo.trim(),
   })
@@ -696,7 +713,7 @@ async function submit() {
   error.value = ''
   try {
     if (unpaidId.value && !isFreePlan.value) {
-      const opened = await payment.pay(unpaidId.value)
+      const opened = await startPayment(unpaidId.value)
       if (!opened) {
         savedUnpaid.value = true
         error.value = pick(
@@ -744,7 +761,7 @@ async function submit() {
     // submitter to checkout while the intent is fresh. A missing checkout URL
     // is not a completed order and is not an invoice request.
     if (paid) {
-      const opened = await payment.pay(res.id)
+      const opened = await startPayment(res.id)
       if (!opened) {
         unpaidId.value = res.id
         savedUnpaid.value = true
@@ -768,6 +785,7 @@ async function submit() {
 function reset() {
   done.value = null
   plan.value = requestedPlan.value || DEFAULT_PLAN
+  bundleStart.value = ''
   drafted.value = false
   draftUrl.value = ''
   fetchNote.value = ''
@@ -945,7 +963,7 @@ function reset() {
           </li>
           <li class="flex gap-3">
             <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">3</span>
-            <div><p class="text-sm font-medium">{{ pick('登录后提交', 'Sign in and submit') }}</p><p class="mt-0.5 text-xs leading-5 text-muted-foreground">{{ pick('免费提交等站长审核，外链默认 nofollow。付费 4.99 美元则付款成功后上线，并带永久 dofollow。', 'A free submission waits for review and is nofollow. Paying $4.99 publishes it when payment succeeds, with a permanent dofollow link.') }}</p></div>
+            <div><p class="text-sm font-medium">{{ pick('登录后提交', 'Sign in and submit') }}</p><p class="mt-0.5 text-xs leading-5 text-muted-foreground">{{ pick('免费提交等站长审核，外链默认 nofollow。付费 6.99 美元则付款成功后上线，并带永久 dofollow。', 'A free submission waits for review and is nofollow. Paying $6.99 publishes it when payment succeeds, with a permanent dofollow link.') }}</p></div>
           </li>
         </ol>
       </section>
@@ -1358,7 +1376,7 @@ function reset() {
           {{ pick(`目前有 ${pendingFree} 个免费提交等待审核。选择立即上线可跳过审核队列。`, `${pendingFree} free submissions are awaiting review. Launch now to skip the queue.`) }}
         </p>
         <div
-          v-if="requestedTier && plan === requestedPlan && !isFreePlan"
+          v-if="requestedTier && plan === requestedPlan && !isFreePlan && !bundleStart"
           class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm"
         >
           <span>{{ t('dir.submit.plan_from_pricing', { name: requestedName, price: paidPrice }) }}</span>
@@ -1410,6 +1428,7 @@ function reset() {
             </ul>
           </button>
         </div>
+        <DirectoryLaunchBundle v-if="plan === 'boost'" v-model="bundleStart" />
         <p v-if="promoOn" class="mt-3 text-xs text-muted-foreground">
           {{ pick(`黑五优惠截止 ${deadline} Asia/Shanghai。`, `Black Friday pricing ends ${deadline} Asia/Shanghai.`) }}
         </p>

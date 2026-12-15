@@ -76,7 +76,8 @@ for (const product of before) {
 }
 
 console.log(APPLY ? '\napplying:' : '\nplan (dry run):')
-const written = {}
+// Preserve historical price keys for existing hosted sessions and rollbacks.
+const written = JSON.parse(readFileSync(IDS_FILE, 'utf8').match(/WAFFO_PRODUCT_IDS: Record<string, string> = (\{[\s\S]*\})/)[1])
 let failed = 0
 
 for (const entry of catalogue) {
@@ -96,6 +97,9 @@ for (const entry of catalogue) {
     if (!APPLY) {
       console.log(`  reprice ${entry.key.padEnd(16)} $${current ?? '?'} → $${entry.amount}  ${named.id}`)
       continue
+    }
+    if (process.argv.includes('--create-only')) {
+      throw new Error('Cannot change a live product in create-only mode')
     }
     const { product } = await client.onetimeProducts.update({
       id: named.id,

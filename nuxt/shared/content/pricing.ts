@@ -1,8 +1,8 @@
 import { billboardStandardCents } from './billboard.ts'
 
 /**
- * Canonical pricing table. Two prices are for sale:
- * a submission at $4.99 once, and every ad slot at $9.99 per week.
+ * Canonical pricing table for standard purchases:
+ * a submission at $6.99 once, and ads from $9.99 per week.
  * Standard, Featured and Pro stay in the table so an old unpaid row can
  * still be labelled. They are not offered. Checkout reads the server
  * functions below, never a request-body amount.
@@ -63,8 +63,8 @@ export const tiers: PriceTier[] = [
       en: 'A permanent product or app page, with a permanent dofollow backlink.',
       zh: '永久产品页或应用页，带永久 dofollow 反链。',
     },
-    price: '$4.99',
-    amountCents: 499,
+    price: '$6.99',
+    amountCents: 699,
     unit: { en: 'one-time', zh: '一次性' },
     features: {
       en: [
@@ -185,10 +185,10 @@ export const adPlans: AdPlan[] = [
   {
     id: 'board',
     name: { en: 'Launch board ad', zh: '发布榜广告' },
-    price: '$9.99',
-    weeklyCents: 999,
+    price: '$19.99',
+    weeklyCents: 1999,
     bundleWeeks: 4,
-    bundleCents: 3996,
+    bundleCents: 7996,
     unit: { en: '/ week', zh: '/ 周' },
     where: {
       en: 'One sponsored banner on the launch board, under the top 3',
@@ -251,10 +251,10 @@ export const adPlans: AdPlan[] = [
      */
     id: 'app',
     name: { en: 'App showcase', zh: 'APP 广告位' },
-    price: '$9.99',
-    weeklyCents: 999,
+    price: '$19.99',
+    weeklyCents: 1999,
     bundleWeeks: 4,
-    bundleCents: 3996,
+    bundleCents: 7996,
     unit: { en: '/ week', zh: '/ 周' },
     where: {
       en: 'Three spots on the homepage: the hero rail and both directory rails',
@@ -363,8 +363,8 @@ export const pricingFaq: { q: Pair; a: Pair }[] = [
   {
     q: { en: 'How do I get a dofollow link?', zh: '怎样获得 dofollow 反链？' },
     a: {
-      en: 'The $4.99 submission includes a permanent dofollow backlink on the product or app page. A free submission is nofollow unless the owner changes it. You do not need to display a badge to keep a paid link. When an ad week ends, the ad comes down and that page link stays dofollow.',
-      zh: '4.99 美元的提交包含产品页或应用页上的永久 dofollow 反链。免费提交默认 nofollow，站长可以改。不需要展示徽章来保留付费链接。广告周结束后，广告位撤下，页面上的这条链接仍是 dofollow。',
+      en: 'The $6.99 submission includes a permanent dofollow backlink on the product or app page. A free submission is nofollow unless the owner changes it. You do not need to display a badge to keep a paid link. When an ad week ends, the ad comes down and that page link stays dofollow.',
+      zh: '6.99 美元的提交包含产品页或应用页上的永久 dofollow 反链。免费提交默认 nofollow，站长可以改。不需要展示徽章来保留付费链接。广告周结束后，广告位撤下，页面上的这条链接仍是 dofollow。',
     },
   },
   {
@@ -377,8 +377,8 @@ export const pricingFaq: { q: Pair; a: Pair }[] = [
   {
     q: { en: 'How do ad spots work?', zh: '广告位怎么运作？' },
     a: {
-      en: 'Every ad slot is $9.99 per week, Monday to Sunday: the launch board, the sidebar, and the app showcase. Four weeks is four times that weekly price. Nothing renews. When the week ends, the ad placement ends. The product or app page stays. The outbound link on a paid submission stays a permanent dofollow. New Billboard bids are closed; a bid already paid stays on the board.',
-      zh: '每个广告位都是每周 9.99 美元，周一到周日：发布榜、右栏和 APP 广告位。连订 4 周按周价乘 4。不会自动续费。一周结束后广告位撤下。产品页或应用页继续留在站上。付费提交的外链保持永久 dofollow。Billboard 新出价已关闭；已经付款的出价仍留在榜上。',
+      en: 'The sidebar is $9.99 per week. The launch board and app showcase are $19.99 each per week, Monday through Sunday. Four weeks is four times that weekly price. Nothing renews. When the week ends, the ad placement ends. The product or app page stays. The outbound link on a paid submission stays a permanent dofollow. New Billboard bids are closed; a bid already paid stays on the board.',
+      zh: '右栏每周 9.99 美元，发布榜和 App 展示位各为每周 19.99 美元，均从周一到周日。连订 4 周按周价乘 4。不会自动续费。一周结束后广告位撤下。产品页或应用页继续留在站上。付费提交的外链保持永久 dofollow。Billboard 新出价已关闭；已经付款的出价仍留在榜上。',
     },
   },
   {
@@ -494,4 +494,15 @@ export function adSalePriceCents(slot: string, weeks: number): number {
 /** Display string for a computed charge, e.g. 9900 → "$99.00". */
 export function formatAdPrice(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`
+}
+
+/** A single checkout for a Boost listing and one reserved sidebar week. */
+export const LAUNCH_BUNDLE = {
+  cents: 1299,
+  endsAt: Date.parse('2027-01-01T00:00:00+08:00'),
+  startsAt: Date.parse('2026-12-15T00:00:00+08:00'),
+} as const
+
+export function bundleActive(now = Date.now()): boolean {
+  return now >= LAUNCH_BUNDLE.startsAt && now < LAUNCH_BUNDLE.endsAt
 }

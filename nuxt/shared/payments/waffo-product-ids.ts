@@ -24,5 +24,13 @@ export const WAFFO_PRODUCT_IDS: Record<string, string> = {
   "ad:3900": "PROD_7HSJbyGuEILzJ5IQicR6bU",
   "ad:15600": "PROD_54bwXhXENLURIGg3YpUYCV",
   "ad:999": "PROD_2fDYhJLXCdGzCDqvWFzHao",
-  "ad:3996": "PROD_6ozu3GlyvTq4nkIHrCrUw9"
+  "ad:3996": "PROD_6ozu3GlyvTq4nkIHrCrUw9",
+  "boost:699": "PROD_4EjBMce90pd0SrDchf9vzN",
+  "bundle:1299": "PROD_7a9Le3ZKCJc9MU7WWzAcwg",
+  "ad_board:1999": "PROD_1stYEaGXRU6FS2NofTMeST",
+  "ad_board:7996": "PROD_25uSfE5PzSXSfqxO6sowPB",
+  "ad_sidebar:999": "PROD_54xaNxuE5wYZK8Lg8PiPEa",
+  "ad_sidebar:3996": "PROD_0at66H3YVAoEJNZLsSrL9w",
+  "ad_app:1999": "PROD_2JTQrHo2w1qA9aV388sBRm",
+  "ad_app:7996": "PROD_7d0CbdiiThvIdfLOaZe2Ho"
 }
