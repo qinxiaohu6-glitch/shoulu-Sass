@@ -21,9 +21,16 @@
 import { useDb } from '../../utils/db'
 import { directoryMeta } from '../../utils/directory'
 
+// The same public taxonomy is embedded on every SSR route. Store only resolved
+// values, never a promise tied to another Worker's request context.
+const snapshots = new WeakMap<object, { expires: number; value: Awaited<ReturnType<typeof directoryMeta>> }>()
+
 export default defineEventHandler(async (event) => {
   const db = await useDb(event)
-  const meta = await directoryMeta(db)
+  const cached = db.cacheScope && snapshots.get(db.cacheScope)
+  const hit = cached && cached.expires > Date.now()
+  const meta = hit ? cached.value : await directoryMeta(db)
+  if (!hit && db.cacheScope) snapshots.set(db.cacheScope, { expires: Date.now() + 30_000, value: meta })
 
   // No `no-store` here on purpose: the value changes only when an operator
   // saves, and the response is identical for every visitor. A short shared

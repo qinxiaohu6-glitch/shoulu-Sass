@@ -12,6 +12,8 @@
  * same table.
  */
 
+import { productPicks } from '../../utils/product-picks'
+import type { Tool } from '~~/shared/types/catalog'
 import { useDb } from '../../utils/db'
 import type { Db } from '../../utils/db'
 import { getDirectoryTool } from '../../utils/directory'
@@ -54,6 +56,14 @@ async function movedTo(db: Db, slug: string): Promise<string> {
   return String(live?.slug ?? '')
 }
 
+async function detail(db: Db, tool: Tool, source: string) {
+  const picks = await productPicks(db, tool).catch((err) => {
+    console.error('[directory] recommendations unavailable', err)
+    return { related: [], popular: [] }
+  })
+  return { ok: true, tool, source, ...picks }
+}
+
 export default defineEventHandler(async (event) => {
   const slug = String(getRouterParam(event, 'slug') ?? '').trim()
   if (!slug) {
@@ -88,7 +98,7 @@ export default defineEventHandler(async (event) => {
     }
 
     setResponseHeader(event, 'cache-control', 'no-store')
-    return { ok: true, tool, source: hit.source }
+    return detail(db, tool, hit.source)
   }
 
   // Not in the overlay and not in the catalogue: a community submission may
@@ -114,5 +124,5 @@ export default defineEventHandler(async (event) => {
     .first<{ n: number }>()
 
   setResponseHeader(event, 'cache-control', 'no-store')
-  return { ok: true, tool: publicTool(row, Number(votes?.n ?? 0)), source: 'submission' }
+  return detail(db, publicTool(row, Number(votes?.n ?? 0)), 'submission')
 })

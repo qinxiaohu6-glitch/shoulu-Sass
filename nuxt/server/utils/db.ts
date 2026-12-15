@@ -19,6 +19,8 @@ export interface DbStatement {
 }
 
 export interface Db {
+  /** Isolate-local cache key for public data, scoped to the actual D1 binding. */
+  readonly cacheScope?: object
   prepare(sql: string): DbStatement
   /** Multi-statement script. Used once, to apply the schema locally. */
   exec(sql: string): Promise<void>
@@ -30,6 +32,7 @@ export interface Db {
 
 function wrapD1(d1: any): Db {
   return {
+    cacheScope: d1,
     prepare: (sql: string) => wrapD1Statement(d1.prepare(sql)),
     exec: async (sql: string) => {
       await d1.exec(sql)

@@ -1,30 +1,11 @@
 import type { AppPlatform, AppStoreInfo } from '../../shared/types/app-store.ts'
 
-const APPLE_HOSTS = new Set(['apps.apple.com', 'itunes.apple.com'])
+import { AppStoreError, emptyStoreInfo, parseAppStoreUrl, type ParsedStoreUrl } from '../../shared/utils/store-link.ts'
+
 const GOOGLE_HOST = 'play.google.com'
 const MAX_DESCRIPTION = 18_000
 const MAX_STORES = 3
 const MAX_JSON_BYTES = 80_000
-const PLATFORM_SET = new Set<AppPlatform>(['ios', 'android', 'macos'])
-
-export class AppStoreError extends Error {
-  readonly code: string
-  readonly statusCode: number
-
-  constructor(code: string, statusCode = 400) {
-    super(code)
-    this.code = code
-    this.statusCode = statusCode
-  }
-}
-
-export type ParsedStoreUrl = {
-  platform: AppPlatform
-  appId: string
-  storeUrl: string
-  country: string
-}
-
 const cleanText = (value: unknown, max: number) =>
   String(value ?? '')
     .replace(/<[^>]*>/g, ' ')
@@ -65,73 +46,6 @@ function httpsUrl(value: unknown, base?: string): string {
   }
 }
 
-export function parseAppStoreUrl(raw: unknown, requested?: unknown): ParsedStoreUrl {
-  const text = String(raw ?? '').trim()
-  if (!text || text.length > 1200 || /\s/.test(text)) throw new AppStoreError('invalid_store_url')
-  let url: URL
-  try {
-    url = new URL(text)
-  } catch {
-    throw new AppStoreError('invalid_store_url')
-  }
-  if (url.protocol !== 'https:') throw new AppStoreError('invalid_store_url')
-  const platformHint = String(requested ?? '').trim().toLowerCase()
-  if (platformHint && !PLATFORM_SET.has(platformHint as AppPlatform)) throw new AppStoreError('invalid_platform')
-
-  const host = url.hostname.toLowerCase()
-  if (APPLE_HOSTS.has(host)) {
-    const id = url.pathname.match(/(?:^|\/)id(\d+)(?:\/|$)/i)?.[1]
-    if (!id) throw new AppStoreError('unsupported_store_url')
-    if (platformHint === 'android') throw new AppStoreError('platform_mismatch')
-    const country = url.pathname.match(/^\/([a-z]{2})(?:\/|$)/i)?.[1]?.toLowerCase() || 'us'
-    const hinted = platformHint as AppPlatform | ''
-    const platform = hinted === 'macos'
-      ? 'macos'
-      : /\/(?:mac|macos)(?:\/|$)/i.test(url.pathname)
-        ? 'macos'
-        : 'ios'
-    const canonical = `https://apps.apple.com/${country}/app/id${id}`
-    return { platform, appId: id, storeUrl: canonical, country }
-  }
-
-  if (host === GOOGLE_HOST && url.pathname === '/store/apps/details') {
-    const appId = String(url.searchParams.get('id') ?? '').trim()
-    if (!/^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$/.test(appId)) throw new AppStoreError('unsupported_store_url')
-    if (platformHint && platformHint !== 'android') throw new AppStoreError('platform_mismatch')
-    const canonical = new URL('https://play.google.com/store/apps/details')
-    canonical.searchParams.set('id', appId)
-    const hl = url.searchParams.get('hl')
-    if (hl && /^[a-z]{2}(?:-[A-Z]{2})?$/.test(hl)) canonical.searchParams.set('hl', hl)
-    return { platform: 'android', appId, storeUrl: canonical.toString(), country: '' }
-  }
-
-  throw new AppStoreError('unsupported_store_url')
-}
-
-function blankInfo(parsed: ParsedStoreUrl): AppStoreInfo {
-  return {
-    platform: parsed.platform,
-    appId: parsed.appId,
-    storeUrl: parsed.storeUrl,
-    name: '',
-    developer: '',
-    description: '',
-    icon: '',
-    screenshots: [],
-    category: '',
-    genres: [],
-    version: '',
-    updatedAt: '',
-    releasedAt: '',
-    priceLabel: '',
-    rating: null,
-    ratingCount: null,
-    size: '',
-    minimumOsVersion: '',
-    ageRating: '',
-  }
-}
-
 function listOfStrings(raw: unknown, maxItems = 16, maxLength = 240): string[] {
   const values = Array.isArray(raw) ? raw : raw ? [raw] : []
   const out: string[] = []
@@ -144,6 +58,7 @@ function listOfStrings(raw: unknown, maxItems = 16, maxLength = 240): string[] {
 }
 
 function numberOrNull(value: unknown): number | null {
+  if (value == null || String(value).trim() === '') return null
   const number = typeof value === 'number' ? value : Number(String(value ?? '').replace(/,/g, ''))
   return Number.isFinite(number) ? number : null
 }
@@ -163,7 +78,7 @@ function formatBytes(value: unknown): string {
 }
 
 function appleInfo(raw: Record<string, unknown>, parsed: ParsedStoreUrl): AppStoreInfo {
-  const info = blankInfo(parsed)
+  const info = emptyStoreInfo(parsed)
   info.platform = parsed.platform
   info.name = cleanText(raw.trackName, 180)
   info.developer = cleanText(raw.artistName, 120)
@@ -282,7 +197,7 @@ export function googleScreenshots(html: string, icon: string): string[] {
 }
 
 function googleInfo(html: string, parsed: ParsedStoreUrl): AppStoreInfo {
-  const info = blankInfo(parsed)
+  const info = emptyStoreInfo(parsed)
   const entries = jsonLdEntries(html)
   const app = entries.find((item) => {
     const type = item['@type']
@@ -403,24 +318,17 @@ async function fetchStoreTextOnce(
   }
 }
 
-/**
- * The stores drop connections and answer 403/429 from shared edge IPs often
- * enough that a single attempt turns into "cannot reach the store" for a
- * perfectly valid link — which is what submitters reported on 2026-11-26, twice
- * on links that worked seconds later. A fresh Worker isolate also pays for the
- * first TLS handshake to the store, and that first attempt is the one that
- * fails. Two retries (300ms, then 700ms) cover both cases while still failing
- * fast for a genuinely dead host. Timeouts and 404s are not retried: they would
- * only double the wait.
- */
+// Retry one transient failure. A rate limit or denial should not be retried
+// against the same service. Apple has an independent public listing fallback.
 async function fetchStoreText(
   rawUrl: string,
   init: RequestInit,
   allowedHost: string,
   maxBytes: number,
   timeoutMs = 7000,
+  retries = 1,
 ): Promise<{ response: Response; text: string }> {
-  const backoff = [300, 700]
+  const backoff = [300].slice(0, retries)
   let lastResult: { response: Response; text: string } | null = null
   let lastError: unknown = null
   for (let attempt = 0; attempt <= backoff.length; attempt++) {
@@ -430,7 +338,7 @@ async function fetchStoreText(
       lastResult = result
       const status = result.response.status
       const retryable = status >= 500 || status === 403 || status === 408 || status === 429
-      if (!retryable) return result
+      if (!retryable || status === 403 || status === 429) return result
     } catch (error) {
       lastError = error
       if (error instanceof AppStoreError && error.code === 'store_timeout') throw error
@@ -442,30 +350,66 @@ async function fetchStoreText(
   throw lastError ?? new AppStoreError('store_unavailable', 502)
 }
 
+async function appleLookup(parsed: ParsedStoreUrl): Promise<AppStoreInfo> {
+  const lookup = new URL('https://itunes.apple.com/lookup')
+  lookup.searchParams.set('id', parsed.appId)
+  lookup.searchParams.set('country', parsed.country)
+  const { response, text } = await fetchStoreText(
+    lookup.toString(),
+    { headers: { accept: 'application/json', 'user-agent': 'ProductAtlasAppDirectory/1.0' } },
+    'itunes.apple.com', 500_000, 3500,
+  )
+  if (!response.ok) throw new AppStoreError('store_unavailable', 502)
+  const data = JSON.parse(text) as { results?: Record<string, unknown>[] }
+  if (!Array.isArray(data?.results)) throw new AppStoreError('metadata_unavailable', 502)
+  const result = data.results.find(item => String(item.trackId) === parsed.appId)
+  if (!result) throw new AppStoreError('app_not_found', 404)
+  const info = appleInfo(result, parsed)
+  if (!info.name) throw new AppStoreError('metadata_unavailable', 502)
+  return info
+}
+
+async function applePage(parsed: ParsedStoreUrl): Promise<AppStoreInfo> {
+  const { response, text } = await fetchStoreText(
+    parsed.storeUrl, { headers: { accept: 'text/html' } }, 'apps.apple.com', 600_000, 4500, 0,
+  )
+  if (response.status === 404) throw new AppStoreError('app_not_found', 404)
+  if (!response.ok) throw new AppStoreError('store_unavailable', 502)
+  // Apple redirects the ID-only URL to a localized slug. Never attribute a
+  // different product or an App Store landing page to the submitted ID.
+  if (response.url && parseAppStoreUrl(response.url, parsed.platform).appId !== parsed.appId) {
+    throw new AppStoreError('metadata_unavailable', 502)
+  }
+  const app = jsonLdEntries(text).find(item =>
+    item['@type'] === 'SoftwareApplication' || item['@type'] === 'MobileApplication')
+  if (!app || !firstText(app.name)) throw new AppStoreError('metadata_unavailable', 502)
+  const info = emptyStoreInfo(parsed)
+  info.name = cleanText(app.name, 180)
+  info.developer = cleanText(firstText(app.author), 120)
+  info.description = cleanText(cleanStoreDescription(app.description), MAX_DESCRIPTION)
+  info.icon = httpsUrl(firstText(app.image, extractMeta(text, 'og:image')))
+  info.genres = listOfStrings(app.genre, 12, 100)
+  info.category = info.genres[0] || cleanText(app.applicationCategory, 100)
+  info.version = cleanText(app.softwareVersion, 80)
+  info.minimumOsVersion = cleanText(app.operatingSystem, 80)
+  const ratings = app.aggregateRating as Record<string, unknown> | undefined
+  info.rating = numberOrNull(ratings?.ratingValue)
+  info.ratingCount = numberOrNull(ratings?.ratingCount ?? ratings?.reviewCount)
+  const offer = app.offers as Record<string, unknown> | undefined
+  const price = numberOrNull(offer?.price)
+  if (price !== null) info.priceLabel = price === 0 ? 'Free' : cleanText([offer?.priceCurrency, price].join(' '), 80)
+  return info
+}
+
 export async function lookupAppStore(rawUrl: unknown, requestedPlatform?: unknown): Promise<AppStoreInfo> {
   const parsed = parseAppStoreUrl(rawUrl, requestedPlatform)
-  if (APPLE_HOSTS.has(new URL(parsed.storeUrl).hostname)) {
-    const lookup = new URL('https://itunes.apple.com/lookup')
-    lookup.searchParams.set('id', parsed.appId)
-    lookup.searchParams.set('country', parsed.country)
-    const { response, text } = await fetchStoreText(
-      lookup.toString(),
-      { headers: { accept: 'application/json', 'user-agent': 'ProductAtlasAppDirectory/1.0' } },
-      'itunes.apple.com',
-      1_500_000,
-    )
-    if (!response.ok) throw new AppStoreError('store_unavailable', 502)
-    let data: { results?: Record<string, unknown>[] }
+  if (parsed.platform !== 'android') {
     try {
-      data = JSON.parse(text) as { results?: Record<string, unknown>[] }
-    } catch {
-      throw new AppStoreError('metadata_unavailable', 502)
+      return await appleLookup(parsed)
+    } catch (error) {
+      if (error instanceof AppStoreError && error.code === 'app_not_found') throw error
+      return applePage(parsed)
     }
-    const result = data.results?.find((item) => String(item.trackId) === parsed.appId)
-    if (!result) throw new AppStoreError('app_not_found', 404)
-    const info = appleInfo(result, parsed)
-    if (!info.name) throw new AppStoreError('metadata_unavailable', 502)
-    return info
   }
 
   const { response, text: html } = await fetchStoreText(

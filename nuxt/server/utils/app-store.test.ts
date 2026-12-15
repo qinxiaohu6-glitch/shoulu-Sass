@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { AppStoreError, cleanAppStores, cleanStoreDescription, googleScreenshots, lookupAppStore, parseAppStoreUrl } from './app-store.ts'
+import { cleanAppStores, cleanStoreDescription, googleScreenshots, lookupAppStore } from './app-store.ts'
+import { AppStoreError, emptyStoreInfo, parseAppStoreUrl } from '../../shared/utils/store-link.ts'
 import { SUBMIT_ERRORS } from './http.ts'
 
 const appStore = (platform: 'ios' | 'android' | 'macos', url: string, appId: string) => ({
@@ -149,4 +150,39 @@ test('store descriptions drop inline links but keep the sentence', () => {
   assert.equal(text.includes('https://'), false)
   assert.match(text, /Read the docs at/)
   assert.match(text, /for more\./)
+})
+
+test('Apple throttling falls back to the same regional store page and checks the app schema', async (t) => {
+  const urls: string[] = []
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    urls.push(url)
+    if (urls.length === 1) return new Response(null, { status: 429 })
+    return new Response(`<script type="application/ld+json">{"@type":"Organization","name":"App Store"}</script>
+      <script type="application/ld+json">{"@type":"SoftwareApplication","name":"Food & Fasting",
+      "image":"https://is1-ssl.mzstatic.com/icon.png","description":"Private diary. https://example.com",
+      "genre":["Lifestyle"],"offers":{"price":0}}</script>`)
+  })
+  const result = await lookupAppStore('https://apps.apple.com/gb/app/sample/id6836671293', 'ios')
+  assert.deepEqual(urls, ['https://itunes.apple.com/lookup?id=6836671293&country=gb', 'https://apps.apple.com/gb/app/id6836671293'])
+  assert.equal(result.name, 'Food & Fasting')
+  assert.equal(result.description, 'Private diary.')
+  assert.equal(result.category, 'Lifestyle')
+  assert.equal(result.rating, null)
+  assert.equal(result.priceLabel, 'Free')
+})
+
+test('a missing Apple application is not replaced by a landing page', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ results: [] }))
+  await assert.rejects(lookupAppStore('https://apps.apple.com/us/app/id789'), { code: 'app_not_found' })
+})
+
+test('manual entry keeps a validated store identity without inventing ratings or screenshots', () => {
+  const manual = emptyStoreInfo(parseAppStoreUrl('https://apps.apple.com/us/app/demo/id123', 'macos'))
+  assert.throws(() => cleanAppStores([manual]), { code: 'invalid_app_store_data' })
+  const [saved] = cleanAppStores([{ ...manual, name: 'My App', description: 'My description' }])
+  assert.equal(saved?.appId, '123')
+  assert.equal(saved?.platform, 'macos')
+  assert.equal(saved?.rating, null)
+  assert.deepEqual(saved?.screenshots, [])
+  assert.throws(() => parseAppStoreUrl('https://fake.example/app/id42', 'ios'), AppStoreError)
 })

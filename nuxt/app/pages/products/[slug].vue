@@ -34,7 +34,6 @@
  */
 import type { SectionTabItem } from '~/utils/directory-ui'
 import type { Tool } from '~~/shared/types/catalog'
-import { sortWeeklyPlacement } from '~~/shared/utils/board-listing'
 import { hasChineseCopy } from '~~/shared/utils/catalog'
 import { CHECKED_BLOCK, FEATURES_EMPTY, PRICING_EMPTY, RELATED_HEADING } from '~~/shared/utils/batch2'
 import { listingDocumentTitle } from '~~/shared/utils/listing-title'
@@ -47,7 +46,6 @@ const t = useDirectoryCopy()
 
 const slug = computed(() => String(route.params.slug || ''))
 const overrides = useOverrides()
-const submitted = await useSubmittedTools()
 const { categories: liveCategories, collections } = useDirectoryMeta()
 
 /**
@@ -77,6 +75,8 @@ if (overrides.value.hidden.includes(slug.value)) {
 type DirectoryPayload = {
   ok: boolean
   tool?: Tool
+  related?: Tool[]
+  popular?: Tool[]
   source?: 'db' | 'catalog' | 'submission'
   reason?: string
   /** The live slug, when the requested one is a retired address. */
@@ -166,15 +166,7 @@ const tagLinks = computed(() =>
 )
 
 /** Same-category listings that are live. Hidden when this product is the only one. */
-const related = computed(() =>
-  mergeDirectory(
-    orderedTools(lang.value, overrides.value),
-    submitted.value,
-    overrides.value,
-  )
-    .filter((entry) => entry.slug !== tool.value!.slug && entry.category === tool.value!.category)
-    .slice(0, 6),
-)
+const related = computed(() => (payload.value?.related ?? []).map(entry => localizeTool(entry, lang.value)))
 
 const hasFeatures = computed(() => tool.value!.detail.features.length > 0)
 const hasPricing = computed(() =>
@@ -182,27 +174,7 @@ const hasPricing = computed(() =>
 )
 
 /* "Popular tools" in the rail — the same open week as the homepage board. */
-const boardData = await useBoardData()
-const topPicks = computed(() => {
-  const directory = mergeDirectory(orderedTools(lang.value, overrides.value), submitted.value, overrides.value)
-  const bySlug = new Map(directory.map((entry) => [entry.slug, entry]))
-  const ranked = (boardData.value.current?.ranking ?? []).filter((row) => row.votes > 0)
-  const rows = ranked
-    .map((row) => {
-      const entry = bySlug.get(row.slug)
-      return entry ? { entry, votes: Number(row.votes) || 0, priorRank: row.rank } : null
-    })
-    .filter((row): row is NonNullable<typeof row> => Boolean(row))
-    .filter((row) => row.entry.slug !== tool.value!.slug)
-  return sortWeeklyPlacement(rows, (row) => ({
-    slug: row.entry.slug,
-    paid: Boolean(row.entry.is_paid),
-    votes: row.votes,
-    priorRank: row.priorRank,
-  }))
-    .slice(0, 5)
-    .map((row) => row.entry)
-})
+const topPicks = computed(() => (payload.value?.popular ?? []).map(entry => localizeTool(entry, lang.value)))
 
 /**
  * The curated catalogue stores bare filenames under `/assets/img/screenshots`.

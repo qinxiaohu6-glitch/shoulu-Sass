@@ -41,7 +41,8 @@ import {
 } from '~~/shared/utils/submit-limits'
 import type { DetailBlock, Tool } from '~~/shared/types/catalog'
 import type { Db } from './db'
-import { AppStoreError, cleanAppStores } from './app-store.ts'
+import { cleanAppStores } from './app-store.ts'
+import { AppStoreError } from '../../shared/utils/store-link.ts'
 import type { AppStoreInfo } from '../../shared/types/app-store.ts'
 
 /* -------------------------------------------------------------------------
@@ -833,7 +834,7 @@ function isoDate(seconds: number): string {
  * page drops the category link, rather than pointing at a `/categories/…` that
  * 404s.
  */
-function categoryOf(raw: string): string {
+export function categoryOf(raw: string): string {
   const value = String(raw || '').trim()
   if (!value) return ''
   if (categoryBySlug(value)) return value
@@ -863,10 +864,15 @@ function categoryOf(raw: string): string {
  *    is no schedule on a submission — claiming one would expire a paid listing
  *    at a date nobody sold.
  */
-export function publicTool(row: SubmissionRow, votesWeek = 0): Tool {
+export type PublicToolRow = Pick<SubmissionRow,
+  'slug' | 'name' | 'short' | 'url' | 'logo' | 'category' | 'tags' | 'plan' | 'paid_at' |
+  'created_at' | 'reviewed_at' | 'maker' | 'status' | 'listing_type' | 'link_follow'
+> & Partial<Pick<SubmissionRow, 'long_desc' | 'detail_en' | 'detail_zh' | 'shots' | 'app_stores'>>
+
+export function publicTool(row: PublicToolRow, votesWeek = 0): Tool {
   const votes = Number(votesWeek) || 0
-  const detailEn = parseDetail(row.detail_en)
-  const detailZh = parseDetail(row.detail_zh)
+  const detailEn = parseDetail(row.detail_en ?? '')
+  const detailZh = parseDetail(row.detail_zh ?? '')
   const liveMs = listingLiveAtMs({
     plan: row.plan,
     paidAt: row.paid_at,
@@ -876,13 +882,13 @@ export function publicTool(row: SubmissionRow, votesWeek = 0): Tool {
   return {
     slug: row.slug,
     listing_type: row.listing_type || 'website',
-    app_stores: row.listing_type === 'app' ? safeAppStores(row.app_stores) : [],
+    app_stores: row.listing_type === 'app' ? safeAppStores(row.app_stores ?? '[]') : [],
     name_en: row.name,
     name_zh: row.name,
     short_en: row.short,
     short_zh: row.short,
-    long_en: row.long_desc,
-    long_zh: row.long_desc,
+    long_en: row.long_desc ?? '',
+    long_zh: row.long_desc ?? '',
     url: row.url,
     logo: row.logo,
     category: categoryOf(row.category),
@@ -908,7 +914,7 @@ export function publicTool(row: SubmissionRow, votesWeek = 0): Tool {
     created_at: isoDate(row.created_at),
     ...(liveMs == null ? {} : { live_at: new Date(liveMs).toISOString() }),
     maker: row.maker || '',
-    shots: safeShots(row.shots),
+    shots: safeShots(row.shots ?? '[]'),
     // Only attach a locale block when the operator actually wrote one.
     // `detailFor()` falls back to English when `detail_zh` is *absent*, so an
     // empty object here would hide the English copy on the Chinese page.

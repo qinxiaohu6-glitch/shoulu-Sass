@@ -154,13 +154,13 @@ const faqSchema = computed(() =>
 watch(
   [starts, available],
   ([list, flags]) => {
-    if (!list.length) return
+    if (!list.length) { start.value = ''; return }
     const preferred = String(route.query.start ?? '')
-    if (start.value && list.includes(start.value) && flags[start.value] !== false) return
+    if (start.value && list.includes(start.value) && flags[start.value] === true) return
     start.value =
-      (list.includes(preferred) && flags[preferred] !== false
+      (list.includes(preferred) && flags[preferred] === true
         ? preferred
-        : list.find((day) => flags[day] !== false)) ?? ''
+        : list.find((day) => flags[day] === true)) ?? ''
   },
   { immediate: true },
 )
@@ -178,7 +178,7 @@ function windowLabel(day: string): string {
 }
 
 const canSubmit = computed(() =>
-  Boolean(payment.ready.value && start.value && priceCents.value && !busy.value),
+  Boolean(payment.ready.value && start.value && available.value[start.value] === true && priceCents.value && !busy.value),
 )
 
 async function submit() {
@@ -238,8 +238,8 @@ useHead({
       <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
         {{
           pick(
-            '发布榜广告每周一个品牌。右栏按周出租。都从周一开始，到期下架，不会自动续费。',
-            'The launch-board ad is one brand per week. The sidebar is rented by the week. Both start on Monday, come down when the week ends, and do not renew.',
+            '发布榜、右栏和 App 展示位各自每周开放一个名额。周一开始，周日结束，不自动续费。',
+            'One booking per placement each week. Choose the launch board, sidebar or app showcase. Ads run Monday through Sunday with no auto-renewal.',
           )
         }}
       </p>
@@ -333,10 +333,10 @@ useHead({
               v-for="day in starts"
               :key="day"
               :value="day"
-              :disabled="available[day] === false"
+              :disabled="available[day] !== true"
             >
               {{ day }} · {{ windowLabel(day) }}
-              {{ available[day] === false ? pick('（已订满）', ' (booked)') : '' }}
+              {{ available[day] !== true ? pick('（已订满）', ' (booked)') : '' }}
             </option>
           </select>
           <p class="text-xs text-muted-foreground">

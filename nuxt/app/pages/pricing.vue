@@ -26,13 +26,13 @@ import type { Week } from '~~/shared/types/catalog'
 const { lang, pick } = useLang()
 const localePath = useLocalePath()
 const requestFetch = useRequestFetch()
+const { data: pendingFree } = await useFreeReviewCount()
 const t = (pair: { en: string; zh: string }) => (lang.value === 'zh' ? pair.zh : pair.en)
 const tl = (pair: { en: string[]; zh: string[] }) => (lang.value === 'zh' ? pair.zh : pair.en)
 
 const title = computed(() => {
   const boost = effectiveQuote('listing', 'boost').priceLabel
-  const week = effectiveQuote('sidebar', '1').priceLabel
-  return pick(`可以免费提交。付费提交 ${boost}，一次付清。广告位 ${week}/周。`, `You can submit free. A paid submission is ${boost}, once. Ad slots ${week}/week.`)
+  return pick(`免费提交，或花 ${boost} 立即上线`, `Submit free or launch now for ${boost}`)
 })
 const lead = computed(() =>
   pick(
@@ -87,7 +87,8 @@ const freePlan = computed<PlanView>(() => {
     id: 'free',
     n: '1',
     name: pick('免费提交', 'Free submission'),
-    description: pick('产品和应用程序用同一规则。站长批准后上线，外链默认 nofollow。', 'Products and apps use the same rule. It goes live when the owner approves it. The link is nofollow unless they change it.'),
+    description: pick('加入审核队列，审核通过后上线。', 'Join the review queue. Your page goes live once approved.'),
+    limited: pendingFree.value ? pick(`${pendingFree.value} 个免费提交正在等待审核`, `${pendingFree.value} free submissions awaiting review`) : undefined,
     price: quote.priceLabel,
     unit: pick('免费', 'free'),
     features: pick(
@@ -114,8 +115,9 @@ const boostPlan = computed<PlanView>(() => {
   return {
     id: 'boost',
     n: '1',
-    name: pick('付费提交', 'Paid submission'),
-    description: pick('付费提交：产品和 App 同一价格。付款成功后立即上线，永久 dofollow。', 'Paid submission: products and apps use the same price. It goes live when payment succeeds, with a permanent dofollow link.'),
+    name: pick('立即上线', 'Launch now'),
+    badge: pick('免排队', 'Skip the queue'),
+    description: pick('无需等待人工审核，付款成功即可分享你的产品页。', 'Skip manual review and share your page as soon as payment is confirmed.'),
     price: quote.priceLabel,
     unit: pick('一次性', 'one-time'),
     original: quote.strikeLabel ?? undefined,
@@ -135,11 +137,25 @@ const boostPlan = computed<PlanView>(() => {
         'One payment, not a subscription',
       ],
     ),
-    cta: pick(`提交 · ${quote.priceLabel} ↗`, `Submit · ${quote.priceLabel} ↗`),
+    cta: pick(`立即上线 · ${quote.priceLabel} ↗`, `Launch now · ${quote.priceLabel} ↗`),
     to: submitTo('boost'),
     featured: true,
   }
 })
+
+type AdSlot = 'board' | 'sidebar' | 'app'
+function booking(slot: AdSlot) {
+  const data = liveData.value.slots[slot]
+  const first = openAdWeeks(data)[0]
+  const to = `${localePath('/book-ad')}?slot=${slot}&weeks=1`
+  if (!data.ok || !data.starts.length) return { to }
+  if (!first) return { to, limited: pick('近期暂无可订档期', 'No open dates in this window') }
+  const date = new Date(first + 'T00:00:00Z')
+  const format = (day: Date) => day.toLocaleDateString(lang.value === 'zh' ? 'zh-CN' : 'en-US',
+    { month: 'short', day: 'numeric', timeZone: 'UTC' })
+  const range = `${format(date)} – ${format(new Date(date.getTime() + 6 * 86400000))}`
+  return { to: `${to}&start=${first}`, limited: pick(`最早可订 · ${range}`, `Next opening · ${range}`) }
+}
 
 const adPlans = computed<PlanView[]>(() => {
   const boardCents = adPriceCents('board', 1)
@@ -150,7 +166,7 @@ const adPlans = computed<PlanView[]>(() => {
       id: 'board',
       n: '2',
       name: pick('发布榜广告', 'Launch board ad'),
-      badge: pick('每周 1 个', '1 slot'),
+      badge: pick('每周 1 个品牌', '1 brand / week'),
       description: pick('前三名下面的一条赞助横幅，每周一个品牌。', 'A sponsored banner under the top 3. One brand per week.'),
       price: boardLabel,
       unit: pick('/ 周', '/ week'),
@@ -171,15 +187,15 @@ const adPlans = computed<PlanView[]>(() => {
         ],
       ),
       cta: pick(`预订发布榜 · ${boardLabel} ↗`, `Book the board · ${boardLabel} ↗`),
-      to: `${localePath('/book-ad')}?slot=board&weeks=1`,
+      ...booking('board'),
       featured: true,
     },
     {
       id: 'sidebar',
       n: '3',
       name: pick('右栏广告', 'Right sidebar ad'),
-      badge: pick('4 个位置', '4 slots'),
-      description: pick('网站每个页面旁边的一张卡片。', 'A card beside every page of the site.'),
+      badge: pick('每周 1 个品牌', '1 brand / week'),
+      description: pick('访客浏览首页和最新收录时，在右栏看到你的品牌。', 'Stay in view as visitors browse the homepage and the latest listings.'),
       price: sidebar.priceLabel,
       unit: pick('/ 周', '/ week'),
       original: sidebar.strikeLabel ?? undefined,
@@ -187,26 +203,26 @@ const adPlans = computed<PlanView[]>(() => {
         [
           '首页右侧栏卡片',
           '小屏时移到榜单下方',
-          '共 4 个位置，每个品牌独立卡片',
+          '每周仅展示一个预订品牌',
           '包含 logo、名称、标语与按钮',
           '周一到周日展示 7 天',
         ],
         [
           'Card in the right sidebar on the homepage',
           'Under the board on smaller screens',
-          'Four slots, each brand gets its own card',
+          'One booked brand per week',
           'Your logo, name, headline and button',
           'Runs Monday to Sunday',
         ],
       ),
       cta: pick(`预订右栏 · ${sidebar.priceLabel} ↗`, `Book sidebar · ${sidebar.priceLabel} ↗`),
-      to: `${localePath('/sponsor')}?spot=sidebar#book`,
+      ...booking('sidebar'),
     },
     {
       id: 'app',
       n: '4',
       name: pick('APP 广告位', 'App showcase'),
-      badge: pick('每周 1 个应用', '1 app'),
+      badge: pick('1 个应用 · 3 处展示', '1 app · 3 placements'),
       description: pick('首页三处同时展示你的应用：首屏左栏与榜单左右两栏。', "Your app in three homepage spots at once: the hero rail and both directory rails."),
       price: centsLabel(adPriceCents('app', 1)),
       unit: pick('/ 周', '/ week'),
@@ -227,7 +243,7 @@ const adPlans = computed<PlanView[]>(() => {
         ],
       ),
       cta: pick(`预订 APP 位 · ${centsLabel(adPriceCents('app', 1))} ↗`, `Book the app slot · ${centsLabel(adPriceCents('app', 1))} ↗`),
-      to: `${localePath('/book-ad')}?slot=app&weeks=1`,
+      ...booking('app'),
     },
   ]
 })
@@ -252,31 +268,25 @@ const deadline = campaignDeadlineShanghai()
 
 type BoardLite = { current: Week | null; history: Week[] }
 type PricingLive = {
-  toolsCount: number
-  sidebar: AdAvailability
+  slots: Record<AdSlot, AdAvailability>
   board: BoardLite
 }
 const EMPTY_LIVE: PricingLive = {
-  toolsCount: 0,
-  sidebar: EMPTY_AD_AVAILABILITY,
+  slots: { board: EMPTY_AD_AVAILABILITY, sidebar: EMPTY_AD_AVAILABILITY, app: EMPTY_AD_AVAILABILITY },
   board: { current: null, history: [] },
 }
 
 const { data: live } = await useAsyncData<PricingLive>(
   'pricing-live',
   async () => {
-    const [toolsRes, sidebarRes, boardRes] = await Promise.all([
-      requestFetch<{ tools?: unknown[] }>('/api/tools').catch(() => null),
-      requestFetch<AdAvailability>('/api/ads/availability?slot=sidebar&weeks=1').catch(() => EMPTY_AD_AVAILABILITY),
+    const readSlot = (slot: AdSlot) =>
+      requestFetch<AdAvailability>(`/api/ads/availability?slot=${slot}&weeks=1`).catch(() => EMPTY_AD_AVAILABILITY)
+    const [board, sidebar, app, boardRes] = await Promise.all([
+      readSlot('board'), readSlot('sidebar'), readSlot('app'),
       requestFetch<BoardLite>('/api/board').catch(() => EMPTY_LIVE.board),
     ])
     return {
-      toolsCount: toolsRes?.tools?.length ?? 0,
-      sidebar: {
-        ok: Boolean(sidebarRes?.ok),
-        starts: sidebarRes?.starts ?? [],
-        available: sidebarRes?.available ?? {},
-      },
+      slots: { board, sidebar, app },
       board: {
         current: boardRes?.current ?? null,
         history: boardRes?.history ?? [],
@@ -287,9 +297,6 @@ const { data: live } = await useAsyncData<PricingLive>(
 )
 
 const liveData = computed(() => live.value ?? EMPTY_LIVE)
-const openWeekCount = computed(() => openAdWeeks(liveData.value.sidebar).length)
-const nextOpenWeek = computed(() => openAdWeeks(liveData.value.sidebar)[0] ?? '')
-
 const lastWeekTop3 = computed(() => {
   const payload = liveData.value.board
   const week = payload.history[0] ?? payload.current
@@ -400,10 +407,6 @@ useHead({
           <div class="pb-card-grid pb-card-grid--three">
             <DirectoryPricingPlanCard v-for="plan in adPlans" :key="plan.id" :plan="plan" />
           </div>
-          <p v-if="nextOpenWeek" class="pb-live-note">
-            <span class="pb-live-dot" aria-hidden="true" />
-            {{ pick(`右栏未来 6 周还有 ${openWeekCount} 周可订，最早 ${nextOpenWeek}。`, `${openWeekCount} sidebar weeks open in the next 6, earliest ${nextOpenWeek}.`) }}
-          </p>
         </section>
 
         <section class="pb-section" aria-labelledby="pb-where-title">
@@ -455,12 +458,12 @@ useHead({
             </li>
           </ul>
           <p class="pb-fine">
-            {{ pick('广告位到期后只撤下广告。产品页或应用页继续留在站上，外链保持永久 dofollow。', 'When an ad week ends, only the ad comes down. The product or app page stays, and its outbound link stays a permanent dofollow.') }}
+            {{ pick('广告位单独预订，期满自动下线，不改变原收录的外链属性。', 'Ads are booked separately. When the week ends, the ad comes down and your listing’s link settings stay the same.') }}
           </p>
         </section>
 
         <section class="pb-section" aria-labelledby="pb-faq-title">
-          <h2 id="pb-faq-title">Questions</h2>
+          <h2 id="pb-faq-title">{{ pick('常见问题', 'Questions') }}</h2>
           <div class="pb-faq">
             <article v-for="(item, index) in pricingFaq" :key="item.q.en" class="pb-faq__item">
               <h3>
@@ -497,19 +500,12 @@ useHead({
           <NuxtLink :to="localePath('/sponsor')">{{ pick('所有价格', 'All prices') }}</NuxtLink>
         </header>
 
-        <article class="pb-mini-ad">
-          <span class="pb-mini-ad__tag">{{ pick('Billboard', 'Billboard') }}</span>
-          <strong>{{ pick('新出价已关闭', 'New bids are closed') }}</strong>
-          <p>{{ pick('已经付款的 Billboard 仍留在榜上。新的广告请订每周广告位。', 'A Billboard placement already paid for stays on the board. New ads use the weekly slots.') }}</p>
-          <NuxtLink :to="localePath('/billboard')">{{ pick('查看说明', 'Read the notice') }} ↗</NuxtLink>
-        </article>
-
-        <article v-for="slot in 2" :key="slot" class="pb-mini-ad">
-          <span class="pb-mini-ad__tag">{{ pick('右栏广告', 'Right sidebar') }} · {{ slot }}/2</span>
-          <strong>{{ pick('你的广告放这里', 'Your ad here') }}</strong>
-          <p>{{ pick('首页右栏卡片，面向正在看发布榜的开发者和早期用户。', 'A card in the homepage sidebar, beside makers and early adopters.') }}</p>
-          <div class="pb-mini-ad__price">{{ effectiveQuote('sidebar', '1').priceLabel }} <small>{{ pick('/ 周', '/ week') }}</small></div>
-          <NuxtLink :to="`${localePath('/sponsor')}?spot=sidebar#book`">{{ pick('预订这个位置', 'Book this spot') }} ↗</NuxtLink>
+        <article v-for="slot in adPlans" :key="slot.id" class="pb-mini-ad">
+          <span class="pb-mini-ad__tag">{{ slot.name }}</span>
+          <strong>{{ slot.badge }}</strong>
+          <p>{{ slot.limited || slot.description }}</p>
+          <div class="pb-mini-ad__price">{{ slot.price }} <small>{{ slot.unit }}</small></div>
+          <NuxtLink :to="slot.to">{{ pick('查看档期', 'See dates') }} ↗</NuxtLink>
         </article>
 
         <section v-if="lastWeekTop3.length" class="pb-top3-mini">
@@ -562,7 +558,6 @@ useHead({
 .pb-section h2 { margin: 0 0 10px; font-size: 23px; letter-spacing: -.025em; color: var(--pb-ink); }
 .pb-section__intro { margin: 0 0 18px; font-size: 13px; color: var(--pb-muted); }
 .pb-card-grid { display: grid; gap: 14px; }
-.pb-card-grid--one { max-width: 420px; }
 .pb-card-grid--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pb-card-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; }
 .pb-card { display: flex; flex-direction: column; min-width: 0; padding: 20px; border: 1px solid var(--pb-line); border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(20,20,20,.03); }
@@ -597,8 +592,6 @@ useHead({
 .pb-section-head__icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px; background: #f3f4f6; font-size: 12px; }
 .pb-section-head p { grid-column: 1; margin: 0; font-size: 12px; color: var(--pb-muted); }
 .pb-section-head > a { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 12px; font-weight: 700; color: #8a5a00; text-decoration: none; }
-.pb-live-note { display: flex; align-items: center; gap: 7px; margin: 12px 0 0; font-size: 11px; color: var(--pb-muted); }
-.pb-live-dot { width: 7px; height: 7px; border-radius: 999px; background: #4ade80; box-shadow: 0 0 0 3px #e7f8df; }
 .pb-where { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 20px; align-items: start; }
 .pb-where__list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .pb-where__list li { display: flex; gap: 10px; padding: 10px; border-radius: 10px; }

@@ -13,6 +13,13 @@ const DAY = 86400
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'cache-control', 'no-store')
   const db = await useDb(event)
+  if (getQuery(event).summary === 'free') {
+    // Only actual free requests. An unfinished paid checkout is not a free submission.
+    const row = await db.prepare(
+      "SELECT COUNT(*) AS n FROM submissions WHERE status = 'pending' AND paid_at IS NULL AND plan = 'free'",
+    ).first<{ n: number }>()
+    return { ok: true, pending: Number(row?.n ?? 0) }
+  }
   const now = Math.floor(Date.now() / 1000)
   const since = now - 30 * DAY
 

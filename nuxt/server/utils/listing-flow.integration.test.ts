@@ -11,6 +11,10 @@ import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
+import { isoWeekId } from '../../shared/utils/iso-week.ts'
+import { productPicks } from './product-picks.ts'
+import { bookingWindow, slotConflict, upcomingMondays, weekAvailability } from './ad-bookings.ts'
+import { emptyStoreInfo, parseAppStoreUrl } from '../../shared/utils/store-link.ts'
 import { isHidden, setListingWeight, setOverride } from './overrides.ts'
 import {
   adminRecord,
@@ -291,4 +295,71 @@ test('public reads and the review list work before link_follow exists, and the o
   assert.equal(back.status, 'approved')
   const after = sqlite.prepare('PRAGMA table_info(submissions)').all() as { name: string }[]
   assert.equal(after.some((column) => column.name === 'link_follow'), true)
+})
+
+test('manual iOS entries preserve app identity and pass the same free and paid validation', () => {
+  const store = emptyStoreInfo(parseAppStoreUrl('https://apps.apple.com/us/app/food/id6836671293', 'ios'))
+  const fields = { name: 'Calories', description: 'Keep a food diary', icon: 'https://example.com/icon.png' }
+  for (const plan of ['free', 'boost']) {
+    const data = validate({
+      listing_type: 'app', plan, name: fields.name, short: fields.description, long: fields.description,
+      email: 'maker@example.com', logo: fields.icon, app_stores: [{ ...store, ...fields }],
+    })
+    assert.equal(data.plan, plan)
+    assert.equal(data.app_stores[0]?.appId, '6836671293')
+    assert.equal(data.app_stores[0]?.rating, null)
+  }
+})
+
+test('product picks limit loaded cards, keep paid order and immediately drop hidden or withdrawn listings', async () => {
+  const { db, sqlite } = openDb(false)
+  const insert = sqlite.prepare(`INSERT INTO submissions
+      (id, slug, url, domain, name, short, long_desc, category, plan, paid_at, status, created_at, updated_at)
+      VALUES (?, ?, 'https://example.com', 'example.com', ?, 'Short', ?, 'coding', ?, ?, 'approved', ?, 1)`)
+  const vote = sqlite.prepare('INSERT INTO votes (week,slug,voter,created_at) VALUES (?,?,?,?)')
+  for (let i = 0; i < 300; i++) {
+    const slug = 'example-' + i
+    insert.run(slug, slug, slug, 'Private test of long text'.repeat(120), i === 1 ? 'boost' : 'free', i === 1 ? 1 : null, i + 1)
+    if (i < 12) vote.run(isoWeekId(), slug, 'user', i)
+  }
+  vote.run(isoWeekId(), 'example-2', 'second', 100)
+  const current = (await listPublishedTools(db, 1))[0]!
+  const traced: string[] = []
+  const scoped = { ...db, cacheScope: {}, prepare(sql: string) { traced.push(sql); return db.prepare(sql) } }
+  const first = await productPicks(scoped, current)
+  assert.equal(first.related.length, 6)
+  assert.equal(first.popular.length, 5)
+  assert.equal(first.popular[0]?.slug, 'example-1')
+  assert.equal(first.popular[1]?.slug, 'example-2')
+  assert.ok(!JSON.stringify(first).includes('Private test of long text'))
+  assert.ok(!traced.some(sql => /long_desc|SELECT \* FROM submissions|week_archive/i.test(sql)))
+  assert.ok(!first.related.some(card => card.slug === current.slug))
+  sqlite.prepare("INSERT INTO tool_overrides (slug, hidden, updated_at) VALUES ('example-1',1,1)").run()
+  sqlite.prepare("UPDATE submissions SET status='rejected' WHERE slug='example-2'").run()
+  const next = await productPicks(scoped, current)
+  assert.ok(![...next.related, ...next.popular].some(card => ['example-1','example-2'].includes(card.slug)))
+  assert.equal(traced.filter(sql => sql.includes('LIMIT 500')).length, 1)
+})
+
+test('one availability read agrees with checkout for live, held, expired and overlapping ad weeks', async () => {
+  const { db, sqlite } = openDb()
+  const weeks = upcomingMondays(6)
+  const now = Math.floor(Date.now() / 1000)
+  sqlite.prepare(`INSERT INTO ads (id,slot,name,headline,url,start,end,created_at)
+    VALUES ('x','board','Sample','Launch','https://example.com',?,?,?)`).run(weeks[1]!, weeks[1]!, now)
+  for (const [i, stamp] of [[2, now], [4, now - 3600]] as const) {
+    sqlite.prepare(`INSERT INTO ad_booking
+      (order_id,slot,weeks,start,end,name,headline,url,email,amount_cents,created_at,updated_at)
+      VALUES (?, 'board', 1, ?, ?, 'Sample','Launch','https://example.com','ad@example.com',999,?,?)`)
+      .run(String(i), weeks[i]!, weeks[i]!, stamp, stamp)
+  }
+  for (const length of [1, 4]) {
+    let count = 0
+    const slots = await weekAvailability({ ...db, prepare(sql) { count++; return db.prepare(sql) } }, 'board', length, weeks)
+    assert.equal(count, 1)
+    for (const start of weeks) {
+      const { end } = bookingWindow(start, length)
+      assert.equal(slots[start], !(await slotConflict(db, 'board', start, end)))
+    }
+  }
 })

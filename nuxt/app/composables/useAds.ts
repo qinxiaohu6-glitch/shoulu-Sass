@@ -47,7 +47,7 @@ export const EMPTY_AD_AVAILABILITY: AdAvailability = {
 /** Mondays still open, in the order the API returns them. Empty on any failure. */
 export function openAdWeeks(data: AdAvailability | null | undefined): string[] {
   if (!data?.ok) return []
-  return data.starts.filter((day) => data.available[day] !== false)
+  return data.starts.filter((day) => data.available[day] === true)
 }
 
 export async function useAds(): Promise<{

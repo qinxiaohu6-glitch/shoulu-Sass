@@ -211,7 +211,7 @@ test('submit opens on a URL draft and signs in only to save or pay', () => {
     true,
   )
   assert.equal(form.includes('List for free · $0'), false)
-  assert.equal(form.includes('Pay ${quote.priceLabel}'), true)
+  assert.equal(form.includes('Pay ${paidPrice} once.'), true)
   assert.equal(form.includes('Sign in with Google to save this draft'), true)
   assert.equal(form.includes('Sign in with Google to pay'), true)
   assert.equal(form.includes('Nothing is stored until you sign in and save.'), true)

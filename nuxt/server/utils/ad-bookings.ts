@@ -211,9 +211,24 @@ export async function weekAvailability(
   starts: string[],
 ): Promise<Record<string, boolean>> {
   const out: Record<string, boolean> = {}
+  if (!starts.length) return out
+  // One range read per slot, including live bookings and unexpired checkout
+  // holds. Keep the checkout/webhook's individual conflict checks authoritative.
+  const sorted = [...starts].sort()
+  const from = sorted[0]!
+  const until = bookingWindow(sorted[sorted.length - 1]!, weeks).end
+  const { results } = await db.prepare(
+    `SELECT start, end FROM ads
+      WHERE slot = ? AND active = 1 AND start <= ? AND end >= ?
+     UNION ALL
+     SELECT start, end FROM ad_booking
+      WHERE slot = ? AND start <= ? AND end >= ? AND order_id <> ''
+        AND (status = 'live' OR (status = 'pending' AND created_at >= ? AND email <> ''))`,
+  ).bind(slot, until, from, slot, until, from, now() - RESERVATION_SECONDS)
+    .all<{ start: string; end: string }>()
   for (const start of starts) {
     const { end } = bookingWindow(start, weeks)
-    out[start] = !(await slotConflict(db, slot, start, end))
+    out[start] = !results.some(row => row.start <= end && row.end >= start)
   }
   return out
 }

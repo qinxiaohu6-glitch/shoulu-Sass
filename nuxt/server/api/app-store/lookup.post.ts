@@ -1,6 +1,9 @@
-import { AppStoreError, lookupAppStore } from '../../utils/app-store.ts'
+import { lookupAppStore } from '../../utils/app-store.ts'
+import { AppStoreError, parseAppStoreUrl } from '../../../shared/utils/store-link.ts'
 import { clientIp } from '../../utils/http'
 
+// Cache only successful, public metadata, never a request promise or a failure.
+const storeResults = new Map<string, { expires: number; app: Awaited<ReturnType<typeof lookupAppStore>> }>()
 const WINDOW_MS = 10 * 60_000
 const PER_WINDOW = 10
 const lookupHits = new Map<string, number[]>()
@@ -30,8 +33,13 @@ export default defineEventHandler(async (event) => {
   }
   const body = await readBody(event).catch(() => null) as Record<string, unknown> | null
   try {
-    const info = await lookupAppStore(body?.url, body?.platform)
-    setResponseHeader(event, 'cache-control', 'no-store')
+    const parsed = parseAppStoreUrl(body?.url, body?.platform)
+    const key = [parsed.platform, parsed.storeUrl].join(':')
+    const cached = storeResults.get(key)
+    if (cached && cached.expires > Date.now()) return { ok: true, app: cached.app }
+    const info = await lookupAppStore(parsed.storeUrl, parsed.platform)
+    if (storeResults.size >= 64) storeResults.delete(storeResults.keys().next().value!)
+    storeResults.set(key, { expires: Date.now() + 10 * 60_000, app: info })
     return { ok: true, app: info }
   } catch (error) {
     const err = error instanceof AppStoreError ? error : new AppStoreError('metadata_unavailable', 502)

@@ -99,7 +99,8 @@ test('only submit, account, vote, and OAuth failure redirect to sign-in', () => 
 test('submitting a product still requires a Google session', () => {
   const form = readFileSync(join(nuxtRoot, 'app/components/directory/SubmitForm.vue'), 'utf8')
   assert.match(form, /path:\s*'\/sign-in'/)
-  assert.match(form, /next:\s*route\.fullPath/)
+  assert.match(form, /const next = router\.resolve\(\{ path: route\.path, query: \{ \.\.\.query, plan: plan\.value \} \}\)\.fullPath/)
+  assert.match(form, /query: \{ next \}/)
   assert.match(form, /if \(!user\.value\)/)
 
   const api = readFileSync(join(nuxtRoot, 'server/api/submit.post.ts'), 'utf8')

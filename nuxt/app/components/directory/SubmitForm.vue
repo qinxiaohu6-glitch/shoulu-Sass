@@ -42,6 +42,7 @@ import { effectiveQuote } from '~~/shared/utils/pricing-effective'
 import { publicProductName } from '~~/shared/utils/public-name'
 import type { SubmitFaqItem } from '~/utils/directory-ui'
 import { legalLogoUrl } from '~~/shared/utils/logo'
+import { parseAppStoreUrl, emptyStoreInfo } from '~~/shared/utils/store-link'
 import type { AppPlatform, AppStoreInfo } from '~~/shared/types/app-store'
 
 const props = withDefaults(defineProps<{ listingType?: 'website' | 'app' }>(), { listingType: 'website' })
@@ -59,9 +60,6 @@ const { user, ensure } = useSession()
  * only in the browser.
  */
 await ensure()
-const signInHref = computed(() =>
-  localePath({ path: '/sign-in', query: { next: route.fullPath } }),
-)
 
 const DRAFT_KEY = props.listingType === 'app' ? 'atlas-app-submit-draft' : 'atlas-submit-draft'
 const deadline = campaignDeadlineShanghai()
@@ -69,6 +67,7 @@ const promoOn = computed(() => campaignActive())
 
 const { categories: liveCategories, tags: liveTags } = useDirectoryMeta()
 const payment = await usePayment()
+const { data: pendingFree } = await useFreeReviewCount()
 
 /**
  * Plans the form will submit. Standard, Featured and Pro stay in the price
@@ -77,8 +76,8 @@ const payment = await usePayment()
  */
 const SELECTABLE_PLANS = ['free', 'boost'] as const
 
-/** A new product or app submission is free unless the URL asks for Boost. */
-const DEFAULT_PLAN = 'free'
+/** A direct visit starts on Boost. Keep an explicit free choice intact. */
+const DEFAULT_PLAN = 'boost'
 
 function planFromQuery(raw: unknown): string {
   const value = String(Array.isArray(raw) ? raw[0] ?? '' : raw ?? '').trim().toLowerCase()
@@ -88,6 +87,12 @@ function planFromQuery(raw: unknown): string {
 const requestedPlan = ref(planFromQuery(route.query.plan))
 /** The plan actually selected in the form — one of `tiers`' ids, free included. */
 const plan = ref<string>(requestedPlan.value || DEFAULT_PLAN)
+// After sign-in, restore the edited draft instead of re-importing the original URL.
+const signInHref = computed(() => {
+  const { url, ...query } = route.query
+  const next = router.resolve({ path: route.path, query: { ...query, plan: plan.value } }).fullPath
+  return localePath({ path: '/sign-in', query: { next } })
+})
 
 /** Homepage empty-category cards link here with `?category=<slug>`. */
 function categoryFromQuery(raw: unknown): string {
@@ -122,6 +127,7 @@ const appStores = ref<AppStoreInfo[]>([])
 const appStoreUrls = reactive<Record<AppPlatform, string>>({ ios: '', android: '', macos: '' })
 const importingPlatforms = reactive<Record<AppPlatform, boolean>>({ ios: false, android: false, macos: false })
 const storeImportErrors = reactive<Record<AppPlatform, string>>({ ios: '', android: '', macos: '' })
+const manualAllowed = reactive<Record<AppPlatform, boolean>>({ ios: false, android: false, macos: false })
 const storeImportRequests: Record<AppPlatform, number> = { ios: 0, android: 0, macos: 0 }
 const lastAutoImportedStoreUrl: Record<AppPlatform, string> = { ios: '', android: '', macos: '' }
 const storeAutoImportTimers = new Map<AppPlatform, ReturnType<typeof setTimeout>>()
@@ -201,9 +207,12 @@ function clearAutoImportTimers() {
 
 watch(
   () => ({ ios: appStoreUrls.ios, android: appStoreUrls.android, macos: appStoreUrls.macos }),
-  (urls) => {
+  (urls, previous) => {
     if (!isAppListing.value) return
     for (const platform of ['ios', 'android', 'macos'] as const) {
+      if (urls[platform] === previous[platform]) continue
+      manualAllowed[platform] = false
+      storeImportErrors[platform] = ''
       const existingTimer = storeAutoImportTimers.get(platform)
       if (existingTimer) clearTimeout(existingTimer)
       storeAutoImportTimers.delete(platform)
@@ -258,8 +267,9 @@ function storeListingName(platform: AppPlatform): string {
   })[platform]
 }
 
-function storeImportError(cause: unknown): string {
-  const code = String((cause as { data?: { code?: string } })?.data?.code || (cause as Error)?.message || '')
+function storeImportError(code: string): string {
+  if (code === 'platform_mismatch') return pick('请把链接粘贴到对应商店的输入框。', 'Paste this link in the matching store field.')
+  if (code === 'metadata_unavailable') return pick('商店没有返回完整资料。', 'The store did not return the app details.')
   if (code === 'app_not_found') return pick('没有找到这个应用，请检查链接或地区。', 'We could not find this app. Check the link or store region.')
   if (code === 'rate_limited') return pick('导入次数较多，请稍后再试。', 'Too many imports. Please try again shortly.')
   if (code === 'store_timeout') return pick('商店响应超时，请稍后重试。', 'The store timed out. Please try again shortly.')
@@ -267,7 +277,27 @@ function storeImportError(cause: unknown): string {
   return pick('无法读取这个商店链接，请检查链接是否正确。', 'Could not read this store link. Check that the URL is correct.')
 }
 
+function continueManually(platform: AppPlatform) {
+  if (!manualAllowed[platform] || importingPlatforms[platform]) return
+  try {
+    const parsed = parseAppStoreUrl(normalizeUrl(appStoreUrls[platform]), platform)
+    const store = emptyStoreInfo(parsed)
+    storeImportRequests[platform]++
+    lastAutoImportedStoreUrl[platform] = parsed.storeUrl
+    appStoreUrls[platform] = parsed.storeUrl
+    appStores.value = [...appStores.value.filter(item => item.platform !== platform), store]
+    if (!form.website) form.website = parsed.storeUrl
+    storeImportErrors[platform] = ''
+    manualAllowed[platform] = false
+    fetchNote.value = pick('已保留商店链接。请填写应用名称、标语与简介，登录后上传图标。', 'Store link saved. Enter your app name, tagline and description. Sign in to upload the icon.')
+    continueToDetails()
+  } catch {
+    storeImportErrors[platform] = storeImportError('invalid_store_url')
+  }
+}
+
 function applyAppStore(info: AppStoreInfo) {
+  manualAllowed[info.platform] = false
   const next = appStores.value.filter((entry) => entry.platform !== info.platform)
   next.push(info)
   const platformOrder: AppPlatform[] = ['ios', 'android', 'macos']
@@ -302,6 +332,8 @@ async function importAppStore(platform: AppPlatform, rawUrl: string) {
     error.value = pick('请先粘贴这个平台的商店链接。', 'Paste this platform’s store link first.')
     return
   }
+  if (importingPlatforms[platform] && lastAutoImportedStoreUrl[platform] === url) return
+  manualAllowed[platform] = false
   const requestId = ++storeImportRequests[platform]
   lastAutoImportedStoreUrl[platform] = url
   storeImportErrors[platform] = ''
@@ -311,14 +343,25 @@ async function importAppStore(platform: AppPlatform, rawUrl: string) {
     const result = await $fetch<{ ok: boolean; app?: AppStoreInfo; code?: string }>('/api/app-store/lookup', {
       method: 'POST',
       body: { url, platform },
+      timeout: 15_000,
+      retry: 0,
     })
     if (requestId !== storeImportRequests[platform] || normalizeUrl(appStoreUrls[platform]) !== url) return
     if (!result?.ok || !result.app) throw new Error(result?.code || 'metadata_unavailable')
     applyAppStore(result.app)
   } catch (cause) {
-    if (requestId !== storeImportRequests[platform]) return
-    storeImportErrors[platform] = storeImportError(cause)
-    lastAutoImportedStoreUrl[platform] = ''
+    if (requestId !== storeImportRequests[platform] || normalizeUrl(appStoreUrls[platform]) !== url) return
+    const failure = cause as { data?: { code?: string }; statusCode?: number; message?: string }
+    const code = failure.data?.code || (failure.statusCode === 429 ? 'rate_limited' : 'store_unavailable')
+    storeImportErrors[platform] = storeImportError(code)
+    if (!storeFor(platform) && ['store_unavailable', 'store_timeout', 'metadata_unavailable', 'rate_limited'].includes(code)) {
+      try {
+        parseAppStoreUrl(url, platform)
+        manualAllowed[platform] = true
+      } catch {
+        storeImportErrors[platform] = storeImportError('invalid_store_url')
+      }
+    }
   } finally {
     if (requestId === storeImportRequests[platform]) importingPlatforms[platform] = false
   }
@@ -427,7 +470,7 @@ function restoreDraft() {
       }
     }
     const storedPlan = String(data.plan || '')
-    if ((SELECTABLE_PLANS as readonly string[]).includes(storedPlan)) plan.value = storedPlan
+    if (!requestedPlan.value && (SELECTABLE_PLANS as readonly string[]).includes(storedPlan)) plan.value = storedPlan
     fetchNote.value = String(data.fetchNote || '')
     draftUrl.value = form.website
     drafted.value = typeof data.drafted === 'boolean' ? data.drafted : true
@@ -506,12 +549,9 @@ const planOptions = computed(() =>
   tiers.filter((entry) => entry.forSale !== false).map((entry) => {
     const quote = effectiveQuote('listing', entry.id)
     const name = isZh.value ? entry.name.zh : entry.name.en
-    const label =
-      entry.amountCents === 0
-        ? pick('免费提交 · $0', 'Submit free · $0')
-        : isZh.value
-          ? `付款 ${quote.priceLabel} · ${name}`
-          : `Pay ${quote.priceLabel} · ${name}`
+    const label = entry.amountCents === 0
+      ? pick('免费审核', 'Free review')
+      : pick('立即上线', 'Launch now')
     return {
       id: entry.id,
       name,
@@ -555,12 +595,11 @@ function faqParams(item: SubmitFaqItem) {
     : item.params
 }
 
-/** Drop both the in-page choice and the query, so a reload cannot bring it back. */
+/** Preserve the free choice on a reload from the pricing page. */
 function clearPlan() {
-  requestedPlan.value = ''
-  plan.value = DEFAULT_PLAN
-  const query = { ...route.query }
-  delete query.plan
+  requestedPlan.value = 'free'
+  plan.value = 'free'
+  const query = { ...route.query, plan: 'free' }
   router.replace({ path: route.path, query })
 }
 
@@ -598,7 +637,9 @@ function toggleTag(name: string) {
 }
 
 async function submit() {
-  const stores = currentAppStores.value
+  const stores = currentAppStores.value.map(store => store.name ? store : {
+    ...store, name: form.name.trim(), description: form.intro.trim(), icon: form.logo.trim(),
+  })
   if (!form.name.trim() || !form.tagline.trim()) {
     error.value = t('dir.submit.error_missing_fields')
     return
@@ -607,6 +648,10 @@ async function submit() {
     error.value = isAppListing.value
       ? mapError('app_store_required')
       : t('dir.submit.error_invalid_url')
+    return
+  }
+  if (isAppListing.value && !form.intro.trim()) {
+    error.value = pick('请填写应用简介。', 'Add a description for your app.')
     return
   }
   if (!isAppListing.value && !form.category) {
@@ -722,6 +767,7 @@ async function submit() {
 
 function reset() {
   done.value = null
+  plan.value = requestedPlan.value || DEFAULT_PLAN
   drafted.value = false
   draftUrl.value = ''
   fetchNote.value = ''
@@ -743,6 +789,7 @@ function reset() {
   appStores.value = []
   for (const platform of ['ios', 'android', 'macos'] as const) {
     storeImportRequests[platform]++
+    manualAllowed[platform] = false
     importingPlatforms[platform] = false
     storeImportErrors[platform] = ''
     lastAutoImportedStoreUrl[platform] = ''
@@ -837,6 +884,14 @@ function reset() {
             </button>
           </div>
 
+          <button
+            v-if="manualAllowed[platform.value]"
+            type="button"
+            class="mt-2 min-h-10 rounded-lg border border-primary/30 bg-primary/5 px-3 text-sm font-semibold text-primary hover:bg-primary/10 sm:ml-[52px]"
+            @click="continueManually(platform.value)"
+          >
+            {{ pick('保留链接，手动填写资料 →', 'Keep this link and enter details manually →') }}
+          </button>
           <div v-if="storeFor(platform.value)" class="mt-4 rounded-xl bg-muted/45 p-3 sm:ml-[52px] sm:p-4" aria-live="polite">
             <div class="flex min-w-0 items-start gap-3">
               <img v-if="storeFor(platform.value)?.icon" :src="storeFor(platform.value)?.icon" alt="" aria-hidden="true" loading="lazy" class="size-12 shrink-0 rounded-xl border border-border/60 object-cover">
@@ -962,6 +1017,12 @@ function reset() {
           >
             {{ importingPlatforms[platform.value] ? pick('读取中…', 'Importing…') : appStores.some((item) => item.platform === platform.value) ? pick('重新导入', 'Refresh') : pick('导入资料', 'Import') }}
           </button>
+          <p v-if="storeImportErrors[platform.value]" class="text-xs text-destructive sm:col-span-2" role="alert">
+            {{ storeImportErrors[platform.value] }}
+            <button v-if="manualAllowed[platform.value]" type="button" class="ml-2 font-semibold text-primary underline" @click="continueManually(platform.value)">
+              {{ pick('手动填写', 'Enter manually') }}
+            </button>
+          </p>
         </div>
         <div v-if="currentAppStores.length" class="space-y-4 border-t border-border pt-4" aria-live="polite">
           <article v-for="store in currentAppStores" :key="store.platform" class="space-y-3 rounded-lg bg-muted/40 p-3">
@@ -976,7 +1037,7 @@ function reset() {
               >
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <h3 class="truncate text-sm font-semibold">{{ store.name }}</h3>
+                  <h3 class="truncate text-sm font-semibold">{{ store.name || form.name || pick('手动填写', 'Manual entry') }}</h3>
                   <span class="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground">
                     {{ storeListingName(store.platform) }}
                   </span>
@@ -1199,6 +1260,7 @@ function reset() {
               <UiLabel>{{ pick('图标（必填）', 'Icon (required)') }}</UiLabel>
               <NuxtLink
                 :to="signInHref"
+                @click="stashDraft"
                 class="inline-flex h-9 items-center justify-center rounded-full border border-border bg-card px-4 text-sm font-medium transition hover:bg-muted"
               >
                 {{ pick('用 Google 登录后上传图标', 'Sign in with Google to upload an icon') }}
@@ -1291,9 +1353,12 @@ function reset() {
       </section>
 
       <section class="mt-10">
-        <h2 class="mb-4 text-lg font-semibold">{{ t('dir.submit.listing_plan') }}</h2>
+        <h2 class="mb-2 text-lg font-semibold">{{ pick('何时上线？', 'When should your listing go live?') }}</h2>
+        <p v-if="pendingFree" class="mb-4 text-sm text-muted-foreground">
+          {{ pick(`目前有 ${pendingFree} 个免费提交等待审核。选择立即上线可跳过审核队列。`, `${pendingFree} free submissions are awaiting review. Launch now to skip the queue.`) }}
+        </p>
         <div
-          v-if="requestedTier && plan === requestedPlan"
+          v-if="requestedTier && plan === requestedPlan && !isFreePlan"
           class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm"
         >
           <span>{{ t('dir.submit.plan_from_pricing', { name: requestedName, price: paidPrice }) }}</span>
@@ -1302,7 +1367,7 @@ function reset() {
             class="cursor-pointer text-xs underline underline-offset-2"
             @click="clearPlan"
           >
-            {{ t('dir.submit.plan_clear') }}
+            {{ pick('改为免费审核', 'Switch to free review') }}
           </button>
         </div>
         <div class="grid gap-3 sm:grid-cols-2">
@@ -1311,18 +1376,20 @@ function reset() {
             :key="option.id"
             type="button"
             :aria-pressed="plan === option.id"
-            class="flex cursor-pointer flex-col rounded-xl border p-4 text-left transition"
+            class="flex min-h-36 cursor-pointer flex-col rounded-xl border p-4 text-left transition"
             :class="
               plan === option.id
-                ? 'border-primary ring-2 ring-primary/30'
+                ? 'border-primary bg-primary/5 ring-2 ring-primary/30'
                 : 'border-border hover:border-primary/40'
             "
             @click="plan = option.id"
           >
-            <span class="flex items-start justify-between gap-2">
+            <span class="flex w-full items-start justify-between gap-2">
               <span class="flex flex-col gap-0.5">
                 <span class="flex items-center gap-1.5 text-sm font-semibold">
-                  <Icon v-if="option.id === 'featured'" name="crown" :size="16" class="text-amber-500" />
+                  <span class="grid size-4 place-items-center rounded-full border" :class="plan === option.id ? 'border-primary' : 'border-muted-foreground/50'" aria-hidden="true">
+                    <span v-if="plan === option.id" class="size-2 rounded-full bg-primary" />
+                  </span>
                   <span>{{ option.label }}</span>
                 </span>
                 <span v-if="option.badge" class="text-[11px] font-medium text-amber-600">
@@ -1348,8 +1415,10 @@ function reset() {
         </p>
       </section>
 
-      <p class="mt-4 text-xs text-muted-foreground">
-        {{ pick('在你登录并保存之前，什么都不会写入。', 'Nothing is stored until you sign in and save.') }}
+      <p class="mt-4 text-sm text-muted-foreground" role="status">
+        {{ isFreePlan
+          ? pick('免费提交，不收取费用。站长审核通过后上线。', 'No charge. Your listing goes live after approval.')
+          : pick(`一次性支付 ${paidPrice}，付款成功立即上线。不会自动续费。`, `Pay ${paidPrice} once. Go live as soon as payment is confirmed. No renewal.`) }}
       </p>
       <p v-if="error" class="mt-4 text-sm text-destructive">
         {{ error }}
@@ -1369,7 +1438,7 @@ function reset() {
             : !user
               ? isFreePlan
                 ? pick('用 Google 登录以保存这份草稿', 'Sign in with Google to save this draft')
-                : pick('用 Google 登录后付款', 'Sign in with Google to pay')
+                : pick(`用 Google 登录后付款 · ${paidPrice}`, `Sign in with Google to pay ${paidPrice}`)
               : isFreePlan
                 ? t('dir.submit.btn_review')
                 : t('dir.submit.btn_pay', { price: paidPrice })
