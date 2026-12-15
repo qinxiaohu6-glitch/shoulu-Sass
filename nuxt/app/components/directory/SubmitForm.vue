@@ -1449,7 +1449,7 @@ function reset() {
       <button
         type="submit"
         :disabled="submitting"
-        class="mt-8 inline-flex h-9 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-transparent bg-primary bg-clip-padding px-6 text-sm font-medium whitespace-nowrap text-primary-foreground transition-all outline-none select-none hover:bg-primary/80 disabled:pointer-events-none disabled:opacity-50 sm:w-auto"
+        class="launch-submit mt-6 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-orange-700 px-6 py-2 text-sm font-semibold transition hover:bg-orange-800 disabled:pointer-events-none disabled:opacity-50 sm:w-auto"
       >
         {{
           submitting
@@ -1496,3 +1496,7 @@ function reset() {
     </section>
   </template>
 </template>
+
+<style scoped>
+button.launch-submit { color: #fff; }
+</style>
