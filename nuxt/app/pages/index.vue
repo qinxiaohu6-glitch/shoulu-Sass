@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
 import { centsLabel } from '~~/shared/content/campaign'
-import { adPriceCents } from '~~/shared/content/pricing'
+import { listingFaq } from '~~/shared/utils/listing-offers'
+import { adPriceCents, listingBenefits } from '~~/shared/content/pricing'
 import { englishCount } from '~~/shared/utils/english-count'
 import { liveRankingRows } from '~~/shared/utils/archive-rows'
 import { listingBoardWeekId, sortWeeklyPlacement } from '~~/shared/utils/board-listing'
@@ -18,6 +19,7 @@ import {
   SCHEMA_SITE_NAME,
   faqPageSchema,
   itemListSchema,
+  schemaJson,
   siteEntitySchema,
 } from '~~/shared/utils/schema'
 import { CONTACT_EMAIL, SOCIAL_X_URL } from '~~/shared/content/site-contact'
@@ -374,10 +376,11 @@ const adPitch = computed(() =>
 
 /** Homepage hero: paste a URL → prefill the submit draft in one step. */
 const heroUrl = ref('')
-function launchFromHero() {
+function launchFromHero(plan: 'free' | 'boost' = 'boost') {
+  const target = `${localePath('/submit')}?plan=${plan}`
   let value = heroUrl.value.trim()
   if (!value) {
-    navigateTo(localePath('/submit'))
+    navigateTo(target)
     return
   }
   if (!/^https?:\/\//i.test(value)) value = `https://${value}`
@@ -385,9 +388,11 @@ function launchFromHero() {
     // Validate before navigating so garbage never reaches the draft step.
     const parsed = new URL(value)
     if (!parsed.hostname.includes('.')) throw new Error('bad host')
-    navigateTo(`${localePath('/submit')}?url=${encodeURIComponent(parsed.toString())}`)
+    const app = ['play.google.com', 'apps.apple.com', 'itunes.apple.com'].includes(parsed.hostname)
+    const to = app ? `${localePath('/apps/submit')}?plan=${plan}` : target
+    navigateTo(`${to}&url=${encodeURIComponent(parsed.toString())}`)
   } catch {
-    navigateTo(localePath('/submit'))
+    navigateTo(target)
   }
 }
 
@@ -406,61 +411,22 @@ function hostOf(url?: string): string {
   }
 }
 
-const faq = computed(() => {
-  const boost = boostQuote.value.priceLabel
-  return isZh.value
-    ? [
-        {
-          q: '提交要花钱吗？',
-          a: `可以免费提交。免费提交等站长审核，外链默认 nofollow，站长可以改成 dofollow。付费提交一次 ${boost}，产品和应用同一价格，付款成功后立即上线，永久 dofollow。右栏 ${sidebarQuote.value.priceLabel}/周，发布榜和 App 展示位各 ${boardLabel}/周。不是订阅。已经买过的置顶留到原定日期结束。`,
-        },
-        {
-          q: '多久能上线？',
-          a: '免费提交等站长审核。付费提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
-        },
-        {
-          q: '外链是 dofollow 吗？',
-          a: '免费提交默认 nofollow，站长可以改成 dofollow。付费提交包含永久 dofollow。不用挂 badge，也不会因为广告周结束而消失。广告周结束后撤下的是广告位，页面留下。已经在架的收录保持原有链接属性。',
-        },
-        {
-          q: '上线后还能改吗？',
-          a: '可以。在「我的提交」里随时修改，已上线的条目改动后会重新过一遍审核。',
-        },
-      ]
-    : [
-        {
-          q: 'How much does it cost?',
-          a: `You can submit free. A free submission waits for the owner and is nofollow unless the owner changes it to dofollow. A paid submission is ${boost} once. Products and apps use the same price. It goes live when payment succeeds and is a permanent dofollow. Sidebar ads are ${sidebarQuote.value.priceLabel} per week. Board and app ads are ${boardLabel} per week. When the week ends the ad comes down and the paid page link stays dofollow. Nothing is a subscription. A pin already paid for stays until its original end date.`,
-        },
-        {
-          q: 'How fast does my listing go live?',
-          a: 'A free submission waits for the owner. A paid submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
-        },
-        {
-          q: 'Is the outbound link dofollow?',
-          a: 'A free submission is nofollow unless the owner changes it to dofollow. A paid submission includes a permanent dofollow link. You do not have to place a badge on your site to keep it, and it does not end when an ad week ends. Listings already on the site keep the link attribute they already have.',
-        },
-        {
-          q: 'Can I edit after it goes live?',
-          a: 'Yes, any time from My submissions. Edits to a live listing are re-reviewed before they publish.',
-        },
-      ]
-})
-
+const faq = computed(() => listingFaq(isZh.value, boostQuote.value.priceLabel))
 const openFaq = ref(-1)
 const browseOpen = ref(false)
+const trust = computed(() => [
+  pick('一次性付款，无订阅', 'One-Time Payment (No Subscription)'),
+  pick('永久 Dofollow 外链', 'Permanent Dofollow Backlink'),
+  pick('付款后立即上线', 'Instant Live Publishing'),
+  pick('面向搜索引擎与 AI 优化', 'SEO & AI Search Ready'),
+])
 
 useSeo({
-  title: computed(() =>
-    isZh.value
-      ? '提交软件产品，获得永久目录页 | dirtool'
-      : 'Submit your software product | dirtool',
-  ),
-  description: computed(() =>
-    isZh.value
-      ? '向 dirtool 提交软件产品。可以免费提交，等站长审核，外链默认 nofollow。付费提交一次付清，付款成功后立即上线，永久 dofollow。不是订阅。'
-      : 'Submit a software product to dirtool. You can submit free and wait for review, with a nofollow link unless the owner changes it. A paid submission is one payment, goes live when payment succeeds, and includes a permanent dofollow backlink. Not a subscription.',
-  ),
+  title: computed(() => pick('DirTool | AI 工具与软件产品发布目录', 'DirTool | AI & Software Directory for SaaS and Apps')),
+  description: computed(() => pick(
+    `在 DirTool 发布 AI 工具、SaaS 或移动应用。免费提交审核，或一次支付 ${boostQuote.value.priceLabel} 即刻上线，获得独立产品页与永久 dofollow 外链。`,
+    `Launch your SaaS, AI tool or mobile app on DirTool. Submit free or pay ${boostQuote.value.priceLabel} once for instant publishing, an SEO-ready page and a permanent dofollow backlink.`,
+  )),
 })
 
 /** Rows the page is actually showing, minus the dev-only preview fixtures. */
@@ -477,12 +443,13 @@ const schemaScripts = computed<SchemaScript[]>(() => {
   const list: SchemaScript[] = [
     // First, and unconditional: the site's own identity. It is the only block
     // on the site that describes the publisher rather than a page, and it is
-    // what a search engine reads to print "dirtool" above a result.
+    // what a search engine reads to print "DirTool" above a result.
     {
       type: 'application/ld+json',
-      innerHTML: JSON.stringify(
+      innerHTML: schemaJson(
         siteEntitySchema({
           name: SCHEMA_SITE_NAME,
+          description: pick('发现并发布 AI 工具、SaaS 和移动应用的专业软件目录。', 'An AI and software directory for discovering and launching SaaS products, AI tools and mobile apps.'),
           url: `${SCHEMA_SITE}/`,
           // The 128px square the site already serves. Google wants at least
           // 112px, and a logo that 404s is worse than none.
@@ -494,7 +461,7 @@ const schemaScripts = computed<SchemaScript[]>(() => {
     },
     {
       type: 'application/ld+json',
-      innerHTML: JSON.stringify(
+      innerHTML: schemaJson(
         faqPageSchema(faq.value.map((item) => ({ question: item.q, answer: item.a }))),
       ),
     },
@@ -503,7 +470,7 @@ const schemaScripts = computed<SchemaScript[]>(() => {
   if (boardEntries.value.length) {
     list.push({
       type: 'application/ld+json',
-      innerHTML: JSON.stringify(
+      innerHTML: schemaJson(
         itemListSchema(
           isZh.value ? '本周产品发布' : "This week's product launches",
           boardEntries.value,
@@ -541,39 +508,31 @@ useHead({ script: schemaScripts })
           <HomeAppAdCard variant="hero" :ad="bookedApp" />
         </aside>
 
-        <section class="mk-hero mk-hero--center mk-hero--launch hero-launch">
-          <h1 class="hero-launch__title">
-            {{ pick('提交你的软件产品。', 'Submit your software product.') }}<br>
-            <span class="hero-launch__accent">{{ pick('获得一页永久目录页。', 'Get a permanent directory page.') }}</span>
+        <section class="hero-launch" aria-labelledby="launch-heading">
+          <h1 id="launch-heading" class="hero-launch__title">
+            {{ pick('发布你的 AI 与软件产品。', 'Launch Your AI & Software Product.') }}
+            <span>{{ pick('获得永久 Dofollow 外链与自然流量。', 'Get Permanent Dofollow Backlinks & Organic Traffic.') }}</span>
           </h1>
           <p class="hero-launch__sub">
-            {{
-              pick(
-                '可以免费提交，等站长审核，外链默认 nofollow。付费提交一次付清，付款成功后立即上线，永久 dofollow。不是订阅。',
-                'You can submit free and wait for review. The link is nofollow unless the owner changes it. A paid submission is one payment, goes live when payment succeeds, and includes a permanent dofollow backlink. Not a subscription.',
-              )
-            }}
+            {{ pick(
+              'DirTool 是为创始人、独立开发者与 SEO 团队打造的精选软件目录。提交 SaaS、AI 工具或移动应用，一次性付款即可立即上线，获得长期有效的独立产品页和永久 dofollow 外链。',
+              'Submit your SaaS, AI tool, or mobile app to DirTool, a curated software directory for founders, indie makers, and SEO teams. One payment gives you instant publishing, a dedicated SEO-optimized product page, and a permanent dofollow backlink.',
+            ) }}
           </p>
-          <form class="hero-launch__form" @submit.prevent="launchFromHero">
-            <label class="sr-only" for="hero-url">{{ pick('你的网址', 'Your website') }}</label>
-            <span class="hero-launch__globe" aria-hidden="true">🌐</span>
-            <input
-              id="hero-url"
-              v-model="heroUrl"
-              type="text"
-              inputmode="url"
-              autocomplete="url"
-              :placeholder="pick('yourproduct.com', 'yourproduct.com')"
-              :aria-label="pick('你的网址', 'Your website')"
-            >
+          <form class="hero-launch__form" @submit.prevent="launchFromHero()">
+            <label class="sr-only" for="hero-url">{{ pick('产品或应用商店网址（选填）', 'Website or app store URL (optional)') }}</label>
+            <input id="hero-url" v-model="heroUrl" type="text" inputmode="url" autocomplete="url"
+              :placeholder="pick('粘贴产品或应用商店网址（选填）', 'Paste your website or app store URL (optional)')">
             <button class="hero-launch__btn" type="submit">
-              {{ pick('提交', 'Submit') }}
-              <Icon name="arrow-right" />
+              {{ pick(`立即提交 · Dofollow 收录（${boostQuote.priceLabel}）`, `Submit Product — Instant Dofollow (${boostQuote.priceLabel})`) }}
+            </button>
+            <button class="hero-launch__free" type="button" @click="launchFromHero('free')">
+              {{ pick('免费标准提交', 'Free Standard Submission') }}
             </button>
           </form>
-          <p class="hero-launch__note">
-            {{ pick('免费提交等站长审核。付费提交一次付清，付款成功后上线。无订阅、无续费。', 'A free submission waits for review. A paid submission is one payment and goes live when payment succeeds. No subscription, no renewal.') }}
-          </p>
+          <ul class="hero-launch__trust">
+            <li v-for="label in trust" :key="label"><span aria-hidden="true">✓</span> {{ label }}</li>
+          </ul>
         </section>
 
         <aside class="home-feat home-feat--right" :aria-label="pick('精选', 'Featured')">
@@ -635,7 +594,7 @@ useHead({ script: schemaScripts })
             <p class="rail-promo__kicker">{{ pick('提交', 'SUBMIT') }}</p>
             <p class="rail-promo__big">{{ boostQuote.priceLabel }} <small>{{ pick('一次性', 'one-time') }}</small></p>
             <p class="rail-promo__copy">
-              {{ pick('付费提交：永久页面，永久 dofollow。一次付清。', 'Paid submission: a permanent page and a permanent dofollow link. One payment.') }}
+              {{ pick('极速收录，包含独立产品页与永久 dofollow 外链。', 'Publish instantly with a dedicated page and a permanent dofollow backlink.') }}
             </p>
             <NuxtLink class="rail-promo__cta" :to="boostTo">
               {{ pick('去提交', 'Submit') }} →
@@ -890,12 +849,12 @@ useHead({ script: schemaScripts })
         <p class="home-dir__kicker">{{ pick('提交', 'SUBMIT') }}</p>
         <section class="feat-sell">
           <span class="launch-row__badge">{{ boostQuote.priceLabel }}</span>
-          <h2 id="featured-sell-title">{{ pick('你的产品', 'Your product') }}</h2>
-          <p>{{ pick('付费提交：永久 dofollow 反链。一次付费，不是月费。', 'Paid submission: a permanent dofollow link. One payment, not a monthly fee.') }}</p>
+          <h2 id="featured-sell-title">{{ pick('极速 Dofollow 收录', 'Fast-Track Dofollow Listing') }}</h2>
+          <p>{{ pick('将发布日的热度转化为持续的搜索曝光。', 'Give your launch a lasting presence in search.') }}</p>
           <ul>
-            <li>{{ pick('付费提交的永久 dofollow 反链', 'Permanent dofollow backlink on a paid submission') }}</li>
-            <li>{{ pick('永久产品页', 'Permanent product page') }}</li>
-            <li>{{ pick('付费提交付款成功后上线', 'A paid submission goes live when payment succeeds') }}</li>
+            <li>{{ pick('永久 dofollow 外链', 'Permanent dofollow backlink') }}</li>
+            <li>{{ pick('独立产品详情页', 'SEO-optimized product page') }}</li>
+            <li>{{ pick('确认付款后立即上线', 'Instant publishing after payment') }}</li>
           </ul>
           <p class="feat-sell__price">
             <s v-if="boostQuote.strikeLabel">{{ boostQuote.strikeLabel }}</s>
@@ -903,10 +862,10 @@ useHead({ script: schemaScripts })
             <span>{{ pick('一次性', 'one-time') }}</span>
           </p>
           <NuxtLink class="btn btn--primary btn--block" :to="boostTo">
-            {{ pick(`去付款 · ${boostQuote.priceLabel}`, `Pay · ${boostQuote.priceLabel}`) }}
+            {{ pick(`极速收录 · ${boostQuote.priceLabel}`, `Get Fast-Track · ${boostQuote.priceLabel}`) }}
           </NuxtLink>
           <p class="feat-sell__note">
-            {{ pick('付费提交在付款成功后上线。', 'A paid submission goes live when payment succeeds.') }}
+            {{ pick('一次付款，无需续费。', 'One payment. No subscription.') }}
           </p>
         </section>
         <ul class="feat-mini">
@@ -966,8 +925,20 @@ useHead({ script: schemaScripts })
       </aside>
     </div>
 
+    <section class="home-benefits" aria-labelledby="why-submit">
+      <h2 id="why-submit">{{ pick('为什么选择 DirTool？', 'Why Submit to DirTool?') }}</h2>
+      <div>
+        <article v-for="(benefit, index) in listingBenefits" :key="benefit.title.en">
+          <span aria-hidden="true">0{{ index + 1 }}</span>
+          <h3>{{ pick(benefit.title.zh, benefit.title.en) }}</h3>
+          <p>{{ pick(benefit.body.zh, benefit.body.en) }}</p>
+        </article>
+      </div>
+      <NuxtLink :to="localePath('/pricing')">{{ pick('比较免费与极速收录', 'Compare Free and Fast-Track listings') }} →</NuxtLink>
+    </section>
+
     <section class="home-faq">
-      <h2>{{ pick('常见问题', 'Questions') }}</h2>
+      <h2>{{ pick('常见问题', 'Frequently Asked Questions') }}</h2>
       <div class="accordion">
         <div v-for="(item, i) in faq" :key="item.q" class="acc-item" :class="{ 'is-open': openFaq === i }">
           <button
@@ -988,45 +959,37 @@ useHead({ script: schemaScripts })
 </template>
 
 <style scoped>
-/* ---- Simplified launch hero: headline + one URL box ---- */
-.hero-launch { padding: 26px 0 30px; }
-.hero-launch__title {
-  margin: 0 auto; max-width: 20ch;
-  font-size: clamp(38px, 5.6vw, 62px); line-height: 1.06;
-  font-weight: 850; letter-spacing: -0.045em; text-wrap: balance;
+.hero-launch { grid-area: hero; min-width: 0; padding: 20px 0 26px; text-align: center; align-self: center; }
+.hero-launch__title { margin: 0 auto; max-width: 34ch; font-size: clamp(30px, 2.53vw, 39px); font-weight: 820; line-height: 1.09; letter-spacing: -.043em; text-wrap: balance; }
+.hero-launch__title span { display: block; color: #bd4518; text-wrap: balance; }
+@media (prefers-color-scheme: dark) {
+  :global(.dark) .hero-launch__title span { color: #fdad73; }
 }
-.hero-launch__accent { color: #dc3545; }
-.hero-launch__sub {
-  margin: 18px auto 0; max-width: 46rem;
-  font-size: 16px; line-height: 1.6; color: var(--muted-foreground); text-wrap: balance;
-}
-.hero-launch__form {
-  display: flex; align-items: center; gap: 10px;
-  max-width: 640px; margin: 26px auto 0; padding: 8px 8px 8px 18px;
-  border: 1px solid var(--border, #e5e7eb); border-radius: 16px;
-  background: var(--card, #fff); box-shadow: 0 6px 22px rgba(20,12,4,.06);
-}
-.hero-launch__form:focus-within { border-color: var(--primary, #b45309); box-shadow: 0 0 0 3px rgba(180,83,9,.12); }
-.hero-launch__globe { flex: none; font-size: 18px; opacity: .6; }
-.hero-launch__form input {
-  flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
-  font: inherit; font-size: 16px; color: var(--foreground, #1a1a1a);
-}
-.hero-launch__form input::placeholder { color: var(--muted-foreground, #9ca3af); }
-.hero-launch__btn {
-  flex: none; display: inline-flex; align-items: center; gap: 8px;
-  padding: 12px 20px; border: 0; border-radius: 11px; cursor: pointer;
-  background: #dc3545; color: #fff; font: inherit; font-size: 14px; font-weight: 750;
-  transition: background .15s, transform .1s;
-}
-.hero-launch__btn:hover { background: #c62d3c; }
-.hero-launch__btn:active { transform: scale(.98); }
-.hero-launch__btn svg { width: 16px; height: 16px; }
-.hero-launch__note { margin: 14px auto 0; font-size: 12.5px; color: var(--muted-foreground); text-align: center; }
-@media (max-width: 560px) {
-  .hero-launch__form { flex-wrap: wrap; padding: 12px; }
-  .hero-launch__form input { flex-basis: calc(100% - 34px); }
-  .hero-launch__btn { width: 100%; justify-content: center; }
+
+.hero-launch__sub { max-width: 65ch; margin: 18px auto; font-size: 15px; line-height: 1.6; color: var(--muted-foreground, #50535b); text-wrap: pretty; }
+.hero-launch__form { display: flex; flex-wrap: wrap; gap: 10px; max-width: 585px; margin: 22px auto 16px; }
+.hero-launch__form input, .hero-launch__form button { font: inherit; font-size: 14px; border-radius: 12px; border: 1px solid #d5d6d8; padding: 12px 14px; min-height: 46px; }
+.hero-launch__form input { flex: 1 1 100%; min-width: 0; background: white; }
+.hero-launch__form button { flex: 1 1 auto; font-weight: 670; cursor: pointer; }
+.hero-launch__form .hero-launch__btn { background: #b83c0a; color: white; border-color: transparent; }
+.hero-launch__btn:hover { filter: brightness(.9); }
+.hero-launch__free { background: #fff; color: #27272a; }
+.hero-launch__free:hover { background: #f6f6f6; }
+.hero-launch__trust { display: grid; grid-template-columns: auto auto; justify-content: center; text-align: left; gap: 5px 22px; margin: 0 auto; max-width: 510px; list-style: none; padding: 0; color: var(--muted-foreground, #51545b); font-size: 12px; }
+.hero-launch__trust span { color: #18744a; font-weight: 800; }
+.home-benefits { margin: 48px auto; max-width: 1000px; }
+.home-benefits h2 { margin: 0 0 20px; font-size: clamp(24px, 3vw, 32px); font-weight: 760; letter-spacing: -.035em; }
+.home-benefits > div { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; margin-bottom: 20px; }
+.home-benefits article { padding: 22px; border: 1px solid var(--border); border-radius: 16px; }
+.home-benefits span { color: #b83c0a; font-weight: 750; font-size: 13px; }
+.home-benefits h3 { margin: 8px 0; font-size: 18px; font-weight: 700; line-height: 1.3; }
+.home-benefits p { font-size: 14px; color: var(--muted-foreground, #52545b); line-height: 1.65; margin: 0; }
+.home-benefits a { font-size: 14px; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 660px) {
+  .hero-launch__form button { flex-basis: 100%; font-size: 13px; padding-inline: 7px; }
+  .hero-launch__sub { font-size: 14px; }
+  .hero-launch__trust { grid-template-columns: auto; gap: 4px; width: fit-content; }
+  .home-benefits > div { grid-template-columns: 1fr; }
 }
 
 /* ---- Left rail: Boost promo card ---- */

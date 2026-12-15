@@ -19,7 +19,7 @@ const localePath = useLocalePath()
 const { items } = useMySubmissions()
 
 useHead({
-  title: computed(() => `${t('directory.settings_submissions_title')} · dirtool`),
+  title: computed(() => `${t('directory.settings_submissions_title')} · DirTool`),
   meta: [{ name: 'robots', content: 'noindex,nofollow' }],
 })
 </script>

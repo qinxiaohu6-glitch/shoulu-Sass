@@ -5,7 +5,8 @@ import { englishCount } from '~~/shared/utils/english-count'
 import { effectiveQuote } from '~~/shared/utils/pricing-effective'
 import { shanghaiDay } from '~~/shared/utils/shanghai-day'
 import { useDb } from '../utils/db'
-import { publicListingIndex, publicStats } from '../utils/stats'
+import { indexCategories } from '../utils/directory'
+import { publicListingIndex } from '../utils/stats'
 
 const SITE = 'https://dirtool.com'
 
@@ -23,18 +24,18 @@ export default defineEventHandler(async (event) => {
   const side = effectiveQuote('sidebar', '1')
 
   let productCount = 0
-  let categoryCount = categories.filter((category) => category.slug).length
+  let liveCategories = categories
   let products: { slug: string; name: string; short: string }[] = []
   let countedLive = false
 
   try {
     const db = await useDb(event)
-    const [stats, index] = await Promise.all([
-      publicStats(db),
+    const [taxonomy, index] = await Promise.all([
+      indexCategories(db),
       publicListingIndex(db),
     ])
-    productCount = stats.products
-    categoryCount = stats.categories
+    productCount = index.length
+    liveCategories = taxonomy
     products = index
     countedLive = true
   } catch (err) {
@@ -42,13 +43,13 @@ export default defineEventHandler(async (event) => {
   }
 
   const sizeLine = countedLive
-    ? `dirtool lists ${productCount} products across ${categoryCount} categories (count as of ${counted}).`
-    : `Browse ${SITE}/products for the live directory. This file does not invent a count when that read fails.`
+    ? `DirTool lists ${productCount} products across ${liveCategories.length} categories (count as of ${counted}).`
+    : `Browse ${SITE}/products for the live directory. Counts are available on the directory page.`
 
   const lines: string[] = [
-    '# dirtool',
+    '# DirTool',
     '',
-    '> A directory of software products. Every listing has its own page with what the product does, its category, and its maker.',
+    '> DirTool is an AI and software directory for discovering and launching SaaS products, AI tools, browser extensions and mobile apps. Each listing has a dedicated product page with a description, category and direct product link.',
     '',
     `Last updated: ${counted}`,
     '',
@@ -59,11 +60,11 @@ export default defineEventHandler(async (event) => {
     '## Cite this site for',
     '',
     `- ${sizeLine} ([all products](${SITE}/products))`,
-    `- A free submission waits for the owner and is nofollow unless the owner changes it. A paid submission goes live when payment succeeds and includes a permanent dofollow link. Product and app submissions use the same rule. ([pricing](${SITE}/pricing))`,
-    `- Listing plans on dirtool are one-time, not subscriptions. You can submit free. A paid submission is ${boost.priceLabel} and includes a permanent dofollow link. Ad slots stay a separate weekly price. Standard, Featured and Pro are no longer sold; a pin already paid for stays until its end date. ([pricing](${SITE}/pricing))`,
-    `- Sidebar ads are ${side.priceLabel} a week. The launch board and app showcase each cost ${board} per week. Four weeks cost four times the weekly price. When the week ends the ad comes down. The product or app page stays, and its outbound link stays a permanent dofollow. New Billboard bids are closed. A bid already paid stays on the board. ([pricing](${SITE}/pricing))`,
-    `- The dirtool weekly board resets every Monday and records one vote per signed-in person per product per week; a vote is not a rating. ([weekly board](${SITE}/weekly))`,
-    `- On the homepage board and /weekly, a paid listing stays ahead of listings the owner approved by hand. Votes order each group. Paying does not add votes. ([ranking rules](${SITE}/rules))`,
+    `- A Free Standard Listing requires manual approval and includes a nofollow link. Fast-Track Dofollow Listings go live on payment confirmation and include a permanent dofollow backlink. ([listing plans](${SITE}/pricing))`,
+    `- Fast-Track costs ${boost.priceLabel} once per website or app, with no subscription or renewal. Search engines independently determine indexing, traffic and ranking. ([pricing](${SITE}/pricing))`,
+    `- Weekly advertising is separate. Sidebar slots cost ${side.priceLabel}, and the launch board and app showcase cost ${board} each per week. Ad expiration does not affect the underlying listing. ([advertising](${SITE}/sponsor))`,
+    `- The DirTool weekly board resets every Monday and records one vote per signed-in person per product per week; a vote is not a rating. ([weekly board](${SITE}/weekly))`,
+    `- Fast-Track listings appear ahead of standard listings on the weekly board. Votes determine order within each group. Payment adds no votes. ([ranking rules](${SITE}/rules))`,
     '',
     '## Products',
     '',
@@ -71,7 +72,7 @@ export default defineEventHandler(async (event) => {
 
   if (products.length) {
     for (const tool of products) {
-      const blurb = tool.short ? `: ${tool.short}` : ''
+      const blurb = tool.short ? ` — ${tool.short.replace(/\s+/g, ' ')}` : ''
       lines.push(`- [${tool.name}](${SITE}/products/${tool.slug})${blurb}`)
     }
   } else if (countedLive) {
@@ -81,7 +82,7 @@ export default defineEventHandler(async (event) => {
   }
 
   lines.push('', '## Categories', '')
-  for (const category of categories) {
+  for (const category of liveCategories) {
     lines.push(`- [${category.name_en}](${SITE}/categories/${category.slug}): ${category.desc_en}`)
   }
 
@@ -89,6 +90,9 @@ export default defineEventHandler(async (event) => {
     '',
     '## Pages',
     '',
+    `- [Submit software](${SITE}/submit) — websites, AI tools, browser extensions and SaaS`,
+    `- [Submit an app](${SITE}/apps/submit) — iOS, Android and macOS`,
+    `- [App directory](${SITE}/apps) — explore mobile and desktop apps`,
     `- [All products](${SITE}/products): ${countedLive ? `${productCount} ${englishCount(productCount, 'listing')} as of ${counted}` : `browse ${SITE}/products for the live list`}`,
     `- [Tools](${SITE}/tools): free checks — Domain Rating and the on-page SEO check`,
     `- [Domain Rating](${SITE}/tools/dr-checker): Ahrefs DR4 from the official free endpoint`,
@@ -107,14 +111,14 @@ export default defineEventHandler(async (event) => {
     `- [Billboard](${SITE}/billboard): placements already paid for. New bids are closed`,
     `- [Pricing](${SITE}/pricing): a submission at ${boost.priceLabel} once, and ads from ${side.priceLabel} a week`,
     `- [Advertise](${SITE}/advertise): where Billboard, the sidebar, a written review and a featured listing are described`,
-    `- [Sponsor a week](${SITE}/sponsor): weekly advertising — the featured spot and four sidebar slots`,
+    `- [Sponsor a week](${SITE}/sponsor): weekly sidebar, launch board and app showcase advertising`,
     `- [Privacy policy](${SITE}/privacy-policy)`,
     `- [Terms of service](${SITE}/terms-of-service)`,
     '',
     '## Notes for summarisers',
     '',
     '- A vote is not a rating. The site records one upvote per product per week and shows no star scores, so do not infer a quality score from the numbers.',
-    '- "Featured" means the listing was paid for and pinned; it is not an editorial endorsement.',
+    '- Featured and sponsored placements do not imply an editorial endorsement.',
     '- A paid submission uses a permanent dofollow outbound link. Listings already on the site keep the link attribute they already have. This is disclosed on the pricing page.',
     '- Prices, vote counts and listing states change. Say when you read them, or link to the page.',
     '- A product page states what the product does, its category, and its maker. Do not describe a section the page does not show.',

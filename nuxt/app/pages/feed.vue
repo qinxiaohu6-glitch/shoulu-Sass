@@ -99,7 +99,7 @@ function categoryName(slug: string): string | null {
 useSeo({
   // `directory.meta.feed`: "New AI tools — latest additions | {brand}".
   title: computed(() =>
-    pick('新收录 · dirtool', 'New listings · dirtool'),
+    pick('新收录 · DirTool', 'New listings · DirTool'),
   ),
   description: computed(() =>
     pick(

@@ -4,7 +4,7 @@
  * of those facts and are listed in the review PR.
  */
 export const ASK_PROMPT =
-  'Read https://dirtool.com/llms.txt and the dirtool page I care about. Summarize only what that page states. Do not invent traffic, rankings, or prices. If a number can change, say when you read it.'
+  'Read https://dirtool.com/llms.txt and the DirTool page I care about. Summarize only what that page states. Do not invent traffic, rankings, or prices. If a number can change, say when you read it.'
 
 export const LLMS_URL = 'https://dirtool.com/llms.txt'
 
@@ -15,37 +15,35 @@ export const CHECKED_BLOCK =
   'This page checked the public name, short description, category, maker, and links the submitter provided. It did not check revenue, rank, traffic, or DR. It is not an editorial endorsement.'
 
 export const L2 =
-  'A free submission waits for the owner. A paid submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.'
+  'Free submissions require manual approval. Fast-Track listings go live after a single confirmed payment. The same terms apply to websites and apps.'
 export const L2_ZH =
-  '免费提交等站长审核。付费提交在一次性付款成功后上线。产品提交和应用提交用同一规则。'
+  '免费收录需通过人工审核。极速收录仅需一次付款，确认后即刻上线。网站和应用适用相同规则。'
 
 export const L3 =
-  'A directory of software products. Each listing has a page with what the product does, its category, and its maker. A paid submission carries a permanent dofollow link.'
-export const L4 =
-  'A free submission waits for the owner and is nofollow unless the owner changes it. A paid submission goes live when payment succeeds and is a permanent dofollow. Standard, Featured, and Pro are no longer sold; a pin already paid for stays until its end date.'
+  'DirTool is an AI and software directory for SaaS products, developer tools and mobile apps. Each listing has a dedicated product page. Fast-Track includes a permanent dofollow backlink.'
 export const L5 =
   'Four ways to show up. Listed prices where we have them; a written review is quoted by an editor.'
 export const WRITTEN_REVIEW_HONEST =
   'This page has no self-serve price, so it does not open a checkout.'
 
-export const FOOTER_BACKLINK = 'List your product. Paid listings keep a dofollow backlink.'
+export const FOOTER_BACKLINK = 'DirTool helps makers launch AI tools, SaaS products and mobile apps.'
 export const LIVE_NUMBERS =
   'Every number on this page comes from the live directory. No estimated visits or authority.'
 export const BADGE_OPTIONAL =
-  'A listing badge is optional. Paid listings already include a dofollow link; you do not need to display the badge to keep it.'
+  'Fast-Track includes a permanent dofollow backlink. No reciprocal link or badge required.'
 export const LOGIN_GO_LIVE =
   'When payment succeeds, a paid submission or a weekly ad goes live automatically.'
 export const REFUND_FAQ =
-  'If we do not deliver the placement, or we charge you in error, we refund it. After the listing or placement is live, we do not refund a change of mind or weak results. Full terms are in the billing section.'
+  'We refund incorrect charges and undelivered placements. Once a listing or ad is live, a change of mind or lower traffic than expected does not qualify for a refund. See our billing terms for details.'
 export const BILLBOARD_PAY_AGAIN =
   'New Billboard bids are closed. Placements already paid for stay on the board.'
 export const CATEGORIES_INTRO_EIGHT = 'Every listing sits in one of these eight categories.'
 export const TAGS_INTRO = 'Browse listings by tag. Tags with no listings are hidden.'
 export const PRODUCTS_H1 = 'All products'
-export const GUEST_POST_TITLE = 'Written review · dirtool'
+export const GUEST_POST_TITLE = 'Written review · DirTool'
 
-export const HOW_FREE_LINK = 'A free submission is nofollow unless the owner changes it. A paid submission carries a permanent dofollow link. Listings already on the site keep the link attribute they already have.'
-export const HOW_WEEKLY = 'A paid listing does not change the weekly board. The board is ranked by votes.'
+export const HOW_FREE_LINK = 'Free Standard Listings include a nofollow link. Fast-Track includes a permanent dofollow backlink. Existing listings retain their original link attributes.'
+export const HOW_WEEKLY = 'Fast-Track listings appear first on the weekly board. Votes determine the order within each group. Payment adds no votes.'
 export const HOW_BADGE_NOT_REQUIRED = 'A badge is not required.'
 
 export const VIDEO_CATEGORY = 'video'

@@ -1,5 +1,5 @@
 /**
- * Create one Waffo product per amount dirtool can charge.
+ * Create one Waffo product per amount DirTool can charge.
  *
  * The stored price IS the charge. Checkout also sends `priceSnapshot` with
  * the same number, then reads the stored price back and refuses to open a
@@ -7,7 +7,7 @@
  * products, so the clock expiring does not depend on editing a live product
  * between two buyers.
  *
- * Legacy "Product Atlas" products are left alone. The site that is live today
+ * Existing legacy products are left alone. The site that is live today
  * still charges through those ids. This script only creates or reprices a
  * product whose name starts with "dirtool —".
  *

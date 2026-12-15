@@ -41,7 +41,7 @@ const boostLabel = computed(() => effectiveQuote('listing', 'boost').priceLabel)
 const ours = computed(() => [
   { label: pick('发布节奏', 'Launch rhythm'), value: pick('每周 · UTC 周一到周日', 'Weekly, Monday to Sunday (UTC)') },
   { label: pick('适合', 'Best for'), value: pick('独立开发者、个人创始人和小团队', 'Indie makers, solo founders and small teams') },
-  { label: pick('链接', 'Backlink'), value: pick('付费提交为永久 dofollow', 'A paid submission is a permanent dofollow') },
+  { label: pick('链接', 'Backlink'), value: pick('付费提交为永久 dofollow', 'Permanent dofollow backlink with Fast-Track') },
   { label: pick('页面', 'Product page'), value: pick('永久产品页，可被搜索引擎收录', 'A permanent page that search engines can index') },
 ])
 
@@ -63,8 +63,8 @@ const faq = computed(() => [
   {
     q: pick('在本站发布要花钱吗？', 'Does it cost money to launch here?'),
     a: pick(
-      `可以免费提交。免费提交等站长审核，外链默认 nofollow，站长可以改成 dofollow。付费提交一次 ${boostLabel.value}，产品和应用同一价格，付款成功后立即上线，永久 dofollow。不是订阅，不会自动续费。广告位另按周计价。`,
-      `You can submit free. A free submission waits for the owner and is nofollow unless the owner changes it to dofollow. A paid submission is ${boostLabel.value} once. Products and apps use the same price. It goes live when payment succeeds and is a permanent dofollow. It is not a subscription and nothing renews. Ad slots are priced per week.`,
+      `免费标准收录需人工审核，通过后提供 nofollow 链接。极速收录一次性支付 ${boostLabel.value}，付款确认后即刻上线，并获得永久 dofollow 外链。网站与应用同价，广告按周另购。`,
+      `Free Standard Listings include a nofollow link after manual approval. Fast-Track costs ${boostLabel.value} once for a website or app and includes instant publishing and a permanent dofollow backlink. Weekly advertising is optional.`,
     ),
   },
   {
@@ -82,12 +82,12 @@ const openFaq = ref<number | null>(null)
 
 useSeo({
   title: computed(() =>
-    pick(`最值得考虑的 ${name.value} 替代品 · dirtool`, `Best ${name.value} alternative for indie makers · dirtool`),
+    pick(`最值得考虑的 ${name.value} 替代品 · DirTool`, `Best ${name.value} alternative for indie makers · DirTool`),
   ),
   description: computed(() =>
     pick(
-      `在找 ${name.value} 的替代品？对比 ${name.value} 与 dirtool 的发布节奏、适合人群与链接方式。可以免费提交；付费提交一次付清。`,
-      `Looking for a ${name.value} alternative? Compare ${name.value} and dirtool: launch rhythm, who each is for, and how backlinks work. You can submit free. A paid submission is one payment.`,
+      `在找 ${name.value} 的替代品？对比 ${name.value} 与 DirTool 的发布节奏、适合人群与链接方式。可以免费提交；付费提交一次付清。`,
+      `Looking for a ${name.value} alternative? Compare ${name.value} and DirTool: launch rhythm, who each is for, and how backlinks work. You can submit free. A paid submission is one payment.`,
     ),
   ),
 })
@@ -154,7 +154,7 @@ useHead({
       </article>
 
       <article class="alt-sub__card alt-sub__card--ours">
-        <h2>dirtool</h2>
+        <h2>DirTool</h2>
         <dl>
           <template v-for="row in ours" :key="row.label">
             <dt>{{ row.label }}</dt>

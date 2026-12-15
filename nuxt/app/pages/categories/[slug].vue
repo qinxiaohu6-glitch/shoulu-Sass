@@ -11,6 +11,9 @@
  * It is worth keeping rather than dropping as decoration — it is what tells Google
  * the page is a list of products rather than an article.
  */
+import { breadcrumbSchema, itemListSchema, schemaJson } from '~~/shared/utils/schema'
+import { hasChineseCopy } from '~~/shared/utils/catalog'
+
 const { lang, isZh, pick } = useLang()
 const localePath = useLocalePath()
 const route = useRoute()
@@ -69,48 +72,43 @@ function goPage(next: number) {
   router.push(withQuery({ page: next > 1 ? next : undefined }))
 }
 
-const heading = computed(() =>
-  t('directory.heading.category_tools', { name: category.value.name }),
-)
-const countText = computed(() => {
-  if (lang.value === 'zh') return `${total.value} 款${category.value.name}工具`
-  return `${total.value} ${category.value.name} ${total.value === 1 ? 'tool' : 'tools'}`
-})
-
-const metaTitle = computed(() => `${category.value.name} · dirtool`)
-const metaDescription = computed(
-  () =>
-    category.value.desc ||
-    t('directory.category.meta_desc', { count: total.value, name: category.value.name }),
+const heading = computed(() => category.value.name)
+const countText = computed(() =>
+  pick(`共 ${total.value} 款产品`, `${total.value} ${total.value === 1 ? 'listing' : 'listings'}`),
 )
 
-useSeo({
-  title: metaTitle,
-  description: metaDescription,
-})
+const pageLabel = computed(() => page.value > 1 ? pick(` · 第 ${page.value} 页`, ` · Page ${page.value}`) : '')
+const metaTitle = computed(() =>
+  pick(`${category.value.name} · 软件目录`, `${category.value.name} · Software Directory`) + pageLabel.value + ' | DirTool',
+)
+const metaDescription = computed(() => pick(
+  `在 DirTool 浏览${category.value.name}分类中的 ${total.value} 款产品，了解功能、开发者和官网信息。${category.value.desc || ''}`,
+  `Explore ${total.value} ${category.value.name} listings on DirTool. Compare features, meet the makers and visit product websites. ${category.value.desc || ''}`,
+).trim().slice(0, 165))
 
-useHead({
-  script: [
-    {
-      type: 'application/ld+json',
-      innerHTML: computed(() =>
-        JSON.stringify({
-          '@context': 'https://schema.org',
-          '@type': 'ItemList',
-          name: metaTitle.value,
-          description: metaDescription.value,
-          numberOfItems: total.value,
-          itemListElement: items.value.map((tool, index) => ({
-            '@type': 'ListItem',
-            position: (page.value - 1) * DIRECTORY_PAGE_SIZE + index + 1,
-            name: tool.name,
-            url: `https://dirtool.com${isZh.value ? '/zh' : ''}/products/${tool.slug}`,
-          })),
-        }),
-      ),
-    },
-  ],
-})
+const { canonical } = useSeo({ title: metaTitle, description: metaDescription, page })
+useHead(() => ({
+  script: [{
+    type: 'application/ld+json',
+    innerHTML: schemaJson({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: metaTitle.value,
+      description: metaDescription.value,
+      url: canonical.value,
+      breadcrumb: breadcrumbSchema([
+        { name: 'DirTool', path: localePath('/') },
+        { name: pick('分类', 'Categories'), path: localePath('/categories') },
+        { name: heading.value, path: localePath(`/categories/${slug.value}`) },
+      ]),
+      mainEntity: itemListSchema(heading.value, items.value.map((tool, index) => ({
+        name: tool.name,
+        position: (page.value - 1) * DIRECTORY_PAGE_SIZE + index + 1,
+        path: `${isZh.value && hasChineseCopy(tool) ? '/zh' : ''}/products/${tool.slug}`,
+      }))),
+    }),
+  }],
+}))
 </script>
 
 <template>

@@ -213,7 +213,7 @@ async function submit() {
 }
 
 useSeo({
-  title: computed(() => pick('预订周广告位 · dirtool', 'Book a weekly ad slot · dirtool')),
+  title: computed(() => pick('预订周广告位 · DirTool', 'Book a weekly ad slot · DirTool')),
   description: computed(() =>
     pick(
       '按周预订发布榜广告或右栏。周一到周日，不自动续费。',

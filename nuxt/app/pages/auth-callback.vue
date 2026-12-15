@@ -55,7 +55,7 @@ onMounted(async () => {
 })
 
 useSeo({
-  title: computed(() => pick('正在跳转… | dirtool', 'Signing you in… | dirtool')),
+  title: computed(() => pick('正在跳转… | DirTool', 'Signing you in… | DirTool')),
   description: computed(() => ''),
 })
 </script>

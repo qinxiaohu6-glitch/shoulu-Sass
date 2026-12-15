@@ -65,7 +65,8 @@ function goPage(value: number) {
 }
 
 useSeo({
-  title: computed(() => pick('应用目录：iOS、Android 与 Mac 应用 · dirtool', 'App directory: iOS, Android and Mac apps · dirtool')),
+  page,
+  title: computed(() => pick('应用目录：iOS、Android 与 Mac 应用 · DirTool', 'App directory: iOS, Android and Mac apps · DirTool')),
   description: computed(() => pick(
     '发现并比较 iOS、Android 与 Mac 应用。应用资料来自公开应用商店页面，并经本站审核收录。',
     'Discover iOS, Android and Mac apps. Store details are imported from public listings and reviewed before publication.',

@@ -77,8 +77,8 @@ async function switchLang() {
 
       <div class="topbar__logo">
         <NuxtLink class="brand" :to="localePath('/')">
-          <img src="/assets/img/brand/logo.png" alt="dirtool" width="28" height="28">
-          <span>dirtool</span>
+          <img src="/assets/img/brand/logo.png" alt="DirTool" width="28" height="28">
+          <span>DirTool</span>
         </NuxtLink>
       </div>
 

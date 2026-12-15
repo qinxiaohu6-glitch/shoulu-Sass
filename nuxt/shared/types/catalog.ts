@@ -153,7 +153,7 @@ export interface Week {
 export interface Site {
   name: string
   base: string
-  dr: number
+  dr?: number
   dr_verified: boolean
 }
 

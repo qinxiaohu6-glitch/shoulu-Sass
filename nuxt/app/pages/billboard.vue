@@ -127,7 +127,7 @@ function rankOf(id: string): number {
 }
 
 useSeo({
-  title: computed(() => pick('Billboard · dirtool', 'The Billboard · dirtool')),
+  title: computed(() => pick('Billboard · DirTool', 'The Billboard · DirTool')),
   description: computed(() =>
     pick(
       'Billboard 新出价已关闭。已经付款的展示仍留在榜上。新的发布榜广告按周预订。',

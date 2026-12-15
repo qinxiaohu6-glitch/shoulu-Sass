@@ -46,7 +46,7 @@ async function submit() {
 }
 
 useHead({
-  title: computed(() => `${t('settings.profile.title')} · dirtool`),
+  title: computed(() => `${t('settings.profile.title')} · DirTool`),
   meta: [{ name: 'robots', content: 'noindex,nofollow' }],
 })
 </script>

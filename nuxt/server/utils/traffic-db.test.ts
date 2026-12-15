@@ -87,7 +87,7 @@ test('an empty counter reports no data rather than a zero', async () => {
   assert.equal(summary.live_now, 0)
   assert.equal(summary.peak, 0)
   assert.equal(summary.hourly.length, 24)
-  assert.deepEqual(summary.hourly, new Array(24).fill(0))
+  assert.deepEqual(summary.hourly, Array.from({ length: 24 }, () => 0))
 })
 
 test('views land in their hour and add up', async () => {

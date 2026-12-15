@@ -36,6 +36,7 @@ import type { SectionTabItem } from '~/utils/directory-ui'
 import type { Tool } from '~~/shared/types/catalog'
 import { hasChineseCopy } from '~~/shared/utils/catalog'
 import { CHECKED_BLOCK, FEATURES_EMPTY, PRICING_EMPTY, RELATED_HEADING } from '~~/shared/utils/batch2'
+import { schemaJson } from '~~/shared/utils/schema'
 import { listingDocumentTitle } from '~~/shared/utils/listing-title'
 import { outboundRel } from '~~/shared/utils/listing-policy'
 
@@ -211,16 +212,13 @@ const sectionTabs = computed<SectionTabItem[]>(() => {
 
 const openFaq = ref<number | null>(null)
 
-const canonicalPath = computed(
-  () => `https://dirtool.com${isZh.value ? '/zh' : ''}/products/${slug.value}`,
-)
-
-useSeo({
-  // Name and one-liner, nothing else: the section names this used to append
-  // described the page's own table of contents and pushed the description past
-  // the point where a result is cut. See shared/utils/listing-title.ts.
-  title: computed(() => listingDocumentTitle(tool.value!.name, tool.value!.short)),
-  description: computed(() => tool.value!.short),
+const description = computed(() => {
+  const product = tool.value!
+  return [product.short, category.value?.name, product.maker].filter(Boolean).join(' · ').slice(0, 165)
+})
+const { canonical: canonicalPath } = useSeo({
+  title: computed(() => `${listingDocumentTitle(tool.value!.name, tool.value!.short, 50)} | DirTool`),
+  description,
   type: 'article',
   /**
    * A community submission ships with its Chinese copy set to the English text,
@@ -236,12 +234,15 @@ useHead({
     {
       type: 'application/ld+json',
       innerHTML: computed(() =>
-        JSON.stringify({
+        schemaJson({
           '@context': 'https://schema.org',
           '@type': 'SoftwareApplication',
           name: tool.value!.name,
           description: tool.value!.short,
-          url: tool.value!.url,
+          '@id': `${canonicalPath.value}#software`,
+          url: canonicalPath.value,
+          sameAs: tool.value!.url,
+          ...(shots.value.length ? { screenshot: shots.value.map(src => new URL(src, 'https://dirtool.com').href) } : {}),
           applicationCategory: category.value?.name,
           operatingSystem: 'Web',
           // No `aggregateRating`. The site collects upvotes, not star ratings, and
@@ -253,7 +254,7 @@ useHead({
     {
       type: 'application/ld+json',
       innerHTML: computed(() =>
-        JSON.stringify({
+        schemaJson({
           '@context': 'https://schema.org',
           '@type': 'BreadcrumbList',
           itemListElement: [
@@ -288,7 +289,7 @@ useHead({
 </script>
 
 <template>
-  <div v-if="tool" class="src-page mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+  <div v-if="tool" class="src-page [overflow-wrap:anywhere] mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
     <nav
       :aria-label="pick('面包屑', 'breadcrumb')"
       class="mb-6 flex items-center gap-1.5 text-sm text-muted-foreground"
@@ -334,7 +335,7 @@ useHead({
 
         <div v-if="tool.url" class="mb-6 flex flex-wrap items-center gap-2">
           <!-- Paid listings were sold a dofollow link. Unpaid listings are
-               nofollow unless the owner stored `follow`. Catalogue rows omit
+               nofollow by default, respecting any existing `follow` value. Catalogue rows omit
                `follow` and keep the attribute `is_paid` already implied. -->
           <a
             :href="withDirectoryUtm(tool.url)"

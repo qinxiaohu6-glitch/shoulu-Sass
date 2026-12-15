@@ -13,7 +13,7 @@ subject `Spotlight: <product name>`.
 
 - **Product name:**
 - **Product website:**
-- **Listing page URL** (on dirtool, if already live):
+- **Listing page URL** (on DirTool, if already live):
 - **Category / tags:**
 - **Contact email:**
 

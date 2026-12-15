@@ -205,8 +205,9 @@ export function waffoChargeProducts(): WaffoChargeProduct[] {
       add(
         id,
         cents,
-        tier.name.en,
-        `${tier.name.en} listing on dirtool.com. One-time charge of ${amount} USD.`,
+        // Provisioning matches the existing merchant product by name. Keep its billing label stable.
+        id === 'boost' ? 'Submission' : tier.name.en,
+        `${id === 'boost' ? 'Submission' : tier.name.en} listing on dirtool.com. One-time charge of ${amount} USD.`,
       )
     }
   }

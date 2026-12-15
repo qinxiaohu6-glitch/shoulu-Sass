@@ -66,8 +66,8 @@ const cards = computed(() => {
       price: boost.priceLabel,
       when: pick('付费提交，付款成功后自动发布', 'Paid submission, published when payment succeeds'),
       body: pick(
-        '付费提交：永久 dofollow 反链。一次付清，不是订阅。也可以免费提交，等站长审核。',
-        'Paid submission: a permanent dofollow link. One payment, not a subscription. You can also submit free and wait for review.',
+        '付费提交：永久 dofollow 反链。一次付清，不是订阅。也可以免费提交，需人工审核。',
+        'Publish instantly with Fast-Track and get a permanent dofollow backlink for a one-time fee. Free listings are available after manual review.',
       ),
       to: `${localePath('/submit')}?plan=boost`,
       cta: pick('去提交', 'Submit'),
@@ -77,7 +77,7 @@ const cards = computed(() => {
 })
 
 useSeo({
-  title: computed(() => pick('投放 · dirtool', 'Advertise · dirtool')),
+  title: computed(() => pick('投放 · DirTool', 'Advertise · DirTool')),
   description: computed(() =>
     pick(
       '发布榜广告、右栏、评测和一次提交。价格与结账实付相同。不承诺排名或流量。',

@@ -51,6 +51,6 @@ export function isAdmin(event: H3Event): boolean {
  * Returning the same body a missing route would produce is the point: the
  * status code is the only thing an unauthorised visitor learns.
  */
-export function hideFromOutsider(event: H3Event) {
+export function hideFromOutsider(_event: H3Event) {
   throw createError({ statusCode: 404, statusMessage: 'Not Found' })
 }

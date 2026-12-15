@@ -189,7 +189,7 @@ test('catalogue seed and unpaid intent do not fill a spot; a paid order does', (
   )
 })
 
-test('the homepage no longer hosts the four benefit cards, and pricing does', () => {
+test('homepage shows four launch benefits and both CTAs without changing configurable prices', () => {
   const home = read('../../app/pages/index.vue')
   const pricing = read('../../app/pages/pricing.vue')
   assert.equal(home.includes('收录后你能得到什么'), false)
@@ -201,8 +201,8 @@ test('the homepage no longer hosts the four benefit cards, and pricing does', ()
   assert.equal(home.includes('Your product here'), true)
   assert.equal(home.includes('Just launched'), true)
   assert.equal(home.includes('Schedule opens soon'), false)
-  assert.equal(home.includes('Submit your software product.'), true)
-  assert.equal(home.includes('Get a permanent directory page.'), true)
+  assert.equal(home.includes('Launch Your AI & Software Product.'), true)
+  assert.equal(home.includes('Get Permanent Dofollow Backlinks & Organic Traffic.'), true)
   assert.equal(home.includes('Get found, not buried.'), false)
   // Original, SEO-aware copy — never the competitor's verbatim headline.
   assert.equal(home.includes('Launch this week.'), false)
@@ -215,13 +215,17 @@ test('the homepage no longer hosts the four benefit cards, and pricing does', ()
   assert.equal(home.includes('boostQuote'), true)
   assert.equal(home.includes('成为该分类第一个'), false)
   assert.equal(home.includes('赞助这个分类'), false)
-  // The pricing page now follows the competitor shell; the old benefit grid
-  // was removed rather than repeated under the new FAQ.
+  assert.match(home, /Why Submit to DirTool\?/)
+  assert.match(home, /Submit Product — Instant Dofollow \(\$\{boostQuote.priceLabel\}\)/)
+  assert.match(home, /Free Standard Submission/)
+  assert.match(home, /launchFromHero\('free'\)/)
+  assert.match(home, /in listingBenefits/)
+  assert.match(pricing, /Compare Listing Benefits/)
   assert.equal(pricing.includes('收录后你能得到什么'), false)
   assert.equal(pricing.includes('每个选项显示在哪里'), true)
   assert.deepEqual(
     listingBenefits.map((item) => item.title.zh),
-    ['付费即得 dofollow 反链', 'AI 搜索读得懂', '每周一次冲榜机会', '先粘贴网址'],
+    ['永久 Dofollow 外链', '独立的 SEO 优化产品页', '发布当天立即上线', '面向 AI 工具、SaaS 和独立应用'],
   )
   assert.deepEqual(
     tiers.map((tier) => `${tier.id}:${tier.price}`),

@@ -142,7 +142,7 @@ export function rankForPayment(
   const chargeCents = Math.max(BILLBOARD_FLOOR_CENTS, paymentCents)
   const totalCents = existingBacking(spots, selfUrl) + chargeCents
   const ahead = othersOf(spots, selfUrl).filter(
-    (spot) => spot.amountCents > totalCents || spot.amountCents === totalCents,
+    (spot) => spot.amountCents >= totalCents,
   ).length
   return { rank: ahead + 1, chargeCents, totalCents }
 }

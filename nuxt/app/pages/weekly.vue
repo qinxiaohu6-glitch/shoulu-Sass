@@ -200,13 +200,13 @@ async function selectWeek(id: string) {
 const title = computed(() => pick('本周产品榜', 'Weekly product leaderboard'))
 const lead = computed(() =>
   pick(
-    '每周一重置。收录归到它上线的那一周，不按提交时间。已经付款的收录排在站长手动批准的前面，同一组里按票数排。付款不增加票数。',
-    'Resets every Monday. A listing joins the week it went live, not the week it was submitted. Paid listings stay ahead of listings the owner approved by hand, and votes order each group. Paying does not add votes.',
+    '每周一重置。按上线时间归入对应周，付费收录优先，同组内按票数排序。付款不会增加票数。',
+    'Each listing joins the board in its publication week. Fast-Track listings appear first, with votes determining the order within each group. Votes reset every Monday.',
   ),
 )
 
 useSeo({
-  title: computed(() => `${title.value} · dirtool`),
+  title: computed(() => `${title.value} · DirTool`),
   description: lead,
 })
 

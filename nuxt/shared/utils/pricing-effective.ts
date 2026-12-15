@@ -23,7 +23,6 @@ import {
   adSalePriceCents,
   planAmountCents,
   planSaleAmountCents,
-  tiers,
 } from '../content/pricing.ts'
 import { BILLBOARD_FLOOR_CENTS } from './billboard-bid.ts'
 

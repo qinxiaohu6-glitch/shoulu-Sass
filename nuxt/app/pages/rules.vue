@@ -27,7 +27,7 @@ const premiumBundle = centsLabel(adPriceCents('board', 4))
 const localePath = useLocalePath()
 
 useSeo({
-  title: computed(() => pick('排名与收录规则 · dirtool', 'Ranking rules · dirtool')),
+  title: computed(() => pick('排名与收录规则 · DirTool', 'Ranking rules · DirTool')),
   description: computed(() =>
     pick(
       '每周榜单怎么算、票怎么记、链接是 dofollow 还是 nofollow、付费会不会改变排名 —— 全部写在这里。',
@@ -92,17 +92,17 @@ const sections = computed<RuleSection[]>(() => [
     id: 'review',
     heading: pick('收录与审核', 'Listing and review'),
     lead: pick(
-      '免费提交等站长审核。付费提交在付款成功后上线。任何收录上线后仍受可接受使用政策约束，我们保留编辑与下架的权利。',
-      'A free submission waits for the owner. A paid submission goes live when payment succeeds. Every listing stays subject to the Acceptable Use Policy after it goes live, and we may edit or remove it.',
+      '免费提交需人工审核。付费提交在付款成功后上线。任何收录上线后仍受可接受使用政策约束，我们保留编辑与下架的权利。',
+      'Free submissions require manual approval. Fast-Track listings go live on payment confirmation. Every listing stays subject to the Acceptable Use Policy after it goes live, and we may edit or remove it.',
     ),
     items: [
       pick(
-        '产品提交和应用提交都可以免费提交。免费提交等站长批准后才上线，站长也可以不批准。',
-        'Product and app submissions can both be free. A free submission goes live only when the owner approves it.',
+        '产品和应用均可免费提交。免费方案需通过人工审核，不保证上线。',
+        'Products and apps are eligible for free submission. Publication requires manual approval and is not guaranteed.',
       ),
       pick(
-        '6.99 美元的提交在付款成功后上线，包含永久 dofollow。标准、精选和专业档已停售；已经付款的置顶保留到原定日期结束。',
-        'The $6.99 submission goes live when payment succeeds and includes a permanent dofollow link. Standard, Featured, and Pro are no longer sold; a pin already paid for stays until its end date.',
+        `极速收录一次性支付 ${effectiveQuote('listing', 'boost').priceLabel}，付款确认后即刻上线，包含永久 dofollow 外链。已购买的旧版置顶权益保留至原定到期日。`,
+        `Fast-Track costs ${effectiveQuote('listing', 'boost').priceLabel} once and includes instant publishing and a permanent dofollow backlink. Existing pins from retired plans remain active through their original end dates.`,
       ),
       pick(
         '会被拒绝或上线后下架的：垃圾站、只为反链的提交、诈骗与恶意软件与钓鱼、成人内容、骚扰与仇恨、违法商品或服务、赌博、不是你的产品、打不开的站点、重复域名。',
@@ -120,11 +120,11 @@ const sections = computed<RuleSection[]>(() => [
     items: [
       pick(
         '付费提交：永久 dofollow，不挂 badge、不复查。',
-        'A paid submission: a permanent dofollow link, with no badge and no re-checking.',
+        'A Fast-Track listing includes a permanent dofollow backlink with no reciprocal badge requirement.',
       ),
       pick(
-        '已经在架的收录保持原有链接属性。新的免费提交默认 nofollow，站长可以改成 dofollow。新的付费提交是永久 dofollow。',
-        'Listings already on the site keep the link attribute they already have. A new free submission is nofollow unless the owner changes it. A new paid submission is a permanent dofollow.',
+        '免费标准收录提供 nofollow 链接，极速收录提供永久 dofollow 外链。已发布收录的链接属性保持不变。',
+        'Free Standard Listings include a nofollow link. Fast-Track listings include a permanent dofollow backlink. Existing listings retain their original link attributes.',
       ),
       pick(
         '已经付款的精选档在目录页和分类页置顶 7 天，专业档在分类页置顶 90 天。到期后链接不变。这两档已停售。',
@@ -145,8 +145,8 @@ const sections = computed<RuleSection[]>(() => [
         'A payment adds no votes and changes no vote’s weight.',
       ),
       pick(
-        '首页周榜和每周榜上，已经付款的收录排在站长手动批准的收录前面。手动批准的不会排到付费收录前面，也不会占掉付费收录的名次。同一组里票数多的排前面。',
-        'On the homepage board and the weekly board, a listing that has been paid stays ahead of every listing the owner approved by hand. A manual approval does not rank above a paid listing or take its place. Inside each group, more votes rank higher.',
+        '首页与周榜优先展示付费收录，同组内按得票数排序。',
+        'The homepage and weekly boards show Fast-Track listings before standard listings. Votes determine the order within each group.',
       ),
       pick(
         '目录页的排序（付费在前、然后是精选）和这两张榜不是同一张表。广告位不占投票名次。',
@@ -168,11 +168,11 @@ const sections = computed<RuleSection[]>(() => [
       ),
       pick(
         `连订 4 周右栏为 ${bundleLabel}，发布榜和 App 展示位各为 ${premiumBundle}，即周价乘 4。一周结束后撤下广告，产品页或应用页继续留在站上，外链保持永久 dofollow。`,
-        `Four weeks cost ${bundleLabel} for the sidebar or ${premiumBundle} for the board or app showcase, four times the weekly price. When the week ends the ad comes down. The product or app page stays, and its outbound link stays a permanent dofollow.`,
+        `Four weeks cost ${bundleLabel} for the sidebar or ${premiumBundle} for the board or app showcase, four times the weekly price. When the week ends the ad comes down. The product or app page stays, and the Fast-Track backlink remains active.`,
       ),
       pick(
         '广告素材带 rel="sponsored nofollow"。付费提交的页面外链是永久 dofollow。',
-        'The ad creative carries rel="sponsored nofollow". The page link from a paid submission is a permanent dofollow.',
+        'The ad creative carries rel="sponsored nofollow". Fast-Track product pages retain their permanent dofollow backlink.',
       ),
       pick(
         '买广告位不需要先提交产品，也不需要登录；广告位不参与榜单排名。',

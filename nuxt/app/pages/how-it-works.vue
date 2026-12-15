@@ -20,11 +20,11 @@ const facts = computed(() => [
     '徽章是可选的。付费收录已经包含 dofollow 链接；不展示徽章也不会失去这条链接。',
     BADGE_OPTIONAL,
   ),
-  pick('付费收录不改变周榜。周榜按投票排名。', HOW_WEEKLY),
+  pick('极速收录在周榜优先展示，同组按票数排序。付款不会增加票数。', HOW_WEEKLY),
 ])
 
 useSeo({
-  title: computed(() => pick('提交之后会发生什么 · dirtool', 'How it works · dirtool')),
+  title: computed(() => pick('提交之后会发生什么 · DirTool', 'How it works · DirTool')),
   description: computed(() => pick(L2_ZH, L2)),
 })
 </script>

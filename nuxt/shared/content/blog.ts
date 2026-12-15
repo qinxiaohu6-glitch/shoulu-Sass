@@ -16,7 +16,7 @@
  *    loader — so only the metadata that the sitemap needs stays here.
  *
  * The two ShipAny demo posts were removed. The blog stays up as an empty
- * state until a real dirtool note is written. Old slugs 404.
+ * state until a real DirTool note is written. Old slugs 404.
  */
 
 /** Register every local post slug here — it drives loading and the sitemap. */
@@ -69,9 +69,10 @@ function localPostToItem(slug: string, meta: BlogPostMeta): BlogPost {
 }
 
 export function getLocalPosts(locale: string): BlogPost[] {
-  return BLOG_POST_SLUGS.map((slug) => ({ slug, meta: loadLocalMeta(slug, locale) }))
-    .filter((m): m is { slug: string; meta: BlogPostMeta } => m.meta !== null)
-    .map(({ slug, meta }) => localPostToItem(slug, meta))
+  return BLOG_POST_SLUGS.flatMap((slug) => {
+    const meta = loadLocalMeta(slug, locale)
+    return meta ? [localPostToItem(slug, meta)] : []
+  })
 }
 
 /**

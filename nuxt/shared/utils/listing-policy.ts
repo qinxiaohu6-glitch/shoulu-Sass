@@ -1,10 +1,9 @@
 /**
  * What a submission is allowed to be, and what link it publishes.
  *
- * Free is a real plan again: it waits for the owner. Boost is the paid
- * submission ($6.99). A paid row's outbound link is dofollow once `paid_at`
- * is set, and that does not get taken back. An unpaid row is nofollow unless
- * the owner stored `dofollow` or `nofollow` on the row.
+ * Free requires approval. Boost is the paid plan. A paid row's outbound link is dofollow once `paid_at`
+ * is set, and that does not get taken back. An unpaid row defaults to nofollow
+ * and respects the existing link setting.
  *
  * Catalogue presets do not carry `follow`. Callers that only have `is_paid`
  * keep the attribute they already had.

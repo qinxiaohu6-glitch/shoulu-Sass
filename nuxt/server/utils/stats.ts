@@ -11,7 +11,8 @@ import { upcomingMondays, weekAvailability } from './ad-bookings'
 import { listLiveBillboard } from './billboard'
 import type { Db } from './db'
 import { loadOverrides } from './overrides'
-import { listPublishedTools } from './submissions'
+import { isReservedProductSlug } from '~~/shared/utils/product-routes'
+import { listPublishedReferences } from './submissions'
 import { readTraffic } from './traffic'
 import { countWeekVotes } from './votes'
 
@@ -25,16 +26,16 @@ export type PublicListing = { slug: string; name: string; short: string }
  * product list must use this, not a hard-coded length.
  */
 export async function publicListingIndex(db: Db): Promise<PublicListing[]> {
-  const [overrides, published] = await Promise.all([loadOverrides(db), listPublishedTools(db)])
+  const [overrides, published] = await Promise.all([loadOverrides(db), listPublishedReferences(db)])
   const hidden = new Set(overrides.hidden)
   const bySlug = new Map<string, PublicListing>()
   for (const tool of tools) {
-    if (hidden.has(tool.slug)) continue
+    if (hidden.has(tool.slug) || isReservedProductSlug(tool.slug)) continue
     bySlug.set(tool.slug, { slug: tool.slug, name: tool.name_en, short: tool.short_en })
   }
   for (const tool of published) {
-    if (hidden.has(tool.slug)) continue
-    bySlug.set(tool.slug, { slug: tool.slug, name: tool.name_en, short: tool.short_en })
+    if (tool.listing_type !== 'website' || hidden.has(tool.slug) || isReservedProductSlug(tool.slug)) continue
+    bySlug.set(tool.slug, { slug: tool.slug, name: tool.name, short: tool.short })
   }
   return [...bySlug.values()].sort((a, b) => a.name.localeCompare(b.name) || a.slug.localeCompare(b.slug))
 }

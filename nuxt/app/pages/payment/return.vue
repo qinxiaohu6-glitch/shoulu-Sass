@@ -219,7 +219,7 @@ const lead = computed(() => {
 })
 
 useHead({
-  title: computed(() => `${heading.value} · dirtool`),
+  title: computed(() => `${heading.value} · DirTool`),
   meta: [{ name: 'robots', content: 'noindex,nofollow' }],
 })
 </script>

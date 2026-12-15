@@ -24,11 +24,11 @@ const premiumBundle = centsLabel(adPriceCents('board', 4))
 const localePath = useLocalePath()
 
 useSeo({
-  title: computed(() => pick('常见问答 · dirtool', 'Questions · dirtool')),
+  title: computed(() => pick('常见问答 · DirTool', 'Listing, Backlink & Pricing FAQ | DirTool')),
   description: computed(() =>
     pick(
       '收录、审核、投票、链接、定价与广告位 —— 每个问题一段短答案。',
-      'Listing, review, votes, links, pricing and ad slots — a short answer to each.',
+      'Find answers about submitting AI tools, SaaS products and apps to DirTool. Compare review times, backlink types, weekly rankings, pricing and ad placements.',
     ),
   ),
 })
@@ -53,26 +53,26 @@ const groups = computed<AnswerGroup[]>(() => [
     heading: pick('收录', 'Listing'),
     items: [
       {
-        q: pick('dirtool 是什么？', 'What is dirtool?'),
+        q: pick('DirTool 是什么？', 'What is DirTool?'),
         a: pick(
           '一个软件产品目录。每个收录页写产品做什么、分类和创客。付费提交带永久 dofollow 链接。',
-          'A directory of software products. Each listing has a page with what the product does, its category, and its maker. A paid submission carries a permanent dofollow link.',
+          'DirTool is an AI and software directory for SaaS products, developer tools and mobile apps. Each listing has a dedicated product page. Fast-Track includes a permanent dofollow backlink.',
         ),
         link: { label: pick('看全部收录', 'Browse the directory'), to: '/products' },
       },
       {
         q: pick('可以免费收录吗？', 'Can I list for free?'),
         a: pick(
-          `可以。产品和 App 都可以免费提交。免费提交等站长审核，外链默认 nofollow，站长可以改成 dofollow。${tierPrice('boost')} 的付费提交在付款成功后立即上线，永久 dofollow。广告位 ${sideLabel}/周起。`,
-          `Yes. Products and apps can both be submitted free. A free submission waits for the owner, its link is nofollow unless the owner changes it to dofollow, and a ${tierPrice('boost')} paid submission goes live when payment succeeds with a permanent dofollow link. Ads start at ${sideLabel} a week.`,
+          `可以。网站和应用都支持免费标准收录，人工审核通过后提供 nofollow 链接。极速收录为一次性 ${tierPrice('boost')}，广告位另购，每周 ${sideLabel} 起。`,
+          `Yes. The Free Standard Listing includes manual review and a nofollow link upon approval. Fast-Track costs ${tierPrice('boost')} once. Optional weekly ads start at ${sideLabel}.`,
         ),
         link: { label: pick('查看定价', 'See pricing'), to: '/pricing' },
       },
       {
         q: pick('审核要多久？', 'How long does review take?'),
         a: pick(
-          `免费提交等站长审核，外链默认 nofollow，站长可以改成 dofollow。${tierPrice('boost')} 的付费提交在付款成功后立即上线，永久 dofollow。标准、精选和专业档已停售；已经付款的置顶保留到原定日期结束。`,
-          `A free submission waits for the owner and is nofollow unless the owner changes it. A paid submission goes live when payment succeeds and is a permanent dofollow. Standard, Featured, and Pro are no longer sold; a pin already paid for stays until its end date.`,
+          `免费提交由人工审核，不保证通过。一次性支付 ${tierPrice('boost')} 选择极速收录，付款确认后立即上线，并获得永久 dofollow 外链。`,
+          `Free listings require manual approval. A one-time payment of ${tierPrice('boost')} for Fast-Track includes immediate publication after payment confirmation and a permanent dofollow backlink.`,
         ),
         link: { label: pick('提交之后会发生什么', 'How it works'), to: '/how-it-works' },
       },
@@ -139,8 +139,8 @@ const groups = computed<AnswerGroup[]>(() => [
       {
         q: pick('付费能提高排名吗？', 'Does paying improve my rank?'),
         a: pick(
-          '不能用付款买票。付款不增加票数，也不改变任何一票的权重。首页周榜和每周榜上，已经付款的收录排在站长手动批准的前面，同一组里再按票数排。',
-          'Paying does not buy votes. A payment adds no votes and changes no vote’s weight. On the homepage board and the weekly board, paid listings stay ahead of listings the owner approved by hand, and votes order each group.',
+          '付款不会增加票数或改变投票权重。首页和周榜优先展示付费产品，同组按票数排序。',
+          'Fast-Track products appear first on the homepage board and weekly board. Votes determine the order within each group. Payment adds no votes and does not change their weight.',
         ),
         link: { label: pick('付费买的是什么', 'What paying does buy'), to: '/pricing' },
       },
@@ -153,8 +153,8 @@ const groups = computed<AnswerGroup[]>(() => [
       {
         q: pick('链接是 dofollow 还是 nofollow？', 'Is the link dofollow or nofollow?'),
         a: pick(
-          '免费提交默认 nofollow，站长可以改成 dofollow。付费提交是永久 dofollow，不挂 badge、不复查。广告周结束后，广告位撤下，付费页面的链接仍是 dofollow。',
-          'A free submission is nofollow unless the owner changes it to dofollow. A paid submission is a permanent dofollow link, with no badge and no re-checking. When an ad week ends, the ad comes down and the paid page link stays dofollow.',
+          '免费收录提供标准 nofollow 链接。极速收录提供永久 dofollow 外链，无需展示徽章。广告到期后收录页和外链继续保留。',
+          'Free listings include a standard nofollow link. Fast-Track includes a permanent dofollow backlink without requiring a badge. Ad expiration has no effect on your listing or its link.',
         ),
         link: { label: pick('链接政策', 'Link policy'), to: '/rules' },
       },
@@ -169,7 +169,7 @@ const groups = computed<AnswerGroup[]>(() => [
         q: pick('广告位的链接传递权重吗？', 'Do ad links pass authority?'),
         a: pick(
           '广告素材带 rel="sponsored nofollow"。付费提交的产品页或应用页外链是永久 dofollow。广告周结束后，留下的是这条 dofollow。',
-          'The ad creative carries rel="sponsored nofollow". The product or app page from a paid submission is a permanent dofollow. When the ad week ends, that dofollow link is what stays.',
+          'Ads use rel="sponsored nofollow". The permanent dofollow backlink on a Fast-Track listing remains active after the ad expires.',
         ),
       },
     ],
@@ -182,7 +182,7 @@ const groups = computed<AnswerGroup[]>(() => [
         q: pick('有哪些档位，多少钱？', 'What are the plans and prices?'),
         a: pick(
           `可以免费提交。付费提交是 ${tierPrice('boost')} 一次，付款成功后立即上线，永久 dofollow。广告位 ${sideLabel}/周起。产品和应用同一价格。连订 4 周右栏为 ${bundleLabel}，发布榜和 App 展示位各为 ${premiumBundle}，按周价乘 4。没有订阅，没有自动续费，没有积分。`,
-          `You can submit free. A paid submission is ${tierPrice('boost')} once, goes live when payment succeeds, and is a permanent dofollow. Ads start at ${sideLabel} a week. Products and apps use the same price. Four weeks cost ${bundleLabel} for the sidebar or ${premiumBundle} for the board or app showcase, four times the weekly price. No subscription, no auto-renewal, no credits.`,
+          `Free Standard Listings cost nothing. Fast-Track costs ${tierPrice('boost')} once per website or app and includes instant publishing and a permanent dofollow backlink. Weekly ads start at ${sideLabel}. Nothing renews automatically.`,
         ),
         link: { label: pick('完整定价表', 'Full pricing table'), to: '/pricing' },
       },
@@ -190,7 +190,7 @@ const groups = computed<AnswerGroup[]>(() => [
         q: pick('广告位怎么卖？', 'How are ad slots sold?'),
         a: pick(
           `右栏 ${sideLabel}/周，发布榜和 App 展示位各 ${boardLabel}/周，周一到周日。连订 4 周右栏为 ${bundleLabel}，发布榜和 App 展示位各为 ${premiumBundle}。一周后撤下广告，产品页或应用页继续留在站上，外链保持永久 dofollow。不会自动续费。Billboard 已停止新出价；已经付款的出价仍留在榜上。Billboard 和每周投票榜不是同一份名单。`,
-          `The sidebar costs ${sideLabel} a week. The launch board and app showcase each cost ${boardLabel} a week, Monday to Sunday. Four weeks cost ${bundleLabel} for the sidebar or ${premiumBundle} for the board or app showcase. When the week ends the ad comes down; the product or app page stays, and its outbound link stays a permanent dofollow. Nothing renews. New Billboard bids are closed; a bid already paid stays on the board. Billboard is not the weekly vote list.`,
+          `The sidebar costs ${sideLabel} per week. The launch board and app showcase each cost ${boardLabel} per week. Four weeks cost ${bundleLabel} for the sidebar or ${premiumBundle} for either premium placement. Ads run Monday through Sunday. Your listing and link remain unchanged when the booking ends.`,
         ),
         link: { label: pick('看 Billboard', 'See Billboard'), to: '/billboard' },
       },

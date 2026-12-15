@@ -20,6 +20,8 @@ const SITE = SCHEMA_SITE
 const SITE_NAME = SCHEMA_SITE_NAME
 
 type SeoInput = {
+  /** Index each page of a directory, without sort, plan or tracking parameters. */
+  page?: MaybeRefOrGetter<number>
   title: MaybeRefOrGetter<string>
   description: MaybeRefOrGetter<string>
   /** 'article' for tool detail pages, 'website' for everything else. */
@@ -56,10 +58,13 @@ export function useSeo(input: SeoInput) {
     return path.replace(/^\/zh(?=\/)/, '')
   })
 
-  const suffix = computed(() => (barePath.value === '/' ? '/' : barePath.value))
+  const suffix = computed(() => {
+    const page = toValue(input.page)
+    return page && Number.isSafeInteger(page) && page > 1 ? `${barePath.value}?page=${page}` : barePath.value
+  })
 
   const enUrl = computed(() => `${SITE}${suffix.value}`)
-  const zhUrl = computed(() => `${SITE}/zh${suffix.value}`)
+  const zhUrl = computed(() => `${SITE}/zh${suffix.value === '/' ? '' : suffix.value}`)
   // One document, one canonical. A zh URL with no zh content canonicalises to
   // the English page instead of claiming to be its own original.
   const canonical = computed(() => (isZh.value && zhTwin.value ? zhUrl.value : enUrl.value))
@@ -67,7 +72,7 @@ export function useSeo(input: SeoInput) {
   // There are two hand-made OG cards in /assets/img/brand, one per language,
   // so a shared link previews in the reader's language.
   const image = computed(() => {
-    const raw = input.image || `/assets/img/brand/og-${isZh.value ? 'zh' : 'en'}.jpg`
+    const raw = input.image || `/assets/img/brand/og-${isZh.value ? 'zh' : 'en'}.jpg?v=dirtool`
     return raw.startsWith('http') ? raw : `${SITE}${raw}`
   })
 
@@ -103,4 +108,6 @@ export function useSeo(input: SeoInput) {
     twitterCard: 'summary_large_image',
     twitterImage: image,
   })
+
+  return { canonical }
 }

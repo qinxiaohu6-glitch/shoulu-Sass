@@ -10,8 +10,6 @@ import type { DirectoryCopyKey } from '~/utils/directory-copy'
  *   DIRECTORY_PAGE_SIZE   `routes/tools/index.tsx` → `pageSize: 24`
  *   SORT_VALUES           the `z.enum` in the same file
  *   SUBMIT_STEP_KEYS      `lib/directory/submit-sponsor-config.ts`
- *   SUBMIT_FAQ_ITEMS      same file, including the `{max}` param some answers
- *                         interpolate
  *
  * The source's two-tier `submit-sponsor-config.ts` table is deliberately not
  * copied: it priced a single "$19 / featured 30 days" product that no longer
@@ -111,29 +109,6 @@ export const SUBMIT_STEP_KEYS: DirectoryCopyKey[] = [
   'dir.submit.step_3',
 ]
 
-export interface SubmitFaqItem {
-  questionKey: DirectoryCopyKey
-  answerKey: DirectoryCopyKey
-  params?: Record<string, string | number>
-}
-
-export const SUBMIT_FAQ_ITEMS: SubmitFaqItem[] = [
-  { questionKey: 'dir.submit.faq_q1', answerKey: 'dir.submit.faq_a1' },
-  {
-    questionKey: 'dir.submit.faq_q2',
-    answerKey: 'dir.submit.faq_a2',
-  },
-  { questionKey: 'dir.submit.faq_q3', answerKey: 'dir.submit.faq_a3' },
-  { questionKey: 'dir.submit.faq_q4', answerKey: 'dir.submit.faq_a4' },
-  { questionKey: 'dir.submit.faq_q5', answerKey: 'dir.submit.faq_a5' },
-  { questionKey: 'dir.submit.faq_q6', answerKey: 'dir.submit.faq_a6' },
-  {
-    questionKey: 'dir.submit.faq_q7',
-    answerKey: 'dir.submit.faq_a7',
-    params: { max: 10 },
-  },
-]
-
 /** `payment-provider-modal.tsx` — the seven the source knows about. */
 export type PaymentProvider =
   | 'stripe'
@@ -160,7 +135,7 @@ export const PAYMENT_PROVIDER_LABELS: Record<PaymentProvider, string> = {
  * Every "Visit website" link leaves with a referral tag, which is what the
  * submit FAQ promises the submitter ("you can see the traffic we send in your
  * analytics"). The source hardcodes `utm_source=shipany-dir`; this build uses the
- * site's own name, `dirtool`, which is the same relationship the source has
+ * site's own name, `DirTool`, which is the same relationship the source has
  * between its project slug and its brand.
  *
  * A URL that will not parse is returned untouched — the source's `catch` branch,

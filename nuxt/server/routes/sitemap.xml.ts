@@ -3,7 +3,8 @@ import { categories, hasChineseCopy, tools, weeks } from '~~/shared/utils/catalo
 import type { OverrideView } from '~~/shared/utils/catalog'
 import { useDb } from '../utils/db'
 import { loadOverrides } from '../utils/overrides'
-import { listPublishedTools } from '../utils/submissions'
+import { indexCategories } from '../utils/directory'
+import { listPublishedReferences } from '../utils/submissions'
 import { isReservedProductSlug } from '~~/shared/utils/product-routes'
 import { LAUNCH_PLATFORMS } from '~~/shared/content/launch-platforms'
 import { findSpotlightListing } from '~~/shared/utils/spotlight-listing'
@@ -33,26 +34,22 @@ type Entry = {
  * Every public page, one entry per language. Kept in one place so the sitemap,
  * robots.txt and llms.txt cannot drift apart.
  *
- * Excluded on purpose: /submit and /sign-in (transactional, no search value),
+ * Excluded on purpose: /sign-in (transactional),
  * /settings and /admin (behind a session), /api/*.
  */
 async function entries(event: H3Event): Promise<Entry[]> {
-  const today = new Date().toISOString().slice(0, 10)
-
-  // One database read answers both questions below: which listings an operator
-  // has pulled, and what the community has published. A failure leaves both
-  // empty, so the static list still ships rather than the whole sitemap 500ing.
-  let published: Awaited<ReturnType<typeof listPublishedTools>> = []
-  let publishedApps: Awaited<ReturnType<typeof listPublishedTools>> = []
+  // Include approved URLs without loading full descriptions, screenshots or vote totals.
+  let published: Awaited<ReturnType<typeof listPublishedReferences>> = []
+  let liveCategories = categories
   let spotlights: Spotlight[] = []
   let overrides: OverrideView = { pinned: {}, hidden: [] }
   try {
     const db = await useDb(event)
-    ;[published, publishedApps, spotlights, overrides] = await Promise.all([
-      listPublishedTools(db),
-      listPublishedTools(db, 500, 'app'),
+    ;[published, spotlights, overrides, liveCategories] = await Promise.all([
+      listPublishedReferences(db),
       listPublished(db),
       loadOverrides(db),
+      indexCategories(db),
     ])
   } catch (err) {
     console.error('[sitemap] database unavailable, serving the static list only', err)
@@ -75,12 +72,13 @@ async function entries(event: H3Event): Promise<Entry[]> {
     { path: '/weekly', priority: '0.8' },
     { path: '/just-added', priority: '0.7' },
     { path: '/pricing', priority: '0.8' },
+    { path: '/submit', priority: '0.8' },
+    { path: '/apps/submit', priority: '0.8' },
     { path: '/alternatives', priority: '0.7' },
     // One page per compared platform. Generated from the same array the hub
     // and the sub-pages read, so a new platform cannot ship without a URL.
     ...LAUNCH_PLATFORMS.map((platform) => ({
       path: `/alternatives/${platform.slug}`,
-      lastmod: today,
       priority: '0.6',
     })),
     { path: '/spotlights', priority: '0.7' },
@@ -96,7 +94,7 @@ async function entries(event: H3Event): Promise<Entry[]> {
     { path: '/faq', priority: '0.7' },
     { path: '/privacy-policy', priority: '0.2' },
     { path: '/terms-of-service', priority: '0.2' },
-  ].map((e) => ({ ...e, lastmod: today }))
+  ]
 
   for (const tool of tools) {
     if (!visible(tool.slug)) continue
@@ -109,8 +107,9 @@ async function entries(event: H3Event): Promise<Entry[]> {
       enOnly: !hasChineseCopy(tool),
     })
   }
-  for (const category of categories) {
-    list.push({ path: `/categories/${category.slug}`, lastmod: today, priority: '0.7' })
+  for (const category of liveCategories) {
+    if (category.status === 'deleted') continue
+    list.push({ path: `/categories/${category.slug}`, priority: '0.7' })
   }
   // Tags, collections, blog, community and maker pages were retired: empty or
   // derivative shells that answered no reader need. 00-retired-routes.ts now
@@ -123,23 +122,12 @@ async function entries(event: H3Event): Promise<Entry[]> {
   // one-line addition rather than a refactor.
   void weeks
 
-  // Approved submissions are real pages too, and a page that is missing from
-  // the sitemap is one a crawler only finds by luck.
-  for (const tool of published) {
-    if (!visible(tool.slug)) continue
-    if (isReservedProductSlug(tool.slug)) continue
+  // Submitted product and app descriptions are currently identical in both locales.
+  for (const listing of published) {
+    if (!visible(listing.slug) || isReservedProductSlug(listing.slug)) continue
     list.push({
-      path: `/products/${tool.slug}`,
-      lastmod: tool.created_at,
-      priority: '0.8',
-      enOnly: !hasChineseCopy(tool),
-    })
-  }
-  for (const app of publishedApps) {
-    if (!visible(app.slug) || isReservedProductSlug(app.slug)) continue
-    list.push({
-      path: `/apps/${app.slug}`,
-      lastmod: app.created_at,
+      path: `/${listing.listing_type === 'app' ? 'apps' : 'products'}/${listing.slug}`,
+      lastmod: listing.updated_at ? new Date(listing.updated_at * 1000).toISOString().slice(0, 10) : undefined,
       priority: '0.8',
       enOnly: true,
     })
@@ -154,7 +142,7 @@ async function entries(event: H3Event): Promise<Entry[]> {
   // changes it; the page follows the product to its new slug, so the check runs
   // through the same resolver the page does. Otherwise the sitemap asks Google
   // to crawl a URL that answers 404.
-  const liveListings = [...tools, ...published]
+  const liveListings = [...tools, ...published.filter(row => row.listing_type === 'website')].filter(row => visible(row.slug))
   for (const item of spotlights) {
     if (!findSpotlightListing(item.listingSlug, item.productUrl, liveListings)) continue
     list.push({
@@ -165,7 +153,7 @@ async function entries(event: H3Event): Promise<Entry[]> {
     })
   }
 
-  return list
+  return [...new Map(list.map(entry => [entry.path, entry])).values()]
 }
 
 function escapeXml(value: string): string {
@@ -184,7 +172,7 @@ export default defineEventHandler(async (event) => {
 
   for (const entry of await entries(event)) {
     const en = `${SITE}${entry.path === '/' ? '/' : entry.path}`
-    const zh = `${SITE}/zh${entry.path === '/' ? '/' : entry.path}`
+    const zh = `${SITE}/zh${entry.path === '/' ? '' : entry.path}`
 
     // One language, one URL. No alternates either: hreflang pointing at a
     // redirect is worse than no hreflang.

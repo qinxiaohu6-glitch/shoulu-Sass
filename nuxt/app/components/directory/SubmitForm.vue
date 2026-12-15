@@ -18,15 +18,7 @@ import { submissionTagError } from '~~/shared/utils/batch2'
  *   `categoryId`    `category`, a **slug** (the API validates against slugs)
  *   `tagline`       `short`
  *   `description`   `long`
- *   `plan`          `'free'`, or one of `standard` / `featured` / `pro`
- *
- * That last line is the one mapping worth spelling out: the source called the
- * paid tier Premium. This site records that choice as `featured` and shows the
- * live Featured charge from `tiers`. The button can still say Premium.
- * `/pricing` has four columns, so it sends `?plan=`; the form keeps the source's
- * two cards and only uses the parameter to choose which real plan is submitted
- * and which price is shown. The amount is never taken from the URL — checkout
- * reads `planAmountCents(plan)` on the server.
+ *   `plan`          free or boost. Checkout calculates the price on the server.
  *
  * Payment: the source opens a provider picker after a paid submit. This build
  * configures one provider server-side, so `usePayment().pay(id)` goes straight to
@@ -41,7 +33,8 @@ import { centsLabel } from '~~/shared/content/campaign'
 import { bundleActive, LAUNCH_BUNDLE, tiers } from '~~/shared/content/pricing'
 import { effectiveQuote } from '~~/shared/utils/pricing-effective'
 import { publicProductName } from '~~/shared/utils/public-name'
-import type { SubmitFaqItem } from '~/utils/directory-ui'
+import { listingFaq, listingOffer } from '~~/shared/utils/listing-offers'
+import { faqPageSchema } from '~~/shared/utils/schema'
 import { legalLogoUrl } from '~~/shared/utils/logo'
 import { parseAppStoreUrl, emptyStoreInfo } from '~~/shared/utils/store-link'
 import type { AppPlatform, AppStoreInfo } from '~~/shared/types/app-store'
@@ -151,7 +144,6 @@ const error = ref('')
 const savedUnpaid = ref(false)
 const unpaidId = ref('')
 const done = ref<{ id: string; paid: boolean } | null>(null)
-const openFaq = ref<number | null>(null)
 /** A preview icon that 404s falls back to initials instead of a broken image. */
 const logoBroken = ref(false)
 watch(
@@ -547,32 +539,14 @@ const currentCategoryLabel = computed(
 /** The plan the server will store — the id from `tiers`, never a UI label. */
 const selectedPlan = computed(() => plan.value)
 
-/**
- * Free waits for the owner. Boost is the $6.99 submission. Standard, Featured
- * and Pro stay in the price table for an old unpaid row, and they are not
- * offered here. The price comes from `effectiveQuote`, the same charge checkout uses.
- */
-const planOptions = computed(() =>
-  tiers.filter((entry) => entry.forSale !== false).map((entry) => {
-    const quote = effectiveQuote('listing', entry.id)
-    const name = isZh.value ? entry.name.zh : entry.name.en
-    const label = entry.amountCents === 0
-      ? pick('免费审核', 'Free review')
-      : pick('立即上线', 'Launch now')
-    return {
-      id: entry.id,
-      name,
-      label,
-      price: quote.priceLabel,
-      strike: quote.strikeLabel,
-      unit: isZh.value ? entry.unit.zh : entry.unit.en,
-      // Four bullets keep four cards readable; the full list is on `/pricing`.
-      features: (isZh.value ? entry.features.zh : entry.features.en).slice(0, 4),
-      badge: entry.badge ? (isZh.value ? entry.badge.zh : entry.badge.en) : '',
-      paid: entry.amountCents > 0,
-    }
-  }),
-)
+const planOptions = computed(() => SELECTABLE_PLANS.map(id => listingOffer(id, isZh.value)))
+const faq = computed(() => listingFaq(isZh.value))
+useHead(() => ({
+  script: done.value ? [] : [{
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify(faqPageSchema(faq.value.map(({ q, a }) => ({ question: q, answer: a })))),
+  }],
+}))
 
 const requestedTier = computed(
   () => tiers.find((entry) => entry.id === requestedPlan.value) ?? null,
@@ -594,13 +568,6 @@ const paidPrice = computed(
   () => bundleStart.value ? centsLabel(LAUNCH_BUNDLE.cents) : planOptions.value.find((entry) => entry.id === plan.value)?.price ?? selectedTier.value.price,
 )
 const isFreePlan = computed(() => selectedTier.value.amountCents === 0)
-
-/** The FAQ's `{price}` used to be a constant; it must follow the chosen tier. */
-function faqParams(item: SubmitFaqItem) {
-  return item.questionKey === 'dir.submit.faq_q2'
-    ? { ...item.params, price: paidPrice.value }
-    : item.params
-}
 
 /** Preserve the free choice on a reload from the pricing page. */
 function clearPlan() {
@@ -828,12 +795,12 @@ function reset() {
       placeholder="https://"
       class="h-10 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-    <p class="text-xs text-muted-foreground">{{ pick('在你登录并保存之前，什么都不会写入。', 'Nothing is stored until you sign in and save.') }}</p>
+    <p class="text-xs text-muted-foreground">{{ pick('可先预览草稿再登录，结账前仍可更改方案。', 'Review your draft before signing in. You’ll confirm your plan before checkout.') }}</p>
     <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
     <button
       type="submit"
       :disabled="drafting"
-      class="inline-flex h-9 cursor-pointer items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
+      class="launch-submit inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-orange-700 px-5 py-2 text-sm font-semibold transition hover:bg-orange-800 disabled:opacity-50"
     >
       {{ drafting ? pick('正在读取网页…', 'Reading the page…') : pick('起草收录', 'Draft listing') }}
     </button>
@@ -963,7 +930,7 @@ function reset() {
           </li>
           <li class="flex gap-3">
             <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">3</span>
-            <div><p class="text-sm font-medium">{{ pick('登录后提交', 'Sign in and submit') }}</p><p class="mt-0.5 text-xs leading-5 text-muted-foreground">{{ pick('免费提交等站长审核，外链默认 nofollow。付费 6.99 美元则付款成功后上线，并带永久 dofollow。', 'A free submission waits for review and is nofollow. Paying $6.99 publishes it when payment succeeds, with a permanent dofollow link.') }}</p></div>
+            <div><p class="text-sm font-medium">{{ pick('登录后提交', 'Sign in and submit') }}</p><p class="mt-0.5 text-xs leading-5 text-muted-foreground">{{ pick('免费提交需人工审核，极速收录在付款确认后立即上线。', 'Choose free review or publish instantly with Fast-Track after payment confirmation.') }}</p></div>
           </li>
         </ol>
       </section>
@@ -1373,7 +1340,7 @@ function reset() {
       <section class="mt-10">
         <h2 class="mb-2 text-lg font-semibold">{{ pick('何时上线？', 'When should your listing go live?') }}</h2>
         <p v-if="pendingFree" class="mb-4 text-sm text-muted-foreground">
-          {{ pick(`目前有 ${pendingFree} 个免费提交等待审核。选择立即上线可跳过审核队列。`, `${pendingFree} free submissions are awaiting review. Launch now to skip the queue.`) }}
+          {{ pick(`目前有 ${pendingFree} 个免费提交等待审核。选择立即上线可跳过审核队列。`, `${pendingFree} free submissions are awaiting review. Choose Fast-Track to publish immediately after payment.`) }}
         </p>
         <div
           v-if="requestedTier && plan === requestedPlan && !isFreePlan && !bundleStart"
@@ -1388,46 +1355,7 @@ function reset() {
             {{ pick('改为免费审核', 'Switch to free review') }}
           </button>
         </div>
-        <div class="grid gap-3 sm:grid-cols-2">
-          <button
-            v-for="option in planOptions"
-            :key="option.id"
-            type="button"
-            :aria-pressed="plan === option.id"
-            class="flex min-h-36 cursor-pointer flex-col rounded-xl border p-4 text-left transition"
-            :class="
-              plan === option.id
-                ? 'border-primary bg-primary/5 ring-2 ring-primary/30'
-                : 'border-border hover:border-primary/40'
-            "
-            @click="plan = option.id"
-          >
-            <span class="flex w-full items-start justify-between gap-2">
-              <span class="flex flex-col gap-0.5">
-                <span class="flex items-center gap-1.5 text-sm font-semibold">
-                  <span class="grid size-4 place-items-center rounded-full border" :class="plan === option.id ? 'border-primary' : 'border-muted-foreground/50'" aria-hidden="true">
-                    <span v-if="plan === option.id" class="size-2 rounded-full bg-primary" />
-                  </span>
-                  <span>{{ option.label }}</span>
-                </span>
-                <span v-if="option.badge" class="text-[11px] font-medium text-amber-600">
-                  {{ option.badge }}
-                </span>
-              </span>
-              <span class="text-right">
-                <s v-if="option.strike" class="block text-xs text-muted-foreground">{{ pick(`此前 ${option.strike}`, `was ${option.strike}`) }}</s>
-                <span class="block text-sm font-semibold tabular-nums">{{ option.price }}</span>
-                <span class="block text-[11px] font-normal text-muted-foreground">{{ option.unit }}</span>
-              </span>
-            </span>
-            <ul class="mt-3 space-y-1.5 text-xs text-muted-foreground">
-              <li v-for="feature in option.features" :key="feature" class="flex gap-1.5">
-                <Icon name="check" :size="14" class="mt-px shrink-0" />
-                <span>{{ feature }}</span>
-              </li>
-            </ul>
-          </button>
-        </div>
+        <DirectoryListingChoices v-model="plan" :options="planOptions" />
         <DirectoryLaunchBundle v-if="plan === 'boost'" v-model="bundleStart" />
         <p v-if="promoOn" class="mt-3 text-xs text-muted-foreground">
           {{ pick(`黑五优惠截止 ${deadline} Asia/Shanghai。`, `Black Friday pricing ends ${deadline} Asia/Shanghai.`) }}
@@ -1436,7 +1364,7 @@ function reset() {
 
       <p class="mt-4 text-sm text-muted-foreground" role="status">
         {{ isFreePlan
-          ? pick('免费提交，不收取费用。站长审核通过后上线。', 'No charge. Your listing goes live after approval.')
+          ? pick('免费提交，人工审核通过后上线。', 'No charge. Your listing goes live after approval.')
           : pick(`一次性支付 ${paidPrice}，付款成功立即上线。不会自动续费。`, `Pay ${paidPrice} once. Go live as soon as payment is confirmed. No renewal.`) }}
       </p>
       <p v-if="error" class="mt-4 text-sm text-destructive">
@@ -1465,36 +1393,23 @@ function reset() {
       </button>
     </form>
 
-    <section class="mt-16 max-w-3xl pb-4">
-      <h2 class="mb-4 text-lg font-semibold">{{ t('dir.submit.faq_title') }}</h2>
-      <div class="flex flex-col border-b border-border">
-        <div v-for="(item, index) in SUBMIT_FAQ_ITEMS" :key="item.questionKey" class="border-t border-border">
-          <h3 class="flex">
-            <button
-              type="button"
-              :aria-expanded="openFaq === index"
-              class="relative flex flex-1 cursor-pointer items-start justify-between rounded-lg border border-transparent py-4 text-left text-[15px] font-medium transition-all outline-none hover:no-underline"
-              @click="openFaq = openFaq === index ? null : index"
-            >
-              <span>{{ t(item.questionKey) }}</span>
-              <Icon
-                name="chevron-down"
-                :size="16"
-                class="ml-auto shrink-0 text-muted-foreground transition-transform duration-200"
-                :class="openFaq === index ? 'rotate-180' : ''"
-              />
-            </button>
-          </h3>
-          <div
-            v-if="openFaq === index"
-            class="animate-in fade-in-50 pb-4 text-sm leading-relaxed text-muted-foreground duration-150"
-          >
-            {{ t(item.answerKey, faqParams(item)) }}
-          </div>
-        </div>
-      </div>
-    </section>
   </template>
+
+  <section v-if="!drafted && !done" class="mt-10 max-w-5xl">
+    <h2 class="mb-2 text-xl font-semibold">{{ pick('选择收录方案', 'Choose Your Listing Plan') }}</h2>
+    <p class="mb-5 text-sm text-muted-foreground">
+      {{ pick('最多只需一次付款，无订阅。提交前随时可以更改方案。', 'No subscription. You can change your selection before submitting.') }}
+    </p>
+    <DirectoryListingChoices v-model="plan" :options="planOptions" />
+  </section>
+
+  <section v-if="!done" class="mt-12 max-w-5xl pb-4">
+    <h2 class="mb-4 text-xl font-semibold">{{ t('dir.submit.faq_title') }}</h2>
+    <details v-for="item in faq" :key="item.q" class="border-t border-border">
+      <summary class="cursor-pointer py-4 text-sm font-semibold">{{ item.q }}</summary>
+      <p class="max-w-3xl pb-4 text-sm leading-relaxed text-muted-foreground">{{ item.a }}</p>
+    </details>
+  </section>
 </template>
 
 <style scoped>

@@ -11,7 +11,8 @@
 import { CONTACT_EMAIL } from '~~/shared/content/site-contact'
 import { shanghaiDay } from '~~/shared/utils/shanghai-day'
 import { useDb } from '../utils/db'
-import { publicStats } from '../utils/stats'
+import { indexCategories } from '../utils/directory'
+import { publicListingIndex } from '../utils/stats'
 
 const SITE = 'https://dirtool.com'
 
@@ -20,23 +21,26 @@ export default defineEventHandler(async (event) => {
 
   const counted = shanghaiDay()
   let sizeLine =
-    `Browse ${SITE}/products for the live directory. This file does not invent a count when that read fails.`
+    `Browse ${SITE}/products for the live directory. Counts are available on the directory page.`
   try {
     const db = await useDb(event)
-    const stats = await publicStats(db)
-    sizeLine = `dirtool lists ${stats.products} products across ${stats.categories} categories (count as of ${counted}).`
+    const [products, categories] = await Promise.all([
+      publicListingIndex(db),
+      indexCategories(db),
+    ])
+    sizeLine = `DirTool lists ${products.length} products across ${categories.length} categories (count as of ${counted}).`
   } catch (err) {
     console.error('[ai.txt] live directory unavailable', err)
   }
 
   return [
-    '# ai.txt for dirtool',
+    '# ai.txt for DirTool',
     '# Format: ai-txt v1.1.1. Keep in sync with /robots.txt and /llms.txt.',
     '',
     '[identity]',
-    'name: dirtool',
+    'name: DirTool',
     `url: ${SITE}/`,
-    'description: A directory of software products. Every listing has its own page with what the product does, its category, and its maker. You can submit free. A free submission waits for the owner and is nofollow unless the owner changes it to dofollow. A paid submission goes live when payment succeeds and carries a permanent dofollow link.',
+    'description: DirTool is a curated AI and software directory for SaaS products, developer tools and mobile apps. Free listings include manual review and a nofollow link. Fast-Track includes instant publishing after payment and a permanent dofollow backlink.',
     `counts: ${sizeLine}`,
     `contact: ${CONTACT_EMAIL}`,
     `llms-txt: ${SITE}/llms.txt`,
@@ -57,7 +61,7 @@ export default defineEventHandler(async (event) => {
     '- Account, billing and submission data is private and not published here; do not infer or ask for it.',
     '',
     '[attribution]',
-    'format: <page title>, dirtool, <canonical page URL>',
+    'format: <page title>, DirTool, <canonical page URL>',
     'canonical: the HTML page, not a localised copy. English lives at the root, Chinese under /zh.',
     '',
     '[scope]',
@@ -66,7 +70,6 @@ export default defineEventHandler(async (event) => {
     'exclude: /settings',
     'exclude: /dashboard',
     'exclude: /api/',
-    'exclude: /submit',
     'exclude: /sign-in',
     'exclude: /sign-up',
     'exclude: /payment/',

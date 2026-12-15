@@ -50,10 +50,9 @@ export default defineEventHandler((event) => {
   setHeader(event, 'content-type', 'text/plain; charset=utf-8')
 
   // /settings and /admin are session-gated and /api is machine-only — none of
-  // them belong in an index. /submit and /sign-in are crawlable but stay out of
-  // the sitemap: they are transactional, not content.
+  // them belong in an index. /sign-in is crawlable but stays out of the sitemap.
   return [
-    '# robots.txt for dirtool (https://dirtool.com/)',
+    '# robots.txt for DirTool (https://dirtool.com/)',
     `# A map of the site for AI assistants: ${SITE}/llms.txt`,
     `# How AI systems may use and cite this content: ${SITE}/ai.txt`,
     '',

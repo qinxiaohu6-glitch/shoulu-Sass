@@ -25,8 +25,8 @@ export const BLOG_TEMPLATES: readonly BlogTemplate[] = [
     kind: 'guide',
     label_en: 'Guide',
     label_zh: '指南',
-    purpose_en: 'Explain a mechanism that is already a published rule on dirtool.',
-    purpose_zh: '解释 dirtool 已经公开的规则，不另写一套。',
+    purpose_en: 'Explain a mechanism that is already a published rule on DirTool.',
+    purpose_zh: '解释 DirTool 已经公开的规则，不另写一套。',
     slots_en: [
       'What the page is',
       'How a listing starts',
@@ -91,7 +91,7 @@ export const FIRST_ARTICLE: ArticleOutline = {
   slug: 'how-to-list-a-product',
   template: 'guide',
   status: 'outline',
-  title: 'How to list a product on dirtool',
+  title: 'How to list a product on DirTool',
   direction_en:
     'A mechanism article. Use only listing rules that are already approved. Do not write the long body until a separate review.',
   direction_zh: '机制文。只用已经拍板的收录规则。长正文等另一次审稿，这一页只是大纲。',
@@ -112,16 +112,16 @@ export const FIRST_ARTICLE: ArticleOutline = {
     {
       heading_en: 'Free, or pay once',
       heading_zh: '免费，或一次付费',
-      direction_en: 'You can submit free, or pay once. A free submission waits for the owner and is nofollow unless the owner changes it. A paid submission goes live when payment succeeds and is a permanent dofollow.',
-      direction_zh: '可以免费提交，也可以一次付费。免费提交等站长审核，外链默认 nofollow，站长可以改成 dofollow。付费提交在付款成功后立即上线，永久 dofollow。',
+      direction_en: 'Free Standard Listings include manual review and a nofollow link upon approval. Fast-Track includes instant publishing and a permanent dofollow backlink for a one-time fee.',
+      direction_zh: '免费标准收录通过人工审核后提供 nofollow 链接。极速收录一次性付款后立即上线，包含永久 dofollow 外链。',
     },
     {
       heading_en: 'When a listing goes live',
       heading_zh: '何时上线',
       direction_en:
-        'A free submission waits for the owner. A paid submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
+        'Free submissions require manual approval. Fast-Track listings go live on payment confirmation. Product and app submissions use the same rule.',
       direction_zh:
-        '免费提交等站长审核。付费提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
+        '免费提交需人工审核。付费提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
     },
     {
       heading_en: 'What the link is',

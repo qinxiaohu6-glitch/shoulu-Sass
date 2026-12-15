@@ -38,7 +38,7 @@ export interface PaymentConfigView {
 }
 
 export async function usePayment() {
-  const { pick, isZh } = useLang()
+  const { isZh } = useLang()
   const toast = useToast()
   const requestFetch = useRequestFetch()
 

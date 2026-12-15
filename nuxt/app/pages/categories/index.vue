@@ -16,6 +16,7 @@
  *    is counted off the same merged list `/tools` renders, so a category can never
  *    advertise a number its own page would not show.
  */
+import { itemListSchema, schemaJson } from '~~/shared/utils/schema'
 import { categoriesIntro } from '~~/shared/utils/batch2'
 import { englishCount } from '~~/shared/utils/english-count'
 
@@ -53,7 +54,7 @@ const cards = computed(() =>
     }),
 )
 
-const title = computed(() => pick('分类', 'Categories'))
+const title = computed(() => pick('按分类浏览 AI 工具与软件', 'Explore AI Tools & Software by Category'))
 const lead = computed(() =>
   isZh.value
     ? cards.value.length === 8
@@ -62,10 +63,27 @@ const lead = computed(() =>
     : categoriesIntro(cards.value.length),
 )
 
-useSeo({
-  title: computed(() => pick('分类 · dirtool', 'Categories · dirtool')),
-  description: lead,
-})
+const description = computed(() => pick(
+  '按用途浏览 DirTool 的 AI 工具与 SaaS 目录。查看各类产品的功能、应用场景、开发者与官网链接。',
+  'Browse the DirTool AI tool directory and SaaS directory by category. Discover software for development, design and productivity, with direct links to each product.',
+))
+const { canonical } = useSeo({ title: computed(() => `${title.value} | DirTool`), description })
+useHead(() => ({
+  script: [{
+    type: 'application/ld+json',
+    innerHTML: schemaJson({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: title.value,
+      description: description.value,
+      url: canonical.value,
+      mainEntity: itemListSchema(title.value, cards.value.map((card) => ({
+        name: card.name,
+        path: localePath(`/categories/${card.slug}`),
+      }))),
+    }),
+  }],
+}))
 </script>
 
 <template>

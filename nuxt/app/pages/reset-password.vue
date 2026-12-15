@@ -48,7 +48,7 @@ async function submit() {
 }
 
 useSeo({
-  title: computed(() => pick('重置密码 | dirtool', 'Reset password | dirtool')),
+  title: computed(() => pick('重置密码 | DirTool', 'Reset password | DirTool')),
   description: computed(() => pick('为你的账号设置新密码。', 'Choose a new password for your account.')),
 })
 </script>

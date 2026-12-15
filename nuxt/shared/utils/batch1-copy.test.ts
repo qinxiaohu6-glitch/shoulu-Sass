@@ -16,24 +16,19 @@ function read(path: string): string {
   return readFileSync(join(here, path), 'utf8')
 }
 
-const L1 = 'A free submission waits for review. A paid submission is one payment and goes live when payment succeeds. No subscription, no renewal.'
-const L2 =
-  'A free submission waits for the owner. A paid submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.'
-const L2_ZH =
-  '免费提交等站长审核。付费提交在一次性付款成功后上线。产品提交和应用提交用同一规则。'
 const MEDIAN = 'For submissions that have already been reviewed.'
 const MEDIAN_ZH = '仅针对已经审完的提交。'
 
-test('L1 and L2 are the approved sentences on the home and pricing FAQ', () => {
+test('homepage and pricing share listing FAQs and distinguish free review from instant publishing', () => {
   const home = read('../../app/pages/index.vue')
   const pricing = read('../../shared/content/pricing.ts')
   const pricingPage = read('../../app/pages/pricing.vue')
-  assert.equal(home.includes(L1), true)
-  assert.equal(home.includes(L2), true)
-  assert.equal(home.includes(L2_ZH), true)
-  assert.equal(pricing.includes(L2), true)
-  assert.equal(pricing.includes(L2_ZH), true)
-  assert.equal(pricingPage.includes('A paid submission goes live when payment succeeds.'), true)
+  assert.match(home, /listingFaq\(isZh.value, boostQuote.value.priceLabel\)/)
+  assert.match(pricingPage, /listingFaq\(lang.value === 'zh'\)/)
+  assert.match(pricing, /Free submissions enter manual review/)
+  assert.match(pricing, /Fast-Track listings go live as soon as payment is confirmed/)
+  assert.match(pricing, /极速收录在确认付款后立即上线/)
+  assert.match(pricing, /no renewal fees/)
   assert.equal(home.includes('usually 7–14 days'), false)
   assert.equal(home.includes('通常 7–14 天'), false)
   assert.equal(home.includes('若走发票'), false)
@@ -84,7 +79,7 @@ test('a closed Billboard page does not promise an email or an invoice', () => {
   assert.equal(pricing.includes('Manual review, usually 7–14 days'), false)
   assert.equal(pricing.includes('人工审核，通常 7–14 天'), false)
   assert.equal(pricing.includes('Reviewed by hand'), false)
-  assert.equal(pricing.includes('When the owner approves it'), true)
+  assert.equal(pricing.includes('After manual approval'), true)
   assert.equal(pricing.includes('Not for sale'), false)
   assert.equal(pricing.includes('Live on payment'), false)
   assert.equal(pricingPage.includes('Live the second you pay'), false)
@@ -113,13 +108,12 @@ test('the public primary path does not ask for an invoice', () => {
 test('llms.txt and ai.txt describe the live directory and do not hard-code 0 or 49', () => {
   const llms = read('../../server/routes/llms.txt.ts')
   const ai = read('../../server/routes/ai.txt.ts')
-  const opening =
-    'A directory of software products. Every listing has its own page with what the product does, its category, and its maker.'
+  const opening = 'AI and software directory'
   assert.equal(llms.includes(opening), true)
   assert.equal(ai.includes(opening), true)
-  assert.equal(llms.includes('publicStats'), true)
+  assert.equal(llms.includes('productCount = index.length'), true)
   assert.equal(llms.includes('publicListingIndex'), true)
-  assert.equal(ai.includes('publicStats'), true)
+  assert.equal(ai.includes('publicListingIndex(db)'), true)
   assert.equal(llms.includes('lists 0'), false)
   assert.equal(llms.includes('lists 49'), false)
   assert.equal(llms.includes('AI products'), false)
@@ -180,8 +174,8 @@ test('the blog is an empty state and the ShipAny posts are gone', () => {
   assert.equal(blog.includes('blocks-vs-components'), false)
   assert.equal(blog.includes('ShipAny TanStack'), false)
   assert.match(blog, /BLOG_POST_SLUGS = \[\]/)
-  assert.equal(page.includes('Blog · dirtool'), true)
-  assert.equal(page.includes('Notes from dirtool. New posts will show up here.'), true)
+  assert.equal(page.includes('Blog · DirTool'), true)
+  assert.equal(page.includes('Notes from DirTool. New posts will show up here.'), true)
   assert.equal(page.includes('No posts yet. Check back here for product notes and listing guides.'), true)
   assert.equal(bodies.includes('ShipAny'), false)
   assert.equal(read('../../app/pages/blog/[slug].vue').includes('statusCode: 404'), true)
@@ -190,18 +184,12 @@ test('the blog is an empty state and the ShipAny posts are gone', () => {
 test('submit opens on a URL draft and signs in only to save or pay', () => {
   const page = read('../../app/pages/submit.vue')
   const form = read('../../app/components/directory/SubmitForm.vue')
-  assert.equal(page.includes('Submit a product · dirtool'), true)
-  assert.equal(
-    page.includes('Paste your URL first. We draft the listing. Sign in only when you save it or pay.'),
-    true,
-  )
-  assert.equal(page.includes('Submit a product'), true)
-  assert.equal(
-    page.includes(
-      'Paste the product URL. We draft a title, description, and icon from the public page. You edit anything that is wrong, then sign in to save or pay.',
-    ),
-    true,
-  )
+  assert.match(page, /Submit Your AI Tool or Software Product/)
+  assert.match(page, /Enter your website to draft your listing/)
+  assert.match(page, /Review the name, description and icon/)
+  assert.match(page, /effectiveQuote\('listing', 'boost'\)/)
+  assert.match(form, /DirectoryListingChoices/)
+  assert.match(form, /listingFaq\(isZh.value\)/)
   assert.equal(form.includes('Product URL'), true)
   assert.equal(form.includes('placeholder="https://"'), true)
   assert.equal(form.includes('Draft listing'), true)
@@ -214,12 +202,12 @@ test('submit opens on a URL draft and signs in only to save or pay', () => {
   assert.equal(form.includes('Pay ${paidPrice} once.'), true)
   assert.equal(form.includes('Sign in with Google to save this draft'), true)
   assert.equal(form.includes('Sign in with Google to pay'), true)
-  assert.equal(form.includes('Nothing is stored until you sign in and save.'), true)
+  assert.equal(form.includes('Review your draft before signing in.'), true)
   assert.equal(form.includes('The form stays closed until you are signed in.'), false)
   assert.equal(form.includes('/api/tools/preview'), false)
   const pricing = read('../../shared/content/pricing.ts')
   assert.equal(
-    pricing.includes('Paste the URL first. We draft the listing. Sign in only to save or pay.'),
+    pricing.includes('Free Standard Listing'),
     true,
   )
   assert.equal(pricing.includes('Submitted in 30 seconds'), false)

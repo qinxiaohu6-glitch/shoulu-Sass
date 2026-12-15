@@ -4,7 +4,7 @@
  * Three actions, two of them editorial and one financial:
  *
  *  * `approve`  — publish this one row, paid or not. An unpaid page is nofollow
- *                 unless the owner has set dofollow;
+ *                 respecting existing link settings;
  *  * `reject`   — the record stays. A domain that was turned down must not be
  *                 able to re-submit the same thing silently;
  *  * `payment`  — money arrived. Publishes immediately and locks dofollow;

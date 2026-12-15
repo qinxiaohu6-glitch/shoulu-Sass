@@ -1,42 +1,33 @@
 <script setup lang="ts">
-/**
- * /submit — ported from `shipany-dir/src/routes/submit.tsx`.
- *
- * A heading block, then the form. Nothing else: the source's submit page has no
- * sidebar content and no second column beyond the form's own preview card.
- *
- * The page used to be a three-step wizard with URL auto-extraction. That was this
- * site's own design, not the source's, and the source's single form is what the
- * port asks for — so the fields are now name / website / tagline / category /
- * introduction, and the free-vs-paid choice is two cards under the form.
- */
-const { pick } = useLang()
+import { effectiveQuote } from '~~/shared/utils/pricing-effective'
 
+const { pick } = useLang()
+const localePath = useLocalePath()
+const route = useRoute()
+const price = computed(() => effectiveQuote('listing', 'boost').priceLabel)
+const title = computed(() => pick('提交 AI 工具或软件产品', 'Submit Your AI Tool or Software Product'))
 useSeo({
-  title: computed(() => pick('提交产品 · dirtool', 'Submit a product · dirtool')),
-  description: computed(() =>
-    pick(
-      '先粘贴网址。我们起草收录。只在保存或付款时登录。',
-      'Paste your URL first. We draft the listing. Sign in only when you save it or pay.',
-    ),
-  ),
+  title: computed(() => `${title.value} | DirTool`),
+  description: computed(() => pick(
+    `在 DirTool 发布 SaaS、AI 工具或浏览器扩展。免费提交审核，或一次性支付 ${price.value}，享受即时发布与永久 dofollow 外链。`,
+    `Submit your AI tool, SaaS product or browser extension to DirTool. Choose free review or pay ${price.value} once for instant publishing and a permanent dofollow backlink.`,
+  )),
 })
 </script>
 
 <template>
-  <div class="src-page mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-    <header class="mb-10 max-w-3xl">
-      <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">
-        {{ pick('提交产品', 'Submit a product') }}
-      </h1>
-      <p class="mt-2 text-base text-muted-foreground">
-        {{
-          pick(
-            '粘贴产品网址。我们从公开页面起草标题、简介和图标。不对的地方由你修改，然后登录以保存或付款。',
-            'Paste the product URL. We draft a title, description, and icon from the public page. You edit anything that is wrong, then sign in to save or pay.',
-          )
-        }}
+  <div class="src-page mx-auto w-full max-w-[1120px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <header class="mb-7 max-w-3xl">
+      <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ title }}</h1>
+      <p class="mt-3 text-base text-muted-foreground">
+        {{ pick(
+          '输入网址生成草稿。核对名称、简介和图标，选择免费审核或极速收录。',
+          'Enter your website to draft your listing. Review the name, description and icon, then choose free review or instant publishing.',
+        ) }}
       </p>
+      <NuxtLink :to="{ path: localePath('/apps/submit'), query: { plan: route.query.plan } }" class="mt-3 inline-flex text-sm underline underline-offset-4">
+        {{ pick('提交移动应用或 Mac 应用 →', 'Submit a mobile or Mac app →') }}
+      </NuxtLink>
     </header>
 
     <DirectorySubmitForm />

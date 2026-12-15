@@ -95,8 +95,8 @@ const points = computed(() => [
     <div class="flex w-full max-w-sm flex-col gap-6">
       <NuxtLink :to="localePath('/')" class="self-center">
         <span class="flex items-center gap-2">
-          <img src="/assets/img/brand/logo.png" alt="dirtool" width="28" height="28">
-          <span class="text-lg font-semibold tracking-tight">dirtool</span>
+          <img src="/assets/img/brand/logo.png" alt="DirTool" width="28" height="28">
+          <span class="text-lg font-semibold tracking-tight">DirTool</span>
         </span>
       </NuxtLink>
 

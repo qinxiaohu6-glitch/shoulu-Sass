@@ -597,6 +597,11 @@ export async function listDirectoryCategories(
   return out
 }
 
+/** Search indexes only need names, descriptions and slugs. Avoid a scan for listing totals. */
+export function indexCategories(db: Db) {
+  return listDirectoryCategories(db, false, { byCategory: new Map(), byTag: new Map() })
+}
+
 function buildTag(
   head: DirTagHead,
   translations: DirTagTr[],

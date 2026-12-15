@@ -49,7 +49,7 @@ const columns = computed<DataColumn[]>(() => [
 ])
 
 useHead({
-  title: computed(() => `${t('settings.credits.title')} · dirtool`),
+  title: computed(() => `${t('settings.credits.title')} · DirTool`),
   meta: [{ name: 'robots', content: 'noindex,nofollow' }],
 })
 </script>

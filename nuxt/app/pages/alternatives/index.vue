@@ -33,7 +33,7 @@ type Row = {
 const platforms: Row[] = [
   {
     slug: '',
-    name: 'dirtool',
+    name: 'DirTool',
     rhythm: { zh: '每周 · UTC 周一到周日', en: 'Weekly, Monday to Sunday (UTC)' },
     best: { zh: '独立开发者、个人创始人和小团队发布 SaaS、AI 工具与副业项目', en: 'Indie makers, solo founders and small teams shipping SaaS, AI tools and side projects' },
   },
@@ -82,7 +82,7 @@ const faq = computed(() => [
     q: { zh: '发布站对 SEO 有帮助吗？', en: 'Do launch sites help SEO?' },
     a: {
       zh: '可能有。每次发布都会得到一个指向你网站的产品页。本站的付费提交是永久 dofollow 链接；每个产品页都可以被搜索引擎收录。我们不承诺任何排名、流量或权重提升。',
-      en: 'They can. Each launch gives you a product page that links to your website. A paid submission here is a permanent dofollow link, and every product page can be indexed. We do not promise any ranking, traffic or domain-authority outcome.',
+      en: 'They can. Each launch gives you a product page that links to your website. Fast-Track includes a permanent dofollow backlink. Each published product page is eligible for indexing. We do not promise any ranking, traffic or domain-authority outcome.',
     },
   },
   {
@@ -98,7 +98,7 @@ const openFaq = ref<number | null>(null)
 
 useSeo({
   title: computed(() =>
-    pick('Product Hunt 替代品与发布平台对比 · dirtool', 'Product Hunt alternatives & launch platforms · dirtool'),
+    pick('Product Hunt 替代品与发布平台对比 · DirTool', 'Product Hunt alternatives & launch platforms · DirTool'),
   ),
   description: computed(() =>
     pick(

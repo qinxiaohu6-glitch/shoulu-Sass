@@ -28,7 +28,7 @@ const message = computed(() => {
 
 useHead({
   htmlAttrs: { lang: computed(() => (isZh.value ? 'zh-Hans' : 'en')) },
-  title: computed(() => `${title.value} | dirtool`),
+  title: computed(() => `${title.value} | DirTool`),
   meta: [{ name: 'robots', content: 'noindex' }],
 })
 

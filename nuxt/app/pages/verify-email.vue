@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
 })
 
 useSeo({
-  title: computed(() => pick('请查收邮件 | dirtool', 'Check your email | dirtool')),
+  title: computed(() => pick('请查收邮件 | DirTool', 'Check your email | DirTool')),
   description: computed(() => pick('继续操作前，请点击发送到以下邮箱的验证链接：', 'To continue, click the link sent to')),
 })
 </script>

@@ -76,7 +76,7 @@ const spots = computed(() => [
 ])
 
 useSeo({
-  title: computed(() => pick('投放赞助 · dirtool', 'Advertise to indie makers · dirtool')),
+  title: computed(() => pick('投放赞助 · DirTool', 'Advertise to indie makers · DirTool')),
   description: computed(() =>
     pick(
       '把你的产品放到开发者、创始人和早期用户面前。选位置、选周次，一次付清。',

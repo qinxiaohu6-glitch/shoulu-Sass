@@ -158,8 +158,8 @@ const planNames = computed(() =>
 useSeo({
   title: computed(() =>
     pick(
-      '产品聚光灯：为收录产品写的长文 · dirtool',
-      'Product Spotlights: long-form articles about listed products · dirtool',
+      '产品聚光灯：为收录产品写的长文 · DirTool',
+      'Product Spotlights: long-form articles about listed products · DirTool',
     ),
   ),
   description: computed(() =>

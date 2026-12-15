@@ -55,7 +55,7 @@ const lead = computed(() =>
 )
 
 useSeo({
-  title: computed(() => pick('合集 · dirtool', 'Collections · dirtool')),
+  title: computed(() => pick('合集 · DirTool', 'Collections · DirTool')),
   description: lead,
 })
 

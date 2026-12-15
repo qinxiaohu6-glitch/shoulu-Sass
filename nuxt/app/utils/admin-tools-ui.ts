@@ -89,7 +89,7 @@ export function emptyToolForm(): ToolFormValues {
  * row plus the four translated columns and `tagIds`, so the edit drawer hydrates
  * on first mount instead of filling in after the user starts typing.
  */
-export function valuesFromToolDetail(detail: Partial<ToolFormValues> & { sort?: string | number }): ToolFormValues {
+export function valuesFromToolDetail(detail: Partial<Omit<ToolFormValues, 'sort'>> & { sort?: string | number; id?: string }): ToolFormValues {
   return {
     slug: detail.slug || '',
     name: detail.name || '',

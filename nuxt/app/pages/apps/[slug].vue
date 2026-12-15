@@ -3,7 +3,8 @@ import type { AppPlatform, AppStoreInfo } from '~~/shared/types/app-store'
 import type { Tool } from '~~/shared/types/catalog'
 import { outboundRel } from '~~/shared/utils/listing-policy'
 
-const { lang, isZh, pick } = useLang()
+import { breadcrumbSchema, schemaJson } from '~~/shared/utils/schema'
+const { lang, pick } = useLang()
 const localePath = useLocalePath()
 const route = useRoute()
 const slug = computed(() => String(route.params.slug || ''))
@@ -37,27 +38,27 @@ const stores = computed(() => (app.value.app_stores ?? []) as AppStoreInfo[])
 const platformLabel = (platform: AppPlatform) => ({ ios: 'iOS', android: 'Android', macos: 'Mac' })[platform]
 const screenshots = computed(() => [...new Set(stores.value.flatMap((store) => store.screenshots))].slice(0, 18))
 const operatingSystems = computed(() => stores.value.map((store) => platformLabel(store.platform)).join(', '))
-const canonical = computed(() => `https://dirtool.com${isZh.value ? '/zh' : ''}/apps/${slug.value}`)
 const primaryRating = computed(() => stores.value.find((store) => store.rating !== null && store.ratingCount))
 
-useSeo({
-  title: computed(() => `${app.value.name} · ${pick('应用', 'App')} · dirtool`),
-  description: computed(() => app.value.short),
+const { canonical } = useSeo({
+  title: computed(() => `${app.value.name} · ${operatingSystems.value || pick('应用', 'App')} | DirTool`),
+  description: computed(() => [app.value.short, operatingSystems.value, app.value.maker].filter(Boolean).join(' · ').slice(0, 165)),
   type: 'article',
   zhTwin: false,
 })
 
 useHead({
-  link: [{ rel: 'canonical', href: canonical }],
   script: [{
     type: 'application/ld+json',
-    innerHTML: computed(() => JSON.stringify({
+    innerHTML: computed(() => schemaJson({
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
       name: app.value.name,
       description: app.value.short,
       image: app.value.logo,
+      '@id': `${canonical.value}#software`,
       url: canonical.value,
+      ...(screenshots.value.length ? { screenshot: screenshots.value } : {}),
       applicationCategory: stores.value.find((store) => store.category)?.category,
       operatingSystem: operatingSystems.value,
       sameAs: stores.value.map((store) => store.storeUrl),
@@ -70,12 +71,19 @@ useHead({
           } }
         : {}),
     })),
+  }, {
+    type: 'application/ld+json',
+    innerHTML: computed(() => schemaJson(breadcrumbSchema([
+      { name: 'DirTool', path: '/' },
+      { name: pick('应用', 'Apps'), path: '/apps' },
+      { name: app.value.name, path: `/apps/${slug.value}` },
+    ]))),
   }],
 })
 </script>
 
 <template>
-  <article class="src-page mx-auto w-full max-w-[1100px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+  <article class="src-page [overflow-wrap:anywhere] mx-auto w-full max-w-[1100px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
     <nav :aria-label="pick('面包屑', 'breadcrumb')" class="mb-6 flex items-center gap-1.5 text-sm text-muted-foreground">
       <NuxtLink :to="localePath('/')" class="hover:text-foreground">{{ pick('发现', 'Discover') }}</NuxtLink>
       <Icon name="chevron-right" :size="14" />
@@ -96,9 +104,6 @@ useHead({
         <p class="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{{ app.short }}</p>
         <p v-if="app.maker" class="mt-2 text-sm">{{ pick('开发者', 'Developer') }}：{{ app.maker }}</p>
         <div class="mt-4 flex flex-wrap gap-2">
-          <!-- Paid rows are dofollow. Unpaid rows are nofollow unless the owner
-               stored a different choice on `follow`. Catalogue rows have no
-               `follow` and keep the attribute `is_paid` already implied. -->
           <a
             v-for="store in stores"
             :key="store.platform"

@@ -40,7 +40,7 @@ onMounted(async () => {
 })
 
 useSeo({
-  title: computed(() => pick('注册 | dirtool', 'Create a free account | dirtool')),
+  title: computed(() => pick('注册 | DirTool', 'Create a free account | DirTool')),
   description: computed(() =>
     pick(
       '用 Google 免费建账号。这一页不需要银行卡。',
@@ -56,7 +56,7 @@ useSeo({
     :title="pick('免费建账号', 'Create a free account')"
     :description="pick('已经有账号？用同一个 Google 登录即可。', 'Already have one? The same Google sign-in opens it.')"
     :hero="pick('免费建账号', 'Create a free account')"
-    :lead="pick('用 Google 免费建账号。可以免费提交，等站长审核。付费提交一次付清，付款成功后自动上线。', 'Create a free account with Google. You can submit free and wait for review. A paid submission is one payment, and it goes live when that payment succeeds.')"
+    :lead="pick('使用 Google 登录可保存草稿、提交产品并跟踪审核和付款状态。', 'Sign in with Google to save your draft, submit a product and track reviews and payments.')"
   >
     <div
       v-if="configsLoaded && !hasAnyMethod"

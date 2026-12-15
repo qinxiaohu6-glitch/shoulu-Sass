@@ -5,7 +5,7 @@ const { isZh } = useLang()
 
 useSeo({
   title: computed(() =>
-    isZh.value ? '隐私政策 · dirtool' : 'Privacy Policy · dirtool',
+    isZh.value ? '隐私政策 · DirTool' : 'Privacy Policy · DirTool',
   ),
   description: computed(() =>
     isZh.value

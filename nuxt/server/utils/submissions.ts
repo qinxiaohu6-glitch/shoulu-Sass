@@ -282,7 +282,7 @@ export function validate(payload: unknown): CleanSubmission {
   // invoice is written from. Collapsing them into "free" would bury a paid
   // order with no way to tell it apart; collapsing them into each other would
   // have the operator invoice the wrong amount.
-  // Free waits for the owner. Boost is the $6.99 submission. A missing or
+  // Free requires approval. Boost publishes on payment. A missing or
   // unknown plan is free. Standard, Featured and Pro are not sold again.
   const planDecision = normalizeSubmissionPlan(body.plan)
   if (!planDecision.ok) throw new SubmissionError(planDecision.code, 'plan')
@@ -817,6 +817,16 @@ function hasDetail(block: DetailBlock): boolean {
     block.faqs.length > 0 ||
     Boolean(block.pricing?.label || block.pricing?.url)
   )
+}
+
+/** Small public projection for crawl indexes, without vote counts, assets or private form data. */
+export async function listPublishedReferences(db: Db) {
+  type Reference = Pick<SubmissionRow, 'slug' | 'listing_type' | 'url' | 'name' | 'short' | 'updated_at'>
+  const { results } = await db.prepare(
+    `SELECT slug, listing_type, url, name, short, updated_at FROM submissions
+     WHERE ${PUBLIC_SQL} AND listing_type IN ('website', 'app') ORDER BY slug`,
+  ).all<Reference>()
+  return results
 }
 
 /** Unix seconds → the `YYYY-MM-DD` the catalogue stores. */

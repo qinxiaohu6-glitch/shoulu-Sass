@@ -17,7 +17,6 @@ import {
   FOOTER_BACKLINK,
   L2,
   L3,
-  L4,
   L5,
   LIVE_NUMBERS,
   LOGIN_GO_LIVE,
@@ -75,7 +74,7 @@ test('a product title carries the listing, never the page furniture', () => {
   assert.equal(title.includes('Pricing'), false)
   assert.equal(title.includes('Related'), false)
   assert.equal(title.includes('Alternatives'), false)
-  assert.equal(title.includes('dirtool'), false)
+  assert.equal(title.includes('DirTool'), false)
   // Long names keep the title to themselves rather than showing half a line.
   const longName = 'A'.repeat(50)
   assert.equal(listingDocumentTitle(longName, 'A one-liner that will not fit'), longName)
@@ -113,7 +112,7 @@ test('how it works uses the approved review sentence and does not sell an invoic
   const page = read('../../app/pages/how-it-works.vue')
   assert.equal(page.includes('L2'), true)
   assert.equal(page.includes('L2_ZH'), true)
-  assert.equal(L2.startsWith('A free submission waits for the owner.'), true)
+  assert.equal(L2.startsWith('Free submissions require manual approval.'), true)
   assert.equal(page.includes('HOW_FREE_LINK'), true)
   assert.equal(page.includes('HOW_WEEKLY'), true)
   assert.equal(page.includes('BADGE_OPTIONAL'), true)
@@ -124,7 +123,9 @@ test('how it works uses the approved review sentence and does not sell an invoic
   assert.equal(success.includes('/how-it-works'), true)
   assert.equal(faq.includes('/how-it-works'), true)
   assert.equal(faq.includes(L3), true)
-  assert.equal(faq.includes(L4), true)
+  assert.match(faq, /Free listings require manual approval/)
+  assert.match(faq, /permanent dofollow backlink/)
+  assert.match(faq, /tierPrice\('boost'\)/)
   assert.equal(faq.includes('confirm the receipt'), false)
   assert.equal(faq.includes('hand-reviewed'), false)
 })
@@ -147,14 +148,14 @@ test('homepage no longer carries the live stats strip and pricing uses the new s
   assert.equal(freeQueueLine(1), '1 unpaid listing waiting for payment')
   assert.equal(facts.toLowerCase().includes('monthly visits'), false)
   assert.equal(pricing.includes(BADGE_OPTIONAL), true)
-  assert.equal(read('../../public/badge.svg').includes('Listed on dirtool'), true)
+  assert.equal(read('../../public/badge.svg').includes('Listed on DirTool'), true)
 })
 
 test('category and tag rules keep eight slugs and require a video tag', () => {
   const catalog = JSON.parse(read('../../shared/content/catalog.json'))
   const slugs = catalog.categories.map((category: { slug: string }) => category.slug)
   assert.deepEqual(slugs, ['chatbots', 'coding', 'image', 'video', 'audio', 'writing', 'productivity', 'research'])
-  assert.equal(catalog.categories.some((category: { name_en: string }) => /video chat/i.test(category.name_en) && category.slug !== 'video'), false)
+  assert.equal(catalog.categories.some((category: { name_en: string; slug: string }) => /video chat/i.test(category.name_en) && category.slug !== 'video'), false)
   for (const [slug, copy] of Object.entries(CATEGORY_AFTER)) {
     const row = catalog.categories.find((category: { slug: string }) => category.slug === slug)
     assert.equal(row.desc_en, copy.en)
@@ -163,6 +164,7 @@ test('category and tag rules keep eight slugs and require a video tag', () => {
     catalog.categories.find((category: { slug: string }) => category.slug === 'coding').desc_en,
     'Editors, coding agents and app builders.',
   )
+  assert.ok(CATEGORY_AFTER.chatbots)
   assert.equal(
     publicCategoryDescription('chatbots', 'en', 'General-purpose assistants you can talk to.'),
     CATEGORY_AFTER.chatbots.en,
@@ -188,7 +190,7 @@ test('category and tag rules keep eight slugs and require a video tag', () => {
   assert.equal(categoriesPage.includes(CATEGORIES_INTRO_EIGHT) || categoriesPage.includes('categoriesIntro'), true)
   assert.equal(categoriesIntro(8), CATEGORIES_INTRO_EIGHT)
   assert.equal(categoryPage.includes('Best'), false)
-  assert.equal(categoryPage.includes('· dirtool'), true)
+  assert.equal(categoryPage.includes('| DirTool'), true)
   const form = read('../../app/components/directory/SubmitForm.vue')
   assert.equal(form.includes('submissionTagError'), true)
   assert.equal(form.includes('Video generation, Video chat, or Transcripts.'), true)
@@ -209,7 +211,7 @@ test('approved P1 sentences replace the old public lines', () => {
   const home = read('../../app/pages/index.vue')
   assert.equal(advertise.includes(L5), true)
   assert.equal(guest.includes(WRITTEN_REVIEW_HONEST), true)
-  assert.equal(guest.includes('Written review · dirtool'), true)
+  assert.equal(guest.includes('Written review · DirTool'), true)
   assert.equal(guest.includes('Share your expertise with our readers.'), false)
   assert.equal(auth.includes(LOGIN_GO_LIVE), true)
   assert.equal(billboard.includes(BILLBOARD_PAY_AGAIN), true)

@@ -2,7 +2,7 @@ import { billboardStandardCents } from './billboard.ts'
 
 /**
  * Canonical pricing table for standard purchases:
- * a submission at $6.99 once, and ads from $9.99 per week.
+ * one-time Fast-Track publishing and weekly advertising.
  * Standard, Featured and Pro stay in the table so an old unpaid row can
  * still be labelled. They are not offered. Checkout reads the server
  * functions below, never a request-body amount.
@@ -42,45 +42,54 @@ export interface PriceTier {
 export const tiers: PriceTier[] = [
   {
     id: 'free',
-    name: { en: 'Free', zh: '免费' },
-    tagline: {
-      en: 'A product or an app page after review. The outbound link is nofollow unless the owner changes it.',
-      zh: '审核通过后的产品页或应用页。外链默认 nofollow，站长可以改成 dofollow。',
-    },
+    name: { en: 'Free Standard Listing', zh: '免费标准收录' },
+    tagline: { en: 'Join the review queue at no cost.', zh: '免费加入人工审核队列。' },
     price: '$0',
     amountCents: 0,
-    unit: { en: 'forever', zh: '永远' },
+    unit: { en: 'Free forever', zh: '永久免费' },
     features: {
-      en: ['Product and app submissions', 'Published when the owner approves it', 'Nofollow by default', 'The owner can switch that link to dofollow'],
-      zh: ['产品提交和应用提交', '站长批准后上线', '默认 nofollow', '站长可以把这条外链改成 dofollow'],
+      en: [
+        'Manual review, subject to approval',
+        'Standard nofollow link',
+        'Product page with a description and category',
+        'Standard directory placement',
+        'Resubmit for review after rejection',
+      ],
+      zh: [
+        '人工排队审核，通过后上线',
+        '标准 nofollow 外链',
+        '独立详情页，展示产品介绍与分类',
+        '常规目录展示',
+        '未通过可修改后重新提交审核',
+      ],
     },
-    cta: { en: 'Submit free', zh: '免费提交' },
+    cta: { en: 'Submit for Free', zh: '免费提交' },
   },
   {
     id: 'boost',
-    name: { en: 'Submission', zh: '提交' },
-    tagline: {
-      en: 'A permanent product or app page, with a permanent dofollow backlink.',
-      zh: '永久产品页或应用页，带永久 dofollow 反链。',
-    },
+    name: { en: 'Fast-Track Dofollow Listing', zh: '极速 Dofollow 收录' },
+    badge: { en: 'Recommended', zh: '推荐' },
+    tagline: { en: 'Launch immediately with a lasting link to your product.', zh: '发布当日即刻上线，永久保留外链。' },
     price: '$6.99',
     amountCents: 699,
-    unit: { en: 'one-time', zh: '一次性' },
+    unit: { en: 'One-time payment', zh: '一次性付款' },
     features: {
       en: [
-        'One-time payment',
-        'Permanent product or app page',
+        'Instant publishing after payment confirmation',
         'Permanent dofollow backlink',
-        'Live when payment succeeds',
+        'SEO-optimized product page with structured data',
+        'Paid badge and priority in recommended category listings and on the weekly board',
+        'Request description and link updates through support',
       ],
       zh: [
-        '一次性付款',
-        '永久产品页或应用页',
-        '永久 dofollow 反链',
-        '付款成功后上线',
+        '付款确认后立即上线，无需排队',
+        '永久 dofollow 外链',
+        '含结构化数据的 SEO 优化详情页',
+        '付费标识，产品分类默认推荐与周榜优先展示',
+        '可随时联系客服申请修改描述和链接',
       ],
     },
-    cta: { en: 'Submit', zh: '提交' },
+    cta: { en: 'Get Instant Dofollow Listing →', zh: '立即获得 Dofollow 收录 →' },
   },
   {
     id: 'standard',
@@ -286,7 +295,7 @@ export const comparison: { label: Pair; values: Pair[] }[] = [
   {
     label: { en: 'Go live', zh: '上线' },
     values: [
-      { en: 'When the owner approves it', zh: '站长批准后上线' },
+      { en: 'After manual approval', zh: '人工审核通过后上线' },
       { en: 'When payment succeeds', zh: '付款成功后上线' },
       { en: 'When payment succeeds', zh: '付款成功后上线' },
       { en: 'When payment succeeds', zh: '付款成功后上线' },
@@ -347,88 +356,90 @@ export const comparison: { label: Pair; values: Pair[] }[] = [
 
 export const pricingFaq: { q: Pair; a: Pair }[] = [
   {
-    q: { en: 'Does a submission buy votes?', zh: '提交会买票吗？' },
+    q: { en: 'Is this a recurring subscription?', zh: '需要订阅或续费吗？' },
     a: {
-      en: 'No. Paying does not add votes. On the weekly board, a paid listing stays ahead of listings the owner approved by hand, and votes order each group.',
-      zh: '不会。付款不增加票数。每周榜上，已经付款的收录排在站长手动批准的收录前面，同一组里再按票数排。',
+      en: 'No. Pay {price} once for Fast-Track. Your product page and permanent dofollow backlink have no renewal fees. All listings must continue to meet our publishing guidelines.',
+      zh: '无需订阅。极速收录仅需一次性支付 {price}，产品页和永久 dofollow 外链无需续费。所有产品均需持续符合收录规范。',
     },
   },
   {
-    q: { en: 'When does my launch go live?', zh: '我的发布什么时候上线？' },
+    q: { en: 'How fast will my software or AI tool go live?', zh: '提交后多久上线？' },
     a: {
-      en: 'A free submission waits for the owner. A paid submission goes live when the one-time payment succeeds. Product and app submissions use the same rule.',
-      zh: '免费提交等站长审核。付费提交在一次性付款成功后上线。产品提交和应用提交用同一规则。',
+      en: 'Fast-Track listings go live as soon as payment is confirmed. Free submissions enter manual review in the order received. Review time depends on the queue, and approval is not guaranteed.',
+      zh: '极速收录在确认付款后立即上线。免费提交按提交顺序进入人工审核，时间取决于队列长度，不保证通过。',
     },
   },
   {
-    q: { en: 'How do I get a dofollow link?', zh: '怎样获得 dofollow 反链？' },
+    q: { en: 'What types of products can I submit to DirTool?', zh: 'DirTool 支持哪些产品？' },
     a: {
-      en: 'The $6.99 submission includes a permanent dofollow backlink on the product or app page. A free submission is nofollow unless the owner changes it. You do not need to display a badge to keep a paid link. When an ad week ends, the ad comes down and that page link stays dofollow.',
-      zh: '6.99 美元的提交包含产品页或应用页上的永久 dofollow 反链。免费提交默认 nofollow，站长可以改。不需要展示徽章来保留付费链接。广告周结束后，广告位撤下，页面上的这条链接仍是 dofollow。',
+      en: 'Submit AI tools, SaaS products, developer utilities, browser extensions and productivity software with a working public website. For iOS, Android and macOS apps, use your App Store or Google Play link.',
+      zh: '支持有可访问官网的 AI 工具、SaaS 产品、开发者工具、浏览器扩展和效率软件。iOS、Android 与 macOS 应用可通过 App Store 或 Google Play 链接提交。',
     },
   },
   {
-    q: { en: 'Can I change the plan after I submit?', zh: '提交后还能改方案吗？' },
+    q: { en: 'Will Google and AI search engines index my product page?', zh: 'Google 和 AI 搜索引擎会收录产品页吗？' },
     a: {
-      en: 'Product and app submissions use the same one-time price. The server calculates the amount; the browser cannot change what you are charged.',
-      zh: '产品提交和应用提交用同一个一次性价格。金额由服务端计算，浏览器无法改写实际收费。',
+      en: 'DirTool publishes a dedicated URL with semantic HTML and structured data and lists public pages in XML sitemaps. These help Google, Bing and AI search services discover your product. Each service decides what to crawl, index, rank or cite.',
+      zh: 'DirTool 为产品提供独立网址、语义化 HTML 和结构化数据，并将公开页面加入 XML 站点地图。各平台自主决定抓取、收录、排名和引用结果。',
     },
   },
   {
-    q: { en: 'How do ad spots work?', zh: '广告位怎么运作？' },
+    q: { en: 'What kind of backlink will I receive?', zh: '产品页提供哪种外链？' },
     a: {
-      en: 'The sidebar is $9.99 per week. The launch board and app showcase are $19.99 each per week, Monday through Sunday. Four weeks is four times that weekly price. Nothing renews. When the week ends, the ad placement ends. The product or app page stays. The outbound link on a paid submission stays a permanent dofollow. New Billboard bids are closed; a bid already paid stays on the board.',
-      zh: '右栏每周 9.99 美元，发布榜和 App 展示位各为每周 19.99 美元，均从周一到周日。连订 4 周按周价乘 4。不会自动续费。一周结束后广告位撤下。产品页或应用页继续留在站上。付费提交的外链保持永久 dofollow。Billboard 新出价已关闭；已经付款的出价仍留在榜上。',
+      en: 'Free listings include a standard nofollow link. Fast-Track includes a permanent dofollow backlink to your website or app store listing. No reciprocal link or badge is required.',
+      zh: '免费收录提供标准 nofollow 链接。极速收录提供指向官网或应用商店的永久 dofollow 外链，无需互链或展示徽章。',
     },
   },
   {
-    q: { en: 'Is anything a subscription?', zh: '有订阅吗？' },
+    q: { en: 'Can I update a published listing?', zh: '如何更新产品资料？' },
     a: {
-      en: 'No. A free submission has no charge. A paid submission is one payment. An ad slot is one week at a time, and nothing renews automatically.',
-      zh: '没有。免费提交不收费。付费提交是一次付清。广告位按周购买，不会自动续费。',
+      en: 'Contact support with your listing URL and the changes you need. If your free submission was declined, address the review feedback and submit it again.',
+      zh: '请将收录页链接及需要修改的内容发给客服。免费提交未通过时，可根据审核意见修改后重新提交。',
     },
   },
   {
-    q: { en: 'Can I get a refund?', zh: '可以退款吗？' },
+    q: { en: 'Does Fast-Track include votes or advertising?', zh: '极速收录包含投票或广告位吗？' },
     a: {
-      en: 'If we do not deliver the placement, or we charge you in error, we refund it. After the listing or placement is live, we do not refund a change of mind or weak results. Full terms are in the billing section.',
-      zh: '若我们没有交付展示位，或错误扣款，我们退款。收录或展示位上线后，不因改主意或效果不好退款。完整条款在计费章节。',
+      en: 'Fast-Track products appear ahead of standard listings on the weekly board. Votes determine order within each group. Ads are separate weekly bookings. When a campaign ends, your listing and backlink stay live.',
+      zh: '周榜中极速收录产品优先于标准收录，同组内根据票数排序。广告位按周另购，到期后产品页和外链继续保留。',
+    },
+  },
+  {
+    q: { en: 'When can I request a refund?', zh: '哪些情况可以申请退款？' },
+    a: {
+      en: 'We refund incorrect charges and undelivered placements. Once a listing or ad is live, a change of mind or lower traffic than expected does not qualify for a refund. See our billing terms for details.',
+      zh: '错误扣款或未交付展示位可退款。收录或广告上线后，不因改变主意或流量未达预期退款，详见计费条款。',
     },
   },
 ]
 
-/**
- * The four lines that used to sit on the homepage under "What you get when
- * you list". They describe the listing; they are not a placement for sale,
- * so they live on the pricing page instead of the homepage grid.
- */
 export const listingBenefits: { title: Pair; body: Pair }[] = [
   {
-    title: { en: 'A dofollow link when you pay', zh: '付费即得 dofollow 反链' },
+    title: { en: 'Permanent Dofollow Backlink for SEO Growth', zh: '永久 Dofollow 外链' },
     body: {
-      en: 'The submission fee includes a permanent dofollow backlink. The page stays online after an ad week ends.',
-      zh: '提交费包含永久 dofollow 反链。广告周结束后，页面继续留在站上。',
+      en: 'Fast-Track gives readers a direct link to your website or app store listing. Your backlink stays active after launch week, with no renewal fees.',
+      zh: '极速收录让读者直接访问官网或应用商店。发布周结束后外链仍长期有效，无需续费。',
     },
   },
   {
-    title: { en: 'Readable by AI search', zh: 'AI 搜索读得懂' },
+    title: { en: 'A Dedicated SEO-Optimized Product Page', zh: '独立的 SEO 优化产品页' },
     body: {
-      en: 'Every listing ships structured data and a plain-markdown copy, so ChatGPT and Perplexity can cite you.',
-      zh: '每个收录都带结构化数据和纯文本版本，ChatGPT、Perplexity 这类 AI 搜索可以直接引用你。',
+      en: 'Submit software product details once. A dedicated URL, feature descriptions and structured data help search engines and AI services understand your product. Listings can also showcase screenshots and pricing when available.',
+      zh: '一次提交即可获得独立网址。功能介绍与结构化数据帮助搜索引擎与 AI 服务理解产品用途，有相应资料时也可展示截图和价格。',
     },
   },
   {
-    title: { en: 'A weekly shot at the top', zh: '每周一次冲榜机会' },
+    title: { en: 'Instant Publishing on Launch Day', zh: '发布当天立即上线' },
     body: {
-      en: 'The board resets every Monday. The top three are highlighted on the home board and sit at the top of the weekly page — everyone starts level again each week.',
-      zh: '榜单每周一重置。前三名在首页榜单里高亮，也排在周榜页最前 —— 每周重新开始，谁都有机会。',
+      en: 'Coordinate your listing with a release or announcement. Fast-Track publishes as soon as payment is confirmed. Free submissions go live after manual approval.',
+      zh: '配合新版本发布或推广计划，极速收录在付款确认后立即上线。免费提交需先通过人工审核。',
     },
   },
   {
-    title: { en: 'Paste the URL first', zh: '先粘贴网址' },
+    title: { en: 'Built for AI Tools, SaaS and Indie Apps', zh: '面向 AI 工具、SaaS 和独立应用' },
     body: {
-      en: 'Paste the URL first. We draft the listing. Sign in only to save or pay.',
-      zh: '先粘贴网址。我们起草收录。只在保存或付款时登录。',
+      en: 'Reach people comparing AI generators, developer tools and mobile apps. DirTool combines an AI tool directory and a SaaS directory with categories organized around what buyers need to do.',
+      zh: '覆盖正在比较生成式 AI、开发者工具与移动应用的用户。DirTool 按使用场景整合 AI 工具目录和 SaaS 目录，帮助买家发现产品。',
     },
   },
 ]

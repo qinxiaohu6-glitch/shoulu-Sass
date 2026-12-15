@@ -47,7 +47,7 @@ const { user, ensure: ensureSession } = useSession()
 await ensureSession()
 
 useSeo({
-  title: computed(() => pick('提交产品聚光灯草稿 · dirtool', 'Submit a Product Spotlight draft · dirtool')),
+  title: computed(() => pick('提交产品聚光灯草稿 · DirTool', 'Submit a Product Spotlight draft · DirTool')),
   description: computed(() =>
     pick(
       '提交一篇产品聚光灯草稿等待审核：选定收录页，按八个小节写完，800 到 1,500 字。已经付款的精选和专业档仍包含这篇。这两档已停售。',

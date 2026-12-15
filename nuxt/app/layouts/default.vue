@@ -353,8 +353,8 @@ watch(() => route.fullPath, () => {
     <aside class="sidebar" :inert="drawerOpen">
       <div class="sidebar__brand">
         <NuxtLink class="brand" :to="localePath('/')">
-          <img src="/assets/img/brand/logo.png" alt="dirtool" width="28" height="28" >
-          <span>dirtool</span>
+          <img src="/assets/img/brand/logo.png" alt="DirTool" width="28" height="28" >
+          <span>DirTool</span>
         </NuxtLink>
       </div>
 
@@ -409,8 +409,8 @@ watch(() => route.fullPath, () => {
 
           <div class="topbar__logo">
             <NuxtLink class="brand" :to="localePath('/')">
-              <img src="/assets/img/brand/logo.png" alt="dirtool" width="28" height="28" >
-              <span>dirtool</span>
+              <img src="/assets/img/brand/logo.png" alt="DirTool" width="28" height="28" >
+              <span>DirTool</span>
             </NuxtLink>
           </div>
 
@@ -530,7 +530,7 @@ watch(() => route.fullPath, () => {
 
       <footer class="footer">
         <div class="footer__inner">
-          <p class="footer__tagline">{{ pick('提交你的产品。付费收录保留 dofollow 反链。', 'List your product. Paid listings keep a dofollow backlink.') }}</p>
+          <p class="footer__tagline">{{ pick('DirTool 帮助开发者发布 AI 工具、SaaS 产品和移动应用。', 'DirTool helps makers launch AI tools, SaaS products and mobile apps.') }}</p>
           <AskAssistants />
           <!-- Site-wide disambiguation. Waffo's site check reads category labels
                such as "Image Generation" / "Text to Speech" / "Video Generation"
@@ -538,7 +538,7 @@ watch(() => route.fullPath, () => {
                service in the shared footer puts the correction on every page a
                reviewer (or crawler) can open, without touching the catalogue. -->
           <p style="margin: 6px 0 0; font-size: 12px; line-height: 1.6; opacity: .72">
-            {{ pick('dirtool 是第三方工具目录站，不提供任何内容生成功能，也不调用底层 AI 模型；站内「图像生成」「语音合成」「视频生成」等词均为第三方产品的分类标签。', 'dirtool is a directory of third-party tools. We provide no generation features and call no underlying AI model; labels such as "Image Generation", "Text to Speech" and "Video Generation" are third-party product categories, not features of this site.') }}
+            {{ pick('DirTool 是第三方工具目录站，不提供任何内容生成功能，也不调用底层 AI 模型；站内「图像生成」「语音合成」「视频生成」等词均为第三方产品的分类标签。', 'DirTool lists third-party software. Categories such as Image Generation, Text to Speech and Video Generation describe the listed products. DirTool does not generate content or operate AI models.') }}
           </p>
           <div class="footer__cols">
             <nav v-for="col in footerCols" :key="col.title" :aria-label="col.title">
@@ -553,7 +553,7 @@ watch(() => route.fullPath, () => {
         </div>
         <div class="footer__bottom">
           <div class="footer__bottom-inner">
-            <span>{{ pick('© 2026 dirtool 保留所有权利。', '© 2026 dirtool. All rights reserved.') }}</span>
+            <span>{{ pick('© 2026 DirTool 保留所有权利。', '© 2026 DirTool. All rights reserved.') }}</span>
             <!-- Both channels are independent: clearing the mailbox must not
                  silently remove the X contact from the footer as well. -->
             <span v-if="contactMail || socialXUrl">
@@ -562,7 +562,7 @@ watch(() => route.fullPath, () => {
               <template v-if="contactMail && socialXUrl"> · </template>
               <a v-if="socialXUrl" :href="socialXUrl" target="_blank" rel="noopener noreferrer">{{ socialXHandle }}</a>
             </span>
-            <span v-else>{{ pick('免费提交 · 付费置顶', 'Free to submit · Paid to feature') }}</span>
+            <span v-else>{{ pick('免费审核 · 极速发布', 'Free review · Fast-Track publishing') }}</span>
           </div>
           <nav class="footer__quick" :aria-label="pick('快捷链接', 'Quick links')">
             <NuxtLink :to="localePath('/weekly')">{{ pick('归档', 'Archive') }}</NuxtLink>
@@ -598,8 +598,8 @@ watch(() => route.fullPath, () => {
         <div class="drawer">
           <div class="sidebar__brand">
             <NuxtLink class="brand" :to="localePath('/')">
-              <img src="/assets/img/brand/logo.png" alt="dirtool" width="28" height="28" >
-              <span>dirtool</span>
+              <img src="/assets/img/brand/logo.png" alt="DirTool" width="28" height="28" >
+              <span>DirTool</span>
             </NuxtLink>
           </div>
           <nav class="sidebar__nav">

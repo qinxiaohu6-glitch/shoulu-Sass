@@ -94,6 +94,7 @@ const title = computed(() => t('directory.tools.title'))
 const lead = computed(() => t('directory.tools.subtitle'))
 
 useSeo({
+  page,
   title: computed(() =>
     t('directory.meta.tools', { count: all.value.length, brand: t('directory.brand_name') }),
   ),

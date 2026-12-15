@@ -1,8 +1,7 @@
 {
   "site": {
-    "name": "dirtool",
+    "name": "DirTool",
     "base": "https://dirtool.com",
-    "dr": 41,
     "dr_verified": false
   },
   "generated": "2026-10-29",

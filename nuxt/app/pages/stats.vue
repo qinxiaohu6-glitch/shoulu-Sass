@@ -20,7 +20,7 @@ const datasetSchema = computed(() => {
   return {
     '@context': 'https://schema.org',
     '@type': 'Dataset',
-    name: 'dirtool directory numbers',
+    name: 'DirTool directory numbers',
     description: 'Counts read from the live directory: products, categories, queue, billboard, votes.',
     url: zh ? `${SCHEMA_SITE}/zh/stats` : `${SCHEMA_SITE}/stats`,
     ...(zh ? { sameAs: `${SCHEMA_SITE}/stats` } : {}),
@@ -101,7 +101,7 @@ const cells = computed(() => {
 })
 
 useSeo({
-  title: computed(() => pick('目录数字 · dirtool', 'Directory numbers · dirtool')),
+  title: computed(() => pick('目录数字 · DirTool', 'Directory numbers · DirTool')),
   description: computed(() =>
     pick(
       '这一页的每个数字都来自当前目录。',
@@ -139,10 +139,10 @@ useHead({
     <p v-else class="mk-sub">{{ pick('数字暂时读不到。', 'The numbers are not available right now.') }}</p>
     <p id="license" class="stats-license">
       <template v-if="isZh">
-        这些目录数字采用 CC BY 4.0（<a :href="CC_BY_4" rel="license">{{ CC_BY_4 }}</a>）许可。你可以分享和再分发，但须注明来源为 dirtool，并链接回本页。
+        这些目录数字采用 CC BY 4.0（<a :href="CC_BY_4" rel="license">{{ CC_BY_4 }}</a>）许可。你可以分享和再分发，但须注明来源为 DirTool，并链接回本页。
       </template>
       <template v-else>
-        These directory counts are licensed under CC BY 4.0 (<a :href="CC_BY_4" rel="license">{{ CC_BY_4 }}</a>). You may share and redistribute them with attribution to dirtool and a link to this page.
+        These directory counts are licensed under CC BY 4.0 (<a :href="CC_BY_4" rel="license">{{ CC_BY_4 }}</a>). You may share and redistribute them with attribution to DirTool and a link to this page.
       </template>
     </p>
   </div>

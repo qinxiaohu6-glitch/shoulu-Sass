@@ -11,10 +11,10 @@ import { test } from 'node:test'
 import { AuditError, audit, isOwnAuditHost, type OwnSiteFetch } from './audit.ts'
 
 const PAGE = `<!doctype html><html lang="zh"><head>
-<title>dirtool 收录站首页标题</title>
+<title>DirTool 收录站首页标题</title>
 <meta name="description" content="${'这是一段足够长的描述，用来通过描述长度检查。'.repeat(3)}">
 </head><body><main>
-<h1>Dirtool 是什么？</h1>
+<h1>DirTool 是什么？</h1>
 <p>${'正文 '.repeat(400)}</p>
 </main></body></html>`
 
@@ -50,7 +50,7 @@ test('www.dirtool.com is read in-process, including the apex redirect and the th
       })
     }
     if (path === '/robots.txt') return textFile('user-agent: *\nallow: /\n')
-    if (path === '/llms.txt') return textFile('# dirtool\n\nthis file is long enough to count')
+    if (path === '/llms.txt') return textFile('# DirTool\n\nthis file is long enough to count')
     if (path === '/sitemap.xml') return textFile('<urlset></urlset>')
     return new Response(PAGE, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } })
   }

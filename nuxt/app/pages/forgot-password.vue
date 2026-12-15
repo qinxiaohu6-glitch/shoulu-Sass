@@ -52,7 +52,7 @@ async function submit() {
 }
 
 useSeo({
-  title: computed(() => pick('找回密码 | dirtool', 'Forgot password | dirtool')),
+  title: computed(() => pick('找回密码 | DirTool', 'Forgot password | DirTool')),
   description: computed(() =>
     pick('输入你的邮箱，我们将发送密码重置链接。', "Enter your email and we'll send you a link to reset your password."),
   ),

@@ -67,6 +67,10 @@ test('approving one unpaid row does not rewrite the rest of the queue or a live 
     link_follow: string
   }[]
   const byId = Object.fromEntries(rows.map((row) => [row.id, row]))
+  assert.ok(byId['free-pending'])
+  assert.ok(byId['free-live'])
+  assert.ok(byId['free-rejected'])
+  assert.ok(byId['boost-unpaid'])
   assert.equal(byId['free-pending'].plan, 'free')
   assert.equal(byId['free-pending'].status, 'approved')
   assert.equal(byId['free-pending'].paid_at, null)

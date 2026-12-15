@@ -18,7 +18,12 @@ export const SCHEMA_SITE = 'https://dirtool.com'
  * name in `og:site_name`, in `WebSite.name` and in the visible header have to
  * agree — Google reads all three when it decides what to print above a result.
  */
-export const SCHEMA_SITE_NAME = 'dirtool'
+export const SCHEMA_SITE_NAME = 'DirTool'
+
+/** Keep user-supplied names and descriptions inside the JSON-LD script. */
+export function schemaJson(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c')
+}
 
 export type SiteIdentity = {
   name: string
@@ -26,6 +31,7 @@ export type SiteIdentity = {
   url: string
   /** Absolute URL of a square logo, at least 112px, that the site really serves. */
   logo: string
+  description?: string
   sameAs?: string[]
   email?: string
 }
@@ -66,6 +72,7 @@ export function siteEntitySchema(identity: SiteIdentity) {
         '@id': websiteId,
         name: identity.name,
         url: identity.url,
+        ...(identity.description ? { description: identity.description } : {}),
         publisher: { '@id': organizationId },
       },
     ],

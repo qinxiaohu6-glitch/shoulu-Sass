@@ -77,7 +77,7 @@ export async function productPicks(db: Db, current: Tool) {
     return items.flatMap(({ slug, seed }) => {
       const card = seed ?? cards.get(slug)
       if (!card) return []
-      const { detail_en, detail_zh, app_stores, ...rest } = card
+      const { detail_en: _en, detail_zh: _zh, app_stores: _stores, ...rest } = card
       return [{ ...rest, long_en: '', long_zh: '', shots: [] }]
     })
   }

@@ -96,8 +96,7 @@ function preview(value: string) {
 }
 
 function draftOf(row: Row) {
-  if (!drafts[row.id]) drafts[row.id] = { screenshot: row.screenshot || '', logo: row.logo || '' }
-  return drafts[row.id]
+  return drafts[row.id] ??= { screenshot: row.screenshot || '', logo: row.logo || '' }
 }
 
 async function act(row: Row, action: 'remove' | 'fulfill') {
@@ -145,8 +144,7 @@ async function capture(row: Row) {
       action: 'capture',
     })
     if (res?.found && res.screenshot) {
-      if (!drafts[row.id]) drafts[row.id] = { screenshot: '', logo: row.logo || '' }
-      drafts[row.id].screenshot = res.screenshot
+      draftOf(row).screenshot = res.screenshot
       mediaNote.value = `已从首页抓到图片。`
     } else {
       mediaNote.value = '这个首页没有可用的 og:image。可以手填图片地址。'

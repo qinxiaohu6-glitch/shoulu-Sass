@@ -59,20 +59,20 @@ export function communityCountLineZh(makers: number, products: number): string {
 }
 
 export function makersDirectoryMeta(makers: number, products: number): string {
-  return `${makers} ${englishCount(makers, 'maker')} behind ${products} ${englishCount(products, 'product')} in the dirtool directory.`
+  return `${makers} ${englishCount(makers, 'maker')} behind ${products} ${englishCount(products, 'product')} in the DirTool directory.`
 }
 
 export function makersDirectoryMetaZh(makers: number, products: number): string {
-  return `dirtool 目录里有 ${makers} 位创客，共 ${products} 款产品。`
+  return `DirTool 目录里有 ${makers} 位创客，共 ${products} 款产品。`
 }
 
-/** `{Name} has {n} live product(s) on dirtool.` */
+/** `{Name} has {n} live product(s) on DirTool.` */
 export function makerLiveIntro(name: string, count: number): string {
-  return `${name} has ${count} live ${englishCount(count, 'product')} on dirtool.`
+  return `${name} has ${count} live ${englishCount(count, 'product')} on DirTool.`
 }
 
 export function makerLiveIntroZh(name: string, count: number): string {
-  return `${name} 在 dirtool 有 ${count} 款在架产品。`
+  return `${name} 在 DirTool 有 ${count} 款在架产品。`
 }
 
 /** `YYYY-MM-DD` from a catalogue date. Anything else is not a listing date. */
