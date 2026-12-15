@@ -11,9 +11,12 @@ import { productMarkdownSlug } from '~~/shared/utils/product-markdown-route'
 import { publicProductName } from '~~/shared/utils/public-name'
 import { localizeCategory, localizeTool, categories as catalogCategories } from '~~/shared/utils/catalog'
 import { useDb } from '../utils/db'
-import { getDirectoryTool, listDirectoryCategories, listDirectoryTools } from '../utils/directory'
-import { isHidden, loadOverrides } from '../utils/overrides'
-import { getPublicBySlug, listPublishedTools, publicTool } from '../utils/submissions'
+import { productProfile } from '~~/shared/utils/product-profile'
+import { withProductNotes } from '~~/shared/content/product-notes'
+import { productPicks } from '../utils/product-picks'
+import { getDirectoryTool, indexCategories } from '../utils/directory'
+import { isHidden } from '../utils/overrides'
+import { getPublicBySlug, publicTool } from '../utils/submissions'
 
 export default defineEventHandler(async (event) => {
   const slug = productMarkdownSlug(getRequestURL(event).pathname)
@@ -36,26 +39,14 @@ export default defineEventHandler(async (event) => {
     tool = publicTool(row)
   }
 
-  const localized = localizeTool(tool, 'en')
-  const [directory, published, categoryRows, overrides] = await Promise.all([
-    listDirectoryTools(db),
-    listPublishedTools(db).catch(() => []),
-    listDirectoryCategories(db).catch(() => catalogCategories),
-    loadOverrides(db),
+  const localized = productProfile(localizeTool(withProductNotes(tool), 'en'))
+  const [picks, categoryRows] = await Promise.all([
+    productPicks(db, tool).catch(() => ({ related: [] })),
+    indexCategories(db).catch(() => catalogCategories),
   ])
-  const hidden = new Set(overrides.hidden)
-  const seen = new Set<string>()
-  const live = []
-  for (const entry of [...directory, ...published]) {
-    if (seen.has(entry.slug) || hidden.has(entry.slug)) continue
-    seen.add(entry.slug)
-    live.push(entry)
-  }
   const category = categoryRows.find((row) => row.slug === tool!.category)
   const categoryName = category ? localizeCategory(category, 'en').name : tool.category
-  const related = live
-    .filter((entry) => entry.slug !== tool!.slug && entry.category === tool!.category)
-    .slice(0, 6)
+  const related = picks.related
     .map((entry) => {
       const view = localizeTool(entry, 'en')
       return { name: view.name, slug: view.slug, short: view.short }

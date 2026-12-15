@@ -13,7 +13,6 @@ import {
   CATEGORIES_INTRO_EIGHT,
   CATEGORY_AFTER,
   CHECKED_BLOCK,
-  FEATURES_EMPTY,
   FOOTER_BACKLINK,
   L2,
   L3,
@@ -79,10 +78,10 @@ test('a product title carries the listing, never the page furniture', () => {
   const longName = 'A'.repeat(50)
   assert.equal(listingDocumentTitle(longName, 'A one-liner that will not fit'), longName)
   const page = read('../../app/pages/products/[slug].vue')
-  assert.equal(FEATURES_EMPTY, 'This listing does not include a features section.')
-  assert.equal(page.includes('FEATURES_EMPTY'), true)
-  assert.equal(page.includes('features section yet'), false)
-  assert.equal(CHECKED_BLOCK.startsWith('This page checked the public name'), true)
+  assert.doesNotMatch(page, /FEATURES_EMPTY|PRICING_EMPTY|features section yet/)
+  assert.match(page, /if \(detail\.features\.length\) tabs\.push/)
+  assert.match(page, /if \(hasPricing\.value\) tabs\.push/)
+  assert.match(CHECKED_BLOCK, /independent verification or endorsement/)
   assert.equal(page.includes('CHECKED_BLOCK'), true)
   assert.equal(page.includes('RELATED_HEADING'), true)
   assert.equal(page.includes('Alternatives'), false)
@@ -100,7 +99,7 @@ test('a product title carries the listing, never the page furniture', () => {
     pricingUrl: '',
     related: [],
   })
-  assert.equal(markdown.includes(FEATURES_EMPTY), true)
+  assert.doesNotMatch(markdown, /## Features|## Pricing|does not include/)
   assert.equal(markdown.includes('## Related'), false)
   assert.equal(markdown.includes(CHECKED_BLOCK), true)
   const markdownRoute = read('../../server/middleware/03-product-markdown.ts')

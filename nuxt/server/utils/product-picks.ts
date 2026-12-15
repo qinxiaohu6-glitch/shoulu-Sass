@@ -1,6 +1,7 @@
 import type { Tool } from '../../shared/types/catalog'
 import { tools, isoWeekId } from '../../shared/utils/catalog'
-import { listingLiveAtMs, sortWeeklyPlacement } from '../../shared/utils/board-listing'
+import { isoWeekStart } from '../../shared/utils/iso-week'
+import { listingBoardWeekId, listingLiveAtMs, sortWeeklyPlacement } from '../../shared/utils/board-listing'
 import { compareListingOrder, listingRank, listingWeight, pinWindowActive } from '../../shared/utils/listing-order'
 import { rankOpenWeek } from '../../shared/utils/weekly-board'
 import { readWeekVotes } from './archive'
@@ -40,7 +41,7 @@ const seeds: Candidate[] = tools.map(seed => ({
   listed: listingLiveAtMs({ createdAt: seed.created_at }) ?? Infinity, seed,
 }))
 
-/** Product details only need six similar cards and the current week's five picks. */
+/** One small projection for category cards, fellow launches and weekly picks. */
 export async function productPicks(db: Db, current: Tool) {
   const [rows, overrides, votes] = await Promise.all([
     websiteIndex(db), loadOverrides(db), readWeekVotes(db, isoWeekId()),
@@ -63,7 +64,14 @@ export async function productPicks(db: Db, current: Tool) {
   const popular = sortWeeklyPlacement(ranked, (row, index) => ({
     ...row, paid: Boolean(bySlug.get(row.slug)?.is_paid), priorRank: index,
   })).slice(0, 5).map(row => bySlug.get(row.slug)!)
-  const slugs = [...new Set([...related, ...popular].filter(row => !row.seed).map(row => row.slug))]
+  const start = isoWeekStart(listingBoardWeekId(current))?.getTime()
+  // Preserve the full weekly API ranking, and reuse spare capacity in the 11-card query.
+  const used = new Set([...related, ...popular].map(row => row.slug))
+  const sameWeek = start == null ? [] : candidates.filter(row =>
+    !used.has(row.slug) && row.listed >= start && row.listed < start + 7 * 86400000
+    && (!row.seed || row.seed.status === 'approved'),
+  ).slice(0, Math.min(3, 11 - used.size))
+  const slugs = [...new Set([...related, ...sameWeek, ...popular].filter(row => !row.seed).map(row => row.slug))]
   const cards = new Map<string, Tool>()
   if (slugs.length) {
     const marks = slugs.map(() => '?').join(',')
@@ -81,5 +89,5 @@ export async function productPicks(db: Db, current: Tool) {
       return [{ ...rest, long_en: '', long_zh: '', shots: [] }]
     })
   }
-  return { related: project(related), popular: project(popular) }
+  return { related: project(related), sameWeek: project(sameWeek), popular: project(popular) }
 }

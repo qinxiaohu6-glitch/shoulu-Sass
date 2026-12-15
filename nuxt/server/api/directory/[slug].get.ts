@@ -12,6 +12,7 @@
  * same table.
  */
 
+import { withProductNotes } from '~~/shared/content/product-notes'
 import { productPicks } from '../../utils/product-picks'
 import type { Tool } from '~~/shared/types/catalog'
 import { useDb } from '../../utils/db'
@@ -61,7 +62,7 @@ async function detail(db: Db, tool: Tool, source: string) {
     console.error('[directory] recommendations unavailable', err)
     return { related: [], popular: [] }
   })
-  return { ok: true, tool, source, ...picks }
+  return { ok: true, tool: withProductNotes(tool), source, ...picks }
 }
 
 export default defineEventHandler(async (event) => {
@@ -88,14 +89,9 @@ export default defineEventHandler(async (event) => {
       .bind(isoWeekId(), slug)
       .first<{ n: number }>()
 
-    // The catalogue's vote counts are a snapshot from build time; this week's
-    // are in the table. Take the larger so a listing never appears to lose
-    // votes it has already been given.
-    const weekVotes = Number(votes?.n ?? 0)
-    const tool = {
-      ...hit.tool,
-      votes_week: Math.max(hit.tool.votes_week, weekVotes),
-    }
+    // The detail vote button is explicitly labelled "this week". Historical
+    // catalogue snapshots must not be presented as current votes.
+    const tool = { ...hit.tool, votes_week: Number(votes?.n ?? 0) }
 
     setResponseHeader(event, 'cache-control', 'no-store')
     return detail(db, tool, hit.source)

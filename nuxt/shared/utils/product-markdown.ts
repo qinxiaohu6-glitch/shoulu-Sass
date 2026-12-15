@@ -1,5 +1,5 @@
 import type { DetailItem } from '../types/catalog.ts'
-import { CHECKED_BLOCK, FEATURES_EMPTY, PRICING_EMPTY, RELATED_HEADING } from './batch2.ts'
+import { CHECKED_BLOCK, RELATED_HEADING } from './batch2.ts'
 
 export interface MarkdownRelated {
   name: string
@@ -31,27 +31,23 @@ export function productMarkdown(input: {
   if (input.maker) lines.push(`Maker: ${input.maker}`)
   lines.push('')
 
-  lines.push('## Features', '')
   if (input.features.length) {
+    lines.push('## Features', '')
     for (const item of input.features) {
       const title = item.title.trim()
       const desc = item.desc.trim()
       if (title && desc) lines.push(`- ${title}: ${desc}`)
       else if (title || desc) lines.push(`- ${title || desc}`)
     }
-  } else {
-    lines.push(FEATURES_EMPTY)
+    lines.push('')
   }
-  lines.push('')
 
-  lines.push('## Pricing', '')
   if (input.pricingLabel || input.pricingUrl) {
+    lines.push('## Pricing', '')
     if (input.pricingLabel) lines.push(input.pricingLabel)
     if (input.pricingUrl) lines.push(input.pricingUrl)
-  } else {
-    lines.push(PRICING_EMPTY)
+    lines.push('')
   }
-  lines.push('')
 
   if (input.related.length) {
     lines.push(`## ${RELATED_HEADING}`, '')
@@ -62,6 +58,6 @@ export function productMarkdown(input: {
     lines.push('')
   }
 
-  lines.push('## What this page checked', '', CHECKED_BLOCK, '')
+  lines.push('## Listing information', '', CHECKED_BLOCK, '')
   return lines.join('\n')
 }

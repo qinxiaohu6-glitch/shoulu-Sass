@@ -67,7 +67,8 @@ async function vote() {
     class="vote"
     :class="[{ 'vote--sm': small && !stack, 'vote--stack': stack, 'is-voted': voted }]"
     type="button"
-    :aria-label="`${count} ${pick('票 / 本周', 'votes this week')}`"
+    :aria-label="pick('本周投票，' + count + ' 票', 'Upvote, ' + count + (count === 1 ? ' vote' : ' votes') + ' this week')"
+    :aria-pressed="voted"
     :disabled="busy"
     @click.prevent.stop="vote"
   >
@@ -79,6 +80,6 @@ async function vote() {
       <Icon name="arrow-up" />
       <span>{{ count }}</span>
     </template>
-    <small v-if="stack">{{ pick('票', 'votes') }}</small>
+    <small v-if="stack">{{ pick('票', count === 1 ? 'vote' : 'votes') }}</small>
   </button>
 </template>

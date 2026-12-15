@@ -10,12 +10,21 @@ const localePath = useLocalePath()
 const hidden = ref(true)
 
 onMounted(() => {
-  hidden.value = window.localStorage.getItem('campaign-float-dismissed') === '1'
+  if (!campaignActive()) return
+  try {
+    hidden.value = window.localStorage.getItem('campaign-float-dismissed') === '1'
+  } catch {
+    // Keep the chip hidden if a dismissal cannot be remembered.
+  }
 })
 
 function dismiss() {
   hidden.value = true
-  window.localStorage.setItem('campaign-float-dismissed', '1')
+  try {
+    window.localStorage.setItem('campaign-float-dismissed', '1')
+  } catch {
+    // Dismiss for this page even when persistent storage is unavailable.
+  }
 }
 </script>
 

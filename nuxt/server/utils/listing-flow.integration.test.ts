@@ -170,6 +170,17 @@ test('a short store blurb can be a free app submission and stays pending', async
   assert.equal(sqlite.prepare("SELECT status FROM submissions WHERE id = ?").get(row.id)?.status, 'approved')
 })
 
+test('submitted feature lines retain the detail beyond the old heading limit', () => {
+  const description = 'A desktop client can verify a signed license using the public key shipped with the application.'
+  const clean = validate({
+    listing_type: 'website', url: 'https://long-feature.example.com', name: 'Long Feature', logo: 'https://example.com/logo.svg',
+    short: 'A tagline long enough for the free floor.', long: 'B'.repeat(140),
+    category: 'coding', tags: ['API'], email: 'maker@example.com', plan: 'free',
+    features: '- Verification — ' + description + ' - Customer portal\nhttps://example.com',
+  })
+  assert.deepEqual(clean.features, [{ title: 'Verification', desc: description }, { title: 'Customer portal', desc: '' }])
+})
+
 test('a paid product still goes live on payment and stays dofollow', async () => {
   const { db } = openDb()
   const row = await createSubmission(db, {
@@ -329,6 +340,10 @@ test('product picks limit loaded cards, keep paid order and immediately drop hid
   const first = await productPicks(scoped, current)
   assert.equal(first.related.length, 6)
   assert.equal(first.popular.length, 5)
+  const cards = [...first.related, ...first.popular, ...first.sameWeek]
+  assert.ok(new Set(cards.map(card => card.slug)).size <= 11)
+  assert.ok(first.sameWeek.length > 0)
+  assert.ok(first.sameWeek.every(card => cards.filter(entry => entry.slug === card.slug).length === 1))
   assert.equal(first.popular[0]?.slug, 'example-1')
   assert.equal(first.popular[1]?.slug, 'example-2')
   assert.ok(!JSON.stringify(first).includes('Private test of long text'))
@@ -337,7 +352,7 @@ test('product picks limit loaded cards, keep paid order and immediately drop hid
   sqlite.prepare("INSERT INTO tool_overrides (slug, hidden, updated_at) VALUES ('example-1',1,1)").run()
   sqlite.prepare("UPDATE submissions SET status='rejected' WHERE slug='example-2'").run()
   const next = await productPicks(scoped, current)
-  assert.ok(![...next.related, ...next.popular].some(card => ['example-1','example-2'].includes(card.slug)))
+  assert.ok(![...next.related, ...next.popular, ...next.sameWeek].some(card => ['example-1','example-2'].includes(card.slug)))
   assert.equal(traced.filter(sql => sql.includes('LIMIT 500')).length, 1)
 })
 

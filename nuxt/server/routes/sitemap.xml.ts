@@ -4,6 +4,7 @@ import type { OverrideView } from '~~/shared/utils/catalog'
 import { useDb } from '../utils/db'
 import { loadOverrides } from '../utils/overrides'
 import { indexCategories } from '../utils/directory'
+import { translatedTagline } from '~~/shared/content/product-notes'
 import { listPublishedReferences } from '../utils/submissions'
 import { isReservedProductSlug } from '~~/shared/utils/product-routes'
 import { LAUNCH_PLATFORMS } from '~~/shared/content/launch-platforms'
@@ -122,14 +123,14 @@ async function entries(event: H3Event): Promise<Entry[]> {
   // one-line addition rather than a refactor.
   void weeks
 
-  // Submitted product and app descriptions are currently identical in both locales.
+  // Community listings stay English-only unless the directory has translated copy.
   for (const listing of published) {
     if (!visible(listing.slug) || isReservedProductSlug(listing.slug)) continue
     list.push({
       path: `/${listing.listing_type === 'app' ? 'apps' : 'products'}/${listing.slug}`,
       lastmod: listing.updated_at ? new Date(listing.updated_at * 1000).toISOString().slice(0, 10) : undefined,
       priority: '0.8',
-      enOnly: true,
+      enOnly: listing.listing_type !== 'website' || !translatedTagline(listing),
     })
   }
 

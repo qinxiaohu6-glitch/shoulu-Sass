@@ -2,6 +2,25 @@ import { LAUNCH_BUNDLE } from '../content/pricing.ts'
 import { effectiveAdCents, effectiveAmountCents } from './pricing-effective.ts'
 import { centsLabel } from '../content/campaign.ts'
 
+/** All languages share the same campaign. Claim it only on the first eligible
+ * homepage mount. When storage is unavailable, leave the manual offer usable
+ * without interrupting every fresh page load. */
+export function claimLaunchOffer(browser: Pick<Window, 'localStorage' | 'sessionStorage'>, start = LAUNCH_BUNDLE.startsAt) {
+  const key = 'dirtool:launch-offer'
+  const campaign = String(start)
+  for (const type of ['localStorage', 'sessionStorage'] as const) {
+    try {
+      const store = browser[type]
+      if (store.getItem(key) === campaign) return false
+      store.setItem(key, campaign)
+      return true
+    } catch {
+      // Storage can throw on access as well as on write in private browsing.
+    }
+  }
+  return false
+}
+
 export function launchOffer(now = Date.now()) {
   const separate = effectiveAmountCents('listing', 'boost', now) + effectiveAdCents('sidebar', 1, now)
   return {

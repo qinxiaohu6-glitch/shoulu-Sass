@@ -8,11 +8,9 @@ export const ASK_PROMPT =
 
 export const LLMS_URL = 'https://dirtool.com/llms.txt'
 
-export const FEATURES_EMPTY = 'This listing does not include a features section.'
-export const PRICING_EMPTY = 'This listing does not include a pricing section.'
 export const RELATED_HEADING = 'Related in this category'
 export const CHECKED_BLOCK =
-  'This page checked the public name, short description, category, maker, and links the submitter provided. It did not check revenue, rank, traffic, or DR. It is not an editorial endorsement.'
+  'DirTool presents public product information. A listing or paid placement does not imply independent verification or endorsement.'
 
 export const L2 =
   'Free submissions require manual approval. Fast-Track listings go live after a single confirmed payment. The same terms apply to websites and apps.'

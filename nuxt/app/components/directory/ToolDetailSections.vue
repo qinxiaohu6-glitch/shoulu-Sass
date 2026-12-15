@@ -1,191 +1,111 @@
 <script setup lang="ts">
-/**
- * Ported from `shipany-dir/src/components/directory/ToolDetailSections.tsx`.
- *
- * The six long-form sections, each rendered only when it has content: overview,
- * how to use, key features, use cases, pros & cons, FAQ accordion.
- *
- * Data mapping — the source's `ToolDetailTool` against this build's `DetailBlock`:
- *
- *   source          this build
- *   ─────────────   ──────────────────────────────
- *   `introduction`  `tool.long`
- *   `howToUse`      `detail.how_to_use`, already an array of steps
- *   `features`      `detail.features`, `{ title, description }` → `{ title, desc }`
- *   `useCases`      `detail.use_cases`, same shape
- *   `pros`/`cons`   `detail.pros` / `detail.cons`
- *   `faqs`          `detail.faqs`, `{ question, answer }` → `{ q, a }`
- *
- * The source parses a `"1. …\n2. …"` string into steps; here the steps are
- * already split, so the same `<ol>` renders from the array.
- */
-import type { DetailFaq, DetailItem } from '~~/shared/types/catalog'
+import type { DetailBlock } from '~~/shared/types/catalog'
 
-const props = defineProps<{
-  toolName: string
-  overview?: string
-  howToUse: string[]
-  features: DetailItem[]
-  useCases: DetailItem[]
-  pros: string[]
-  cons: string[]
-  faqs: DetailFaq[]
-}>()
-
-const openFaq = defineModel<number | null>('openFaq', { default: null })
-
+const props = defineProps<{ toolName: string; overview: string; detail: DetailBlock }>()
 const t = useDirectoryCopy()
-
-const steps = computed(() =>
-  props.howToUse
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => line.replace(/^\d+[.)]\s*/, '')),
-)
-
-function toggleFaq(index: number) {
-  openFaq.value = openFaq.value === index ? null : index
-}
+const { pick } = useLang()
+const steps = computed(() => props.detail.how_to_use.map(line => line.trim().replace(/^\d+[.)]\s*/, '')))
+const plans = computed(() => (props.detail.pricing?.label ?? '').split(/\s+·\s+/).filter(Boolean).map(line => {
+  const match = line.match(/^(.{1,24}?)(?:\s+(?=(?:from |每月 )?[$€£¥\d])|(?=[（(]))(.+)$/iu)
+  if (!match) return { name: '', text: line }
+  return { name: match[1], text: match[2]!.replace(/^[（(](.*)[）)]$/, '$1') }
+}))
 </script>
 
 <template>
-  <div class="space-y-12">
-    <section v-if="overview" id="what-is" class="directory-detail-section">
-      <h2 class="mb-4 text-xl font-semibold tracking-tight">
-        {{ t('directory.detail.what_is', { name: toolName }) }}
-      </h2>
-      <div class="text-[15px] leading-7 whitespace-pre-line text-foreground/90">
-        <p>{{ overview }}</p>
-      </div>
-    </section>
-
-    <section v-if="steps.length" id="how-to-use" class="directory-detail-section">
-      <h2 class="mb-4 text-xl font-semibold tracking-tight">
-        {{ t('directory.detail.how_to_use_title', { name: toolName }) }}
-      </h2>
-      <div class="text-[15px] leading-7 text-foreground/90">
-        <ol class="ml-6 list-decimal space-y-1.5 marker:text-muted-foreground">
-          <li v-for="(step, index) in steps" :key="index" class="leading-7">{{ step }}</li>
-        </ol>
-      </div>
-    </section>
-
-    <section v-if="features.length" id="features" class="directory-detail-section">
-      <h2 class="mb-4 text-xl font-semibold tracking-tight">
-        {{ t('directory.detail.key_features', { name: toolName }) }}
-      </h2>
-      <ul class="grid gap-3 sm:grid-cols-2">
-        <li
-          v-for="(item, index) in features"
-          :key="index"
-          class="flex gap-3 rounded-xl border border-border bg-card p-4"
-        >
-          <span
-            class="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold tabular-nums text-primary"
-          >
-            {{ index + 1 }}
-          </span>
-          <div class="min-w-0">
-            <h3 class="text-[15px] leading-snug font-semibold">{{ item.title }}</h3>
-            <p class="mt-1 text-sm leading-relaxed text-muted-foreground">{{ item.desc }}</p>
-          </div>
-        </li>
-      </ul>
-    </section>
-
-    <section v-if="useCases.length" id="use-cases" class="directory-detail-section">
-      <h2 class="mb-4 text-xl font-semibold tracking-tight">
-        {{ t('directory.detail.use_cases_title', { name: toolName }) }}
-      </h2>
-      <ul class="grid gap-3 sm:grid-cols-2">
-        <li
-          v-for="(item, index) in useCases"
-          :key="index"
-          class="flex gap-3 rounded-xl border border-border bg-card p-4"
-        >
-          <span
-            class="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold tabular-nums text-primary"
-          >
-            {{ index + 1 }}
-          </span>
-          <div class="min-w-0">
-            <h3 class="text-[15px] leading-snug font-semibold">{{ item.title }}</h3>
-            <p class="mt-1 text-sm leading-relaxed text-muted-foreground">{{ item.desc }}</p>
-          </div>
-        </li>
-      </ul>
-    </section>
-
-    <section v-if="pros.length || cons.length" id="pros-cons" class="directory-detail-section">
-      <h2 class="mb-4 text-xl font-semibold tracking-tight">
-        {{ t('directory.detail.pros_cons_title', { name: toolName }) }}
-      </h2>
-      <div class="grid gap-3 sm:grid-cols-2">
-        <div class="rounded-xl border border-border bg-card p-4">
-          <p class="mb-3 text-sm font-semibold">{{ t('directory.pros') }}</p>
-          <ul class="space-y-2.5">
-            <li
-              v-for="(item, index) in pros"
-              :key="index"
-              class="flex gap-2.5 text-sm leading-relaxed"
-            >
-              <span
-                class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-emerald-500/12 text-emerald-600"
-              >
-                <Icon name="check" :size="14" />
-              </span>
-              <span>{{ item }}</span>
+  <section v-if="overview" id="what-is">
+    <h2>{{ t('directory.detail.what_is', { name: toolName }) }}</h2>
+    <p class="profile-copy">{{ overview }}</p>
+  </section>
+  <section v-if="detail.features.length" id="features">
+    <h2>{{ t('directory.detail.key_features', { name: toolName }) }}</h2>
+    <ul class="feature-grid">
+      <li v-for="(item, index) in detail.features" :key="index">
+        <span aria-hidden="true" class="feature-no">{{ String(index + 1).padStart(2, '0') }}</span>
+        <div>
+          <h3 v-if="item.title">{{ item.title }}</h3>
+          <p v-if="item.desc">{{ item.desc }}</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+  <section v-if="steps.length" id="how-to-use">
+    <h2>{{ t('directory.detail.how_to_use_title', { name: toolName }) }}</h2>
+    <ol class="guide-steps"><li v-for="(step, index) in steps" :key="index">{{ step }}</li></ol>
+  </section>
+  <section v-if="detail.use_cases.length" id="use-cases">
+    <h2>{{ t('directory.detail.use_cases_title', { name: toolName }) }}</h2>
+    <ul class="feature-grid">
+      <li v-for="(item, index) in detail.use_cases" :key="index">
+        <Icon name="circle-check" :size="18" />
+        <div>
+          <h3 v-if="item.title">{{ item.title }}</h3>
+          <p v-if="item.desc">{{ item.desc }}</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+  <section v-if="detail.pros.length || detail.cons.length" id="pros-cons">
+    <h2>{{ t('directory.detail.pros_cons_title', { name: toolName }) }}</h2>
+    <div class="balance">
+      <template v-for="side in ['pros', 'cons'] as const" :key="side">
+        <div v-if="detail[side].length">
+          <h3>{{ t(side === 'pros' ? 'directory.pros' : 'directory.cons') }}</h3>
+          <ul>
+            <li v-for="(item, index) in detail[side]" :key="index">
+              <Icon :name="side === 'pros' ? 'check' : 'minus'" :size="16" /> {{ item }}
             </li>
           </ul>
         </div>
-
-        <div class="rounded-xl border border-border bg-card p-4">
-          <p class="mb-3 text-sm font-semibold">{{ t('directory.cons') }}</p>
-          <ul class="space-y-2.5">
-            <li
-              v-for="(item, index) in cons"
-              :key="index"
-              class="flex gap-2.5 text-sm leading-relaxed"
-            >
-              <span
-                class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-rose-500/12 text-rose-600"
-              >
-                <Icon name="minus" :size="14" />
-              </span>
-              <span>{{ item }}</span>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <section v-if="faqs.length" id="faq" class="directory-detail-section">
-      <h2 class="mb-4 text-xl font-semibold tracking-tight">
-        {{ t('directory.detail.faq_title', { name: toolName }) }}
-      </h2>
-      <div class="flex w-full flex-col border-t border-border">
-        <div v-for="(faq, index) in faqs" :key="index" class="border-b border-border transition-colors">
-          <button
-            type="button"
-            class="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[15px] font-medium transition hover:text-primary"
-            @click="toggleFaq(index)"
-          >
-            <span>{{ faq.q }}</span>
-            <Icon
-              name="chevron-down"
-              :size="16"
-              class="text-muted-foreground transition-transform duration-200"
-              :class="openFaq === index ? 'rotate-180' : ''"
-            />
-          </button>
-          <div
-            v-if="openFaq === index"
-            class="animate-in fade-in pb-4 text-sm leading-relaxed whitespace-pre-line text-muted-foreground duration-150"
-          >
-            {{ faq.a }}
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
+      </template>
+    </div>
+  </section>
+  <section v-if="plans.length || detail.pricing?.url" id="pricing">
+    <div class="section-heading">
+      <h2>{{ toolName }} {{ pick('定价', 'pricing') }}</h2>
+      <a v-if="detail.pricing?.url" :href="detail.pricing.url" rel="nofollow noopener noreferrer" target="_blank">
+        {{ pick('官网定价', 'See pricing') }} <Icon name="arrow-up-right" :size="15" />
+      </a>
+    </div>
+    <ul v-if="plans.length" class="product-plans">
+      <li v-for="(plan, i) in plans" :key="i">
+        <h3 v-if="plan.name">{{ plan.name }}</h3>
+        <p>{{ plan.text }}</p>
+      </li>
+    </ul>
+    <p class="pricing-note">{{ pick('套餐、价格与适用条件以产品官网为准。', 'Check the product website for current prices and plan limits.') }}</p>
+  </section>
 </template>
+
+<style scoped>
+.profile-copy { white-space: pre-line; font-size: 15.5px; line-height: 1.85; }
+.feature-grid,.balance,.product-plans { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0,1fr)); }
+.feature-grid li,.product-plans li,.balance > div {
+  border-radius: 13px; padding: 17px; border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted) 34%, var(--card));
+}
+.feature-grid li { display: flex; align-items: flex-start; gap: 12px; }
+.feature-grid li:only-child,.balance > div:only-child { grid-column: 1 / -1; }
+.feature-no {
+  flex: 0 0 29px; text-align: center; white-space: nowrap; color: var(--profile-accent);
+  font: 600 12px/29px ui-monospace, monospace; background: var(--accent); border-radius: 9px;
+}
+h3 { font-size: 15px; line-height: 1.55; font-weight: 650; letter-spacing: -.015em; }
+li p,.balance li,.pricing-note { color: var(--muted-foreground); font-size: 14px; line-height: 1.65; }
+h3 + p { margin-top: 4px; }
+.guide-steps { padding-left: 22px; list-style: decimal; font-size: 15px; line-height: 1.75; }
+.guide-steps li + li,.balance li { margin-top: 8px; }
+.balance li { display: flex; align-items: baseline; gap: 8px; }
+.ic { color: var(--profile-accent); flex-shrink: 0; }
+.product-plans { grid-template-columns: repeat(auto-fit,minmax(min(178px,100%),1fr)); }
+.product-plans li { background: var(--card); }
+.product-plans h3 { font-size: 17px; }
+.pricing-note { margin-top: 12px; font-size: 13px; }
+@media(max-width: 680px) {
+  .feature-grid,.balance { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  .feature-grid li,.product-plans li,.balance > div { padding: 14px; }
+  .product-plans li { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .product-plans h3 { font-size: 15px; }
+  h3 + p { margin-top: 2px; }
+}
+</style>

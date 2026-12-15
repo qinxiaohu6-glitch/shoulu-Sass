@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { bundleActive } from '~~/shared/content/pricing'
-import { launchOffer, offerCountdown, offerDeadline, sidebarPeriod } from '~~/shared/utils/launch-offer'
+import { claimLaunchOffer, launchOffer, offerCountdown, offerDeadline, sidebarPeriod } from '~~/shared/utils/launch-offer'
 import { openAdWeeks, type AdAvailability } from '~/composables/useAds'
 
 const { pick, isZh } = useLang()
@@ -65,8 +65,23 @@ async function proceed() {
   await navigateTo({ path: localePath(app.value ? '/apps/submit' : '/submit'), query: { plan: 'boost' } })
 }
 
-onMounted(show)
-onBeforeUnmount(close)
+function showOnce() {
+  const modal = dialog.value
+  if (!modal?.isConnected || modal.open || !bundleActive()) return
+  if (claimLaunchOffer(window)) show()
+}
+
+onMounted(() => {
+  // A restored browser history entry can keep the original dialog open.
+  window.addEventListener('pagehide', close)
+  if (!navigator.locks) return showOnce()
+  // Simultaneous first visits in two tabs must not both win the storage check.
+  void navigator.locks.request('dirtool:launch-offer', showOnce).catch(showOnce)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', close)
+  close()
+})
 defineExpose({ show })
 </script>
 

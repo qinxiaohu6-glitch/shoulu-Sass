@@ -15,6 +15,7 @@
  *    than trusted at render time.
  */
 
+import { featureLine, productBullets } from '~~/shared/utils/product-profile'
 import catalogJson from '~~/shared/content/catalog.json'
 import { submissionTagError } from '~~/shared/utils/batch2'
 import { categories, categoryBySlug, isoWeekId, slugify as slugifyText } from '~~/shared/utils/catalog'
@@ -383,14 +384,22 @@ function cleanFeatures(value: unknown): { title: string; desc: string }[] {
   const raw = Array.isArray(value)
     ? value
     : typeof value === 'string'
-      ? value.split(/\n+/)
+      ? value.split(/\n+/).flatMap(line => {
+          const bullets = productBullets(line)
+          return bullets.length ? bullets : [line]
+        })
       : []
   const out: { title: string; desc: string }[] = []
   for (const item of raw) {
     if (out.length >= 8) break
     if (typeof item === 'string') {
-      const title = item.replace(/\s+/g, ' ').trim().slice(0, 80)
-      if (title && !/https?:\/\//i.test(title)) out.push({ title, desc: '' })
+      const line = item.replace(/\s+/g, ' ').trim()
+      if (line && !/https?:\/\//i.test(line)) {
+        const { title, desc } = featureLine(line)
+        // Match the existing field limits without silently cutting a word in half.
+        const summary = desc.length <= 200 ? desc : desc.slice(0, 199).replace(/\s+\S*$/, '') + '…'
+        if (title || summary) out.push({ title, desc: summary })
+      }
       continue
     }
     if (!item || typeof item !== 'object') continue

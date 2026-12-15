@@ -1,42 +1,11 @@
 <script setup lang="ts">
-/**
- * /products/:slug — product detail. /tools/:slug (except dr-checker) redirects here.
- *
- * Two columns: the tool itself on the left (header, outbound button, metadata,
- * tags, collections, screenshot gallery, sticky section nav, long-form sections)
- * and a sticky rail on the right (sponsor slot + popular tools), then "More in
- * {category}" underneath.
- *
- * Data loading is unchanged from this build's earlier version — `/api/directory/:slug`
- * answers from D1 when an operator has edited the listing, from the catalogue
- * otherwise, and from `submission` for community entries; a pulled listing is 410,
- * a missing one 404. Only the presentation is the source's.
- *
- * Mapping, source → here:
- *
- *   `iconUrl`        `logo`            (resolved by `ToolLogo`)
- *   `tagline`        `short`
- *   `introduction`   `long`
- *   `howToUse`       `detail.how_to_use` (already an array)
- *   `features`       `detail.features`   (`desc`, not `description`)
- *   `useCases`       `detail.use_cases`
- *   `pros`/`cons`    `detail.pros` / `detail.cons`
- *   `faqs`           `detail.faqs`       (`q`/`a`, not `question`/`answer`)
- *   `screenshots`    `shots`             (bare names under `assets/img/screenshots`)
- *   `categoryName`   resolved from the live category list by slug
- *   `authorName`     `makerName`
- *   `publishedAt`    `created_at`
- *   `related`        same-category tools, in directory order
- *
- * The source also renders a preview banner for unpublished submissions
- * (`?preview=1`). This build has no preview endpoint — the submission's own page
- * lives in Settings → My submissions — so the banner is not ported.
- */
 import type { SectionTabItem } from '~/utils/directory-ui'
 import type { Tool } from '~~/shared/types/catalog'
 import { hasChineseCopy } from '~~/shared/utils/catalog'
-import { CHECKED_BLOCK, FEATURES_EMPTY, PRICING_EMPTY, RELATED_HEADING } from '~~/shared/utils/batch2'
-import { schemaJson } from '~~/shared/utils/schema'
+import { productProfile } from '~~/shared/utils/product-profile'
+import { domainLabel } from '~~/shared/utils/billboard-bid'
+import { SCHEMA_SITE, faqPageSchema, schemaJson } from '~~/shared/utils/schema'
+import { CHECKED_BLOCK, RELATED_HEADING } from '~~/shared/utils/batch2'
 import { listingDocumentTitle } from '~~/shared/utils/listing-title'
 import { outboundRel } from '~~/shared/utils/listing-policy'
 
@@ -78,6 +47,7 @@ type DirectoryPayload = {
   tool?: Tool
   related?: Tool[]
   popular?: Tool[]
+  sameWeek?: Tool[]
   source?: 'db' | 'catalog' | 'submission'
   reason?: string
   /** The live slug, when the requested one is a retired address. */
@@ -138,7 +108,7 @@ if (payload.value && !payload.value.ok) {
 }
 
 const tool = computed(() =>
-  payload.value?.tool ? localizeTool(payload.value.tool, lang.value) : null,
+  payload.value?.tool ? productProfile(localizeTool(payload.value.tool, lang.value)) : null,
 )
 
 if (!tool.value) {
@@ -169,13 +139,18 @@ const tagLinks = computed(() =>
 /** Same-category listings that are live. Hidden when this product is the only one. */
 const related = computed(() => (payload.value?.related ?? []).map(entry => localizeTool(entry, lang.value)))
 
-const hasFeatures = computed(() => tool.value!.detail.features.length > 0)
+const domain = computed(() => domainLabel(tool.value!.url))
+const pageUrl = computed(() => SCHEMA_SITE + localePath('/products/' + encodeURIComponent(slug.value)))
+const shareUrl = computed(() => encodeURIComponent(pageUrl.value))
+const sameWeek = computed(() => (payload.value?.sameWeek ?? []).map(entry => localizeTool(entry, lang.value)))
 const hasPricing = computed(() =>
   Boolean(tool.value!.detail.pricing?.label || tool.value!.detail.pricing?.url),
 )
 
 /* "Popular tools" in the rail — the same open week as the homepage board. */
-const topPicks = computed(() => (payload.value?.popular ?? []).map(entry => localizeTool(entry, lang.value)))
+const topPicks = computed(() => (payload.value?.popular ?? [])
+  .filter(entry => !related.value.some(row => row.slug === entry.slug))
+  .map(entry => localizeTool(entry, lang.value)))
 
 /**
  * The curated catalogue stores bare filenames under `/assets/img/screenshots`.
@@ -190,31 +165,48 @@ const shots = computed(() =>
   ),
 )
 
-const listedOn = computed(() => tool.value!.created_at.slice(0, 10))
-
-/** The section nav is built from what actually rendered, never from a fixed list. */
 const sectionTabs = computed<SectionTabItem[]>(() => {
   const detail = tool.value!.detail
   const tabs: SectionTabItem[] = []
   if (tool.value!.long) tabs.push({ id: 'what-is', label: t('directory.detail.tab_overview') })
-  if (detail.how_to_use.length)
-    tabs.push({ id: 'how-to-use', label: t('directory.detail.tab_how_to_use') })
-  tabs.push({ id: 'features', label: t('directory.detail.tab_features') })
-  tabs.push({ id: 'pricing', label: pick('定价', 'Pricing') })
-  if (related.value.length) tabs.push({ id: 'related', label: pick('同类', 'Related') })
-  if (detail.use_cases.length)
-    tabs.push({ id: 'use-cases', label: t('directory.detail.tab_use_cases') })
-  if (detail.pros.length || detail.cons.length)
-    tabs.push({ id: 'pros-cons', label: t('directory.detail.tab_pros_cons') })
-  if (detail.faqs.length) tabs.push({ id: 'faq', label: t('directory.detail.tab_faq') })
+  if (detail.features.length) tabs.push({ id: 'features', label: t('directory.detail.tab_features') })
+  if (detail.how_to_use.length) tabs.push({ id: 'how-to-use', label: t('directory.detail.tab_how_to_use') })
+  if (detail.use_cases.length) tabs.push({ id: 'use-cases', label: t('directory.detail.tab_use_cases') })
+  if (detail.pros.length || detail.cons.length) tabs.push({ id: 'pros-cons', label: t('directory.detail.tab_pros_cons') })
+  if (hasPricing.value) tabs.push({ id: 'pricing', label: pick('定价', 'Pricing') })
+  tabs.push({ id: 'faq', label: t('directory.detail.tab_faq') })
+  if (related.value.length) tabs.push({ id: 'related', label: pick('同类产品', 'Related') })
   return tabs
 })
 
-const openFaq = ref<number | null>(null)
+const questions = computed(() => {
+  const { name, detail, makerName } = tool.value!
+  if (detail.faqs.length) return detail.faqs
+  const items = []
+  if (domain.value) items.push({
+    q: pick(name + ' 的官网是哪个？', 'Where can I find ' + name + '?'),
+    a: pick('收录的官网域名是 ' + domain.value + '。点击页面顶部的「访问官网」即可前往。',
+      'Use the Visit website button to open ' + domain.value + ', the site listed for ' + name + '.'),
+  })
+  if (makerName) items.push({
+    q: pick(name + ' 由谁开发？', 'Who makes ' + name + '?'),
+    a: pick('产品资料中列出的开发者为 ' + makerName + '。', 'The listed maker is ' + makerName + '.'),
+  })
+  if (detail.pricing?.label) items.push({
+    q: pick(name + ' 如何收费？', 'How much does ' + name + ' cost?'),
+    a: detail.pricing.label,
+  })
+  items.push({
+    q: pick('DirTool 如何收录产品？', 'What does a DirTool listing mean?'),
+    a: pick('免费提交需人工审核，付费极速收录在付款后上线。收录不代表 DirTool 对产品安全性或服务质量的担保。',
+      'Free submissions go through manual review. Fast-Track listings go live after payment. A listing does not guarantee product safety or quality.'),
+  })
+  return items
+})
 
 const description = computed(() => {
   const product = tool.value!
-  return [product.short, category.value?.name, product.maker].filter(Boolean).join(' · ').slice(0, 165)
+  return [product.name, product.short || product.long, category.value?.name, product.maker].filter(Boolean).join(' · ').slice(0, 165)
 })
 const { canonical: canonicalPath } = useSeo({
   title: computed(() => `${listingDocumentTitle(tool.value!.name, tool.value!.short, 50)} | DirTool`),
@@ -233,6 +225,10 @@ useHead({
   script: [
     {
       type: 'application/ld+json',
+      innerHTML: computed(() => schemaJson(faqPageSchema(questions.value.map(({ q, a }) => ({ question: q, answer: a }))))),
+    },
+    {
+      type: 'application/ld+json',
       innerHTML: computed(() =>
         schemaJson({
           '@context': 'https://schema.org',
@@ -244,7 +240,9 @@ useHead({
           sameAs: tool.value!.url,
           ...(shots.value.length ? { screenshot: shots.value.map(src => new URL(src, 'https://dirtool.com').href) } : {}),
           applicationCategory: category.value?.name,
-          operatingSystem: 'Web',
+          ...(tool.value!.makerName ? { creator: { '@type': 'Thing', name: tool.value!.makerName } } : {}),
+          ...(tool.value!.detail.features.length
+            ? { featureList: tool.value!.detail.features.map(row => row.title || row.desc) } : {}),
           // No `aggregateRating`. The site collects upvotes, not star ratings, and
           // inventing a 4.6 would be fabricated review markup — Google treats that
           // as spam and it can earn a manual action.
@@ -288,202 +286,242 @@ useHead({
 })
 </script>
 
+
 <template>
-  <div v-if="tool" class="src-page [overflow-wrap:anywhere] mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-    <nav
-      :aria-label="pick('面包屑', 'breadcrumb')"
-      class="mb-6 flex items-center gap-1.5 text-sm text-muted-foreground"
-    >
-      <NuxtLink :to="localePath('/')" class="shrink-0 transition-colors hover:text-foreground">
-        {{ t('directory.discover') }}
-      </NuxtLink>
-      <Icon name="chevron-right" :size="14" class="shrink-0 opacity-50" />
-      <NuxtLink :to="localePath('/products')" class="shrink-0 transition-colors hover:text-foreground">
-        {{ t('directory.tools') }}
-      </NuxtLink>
-      <Icon name="chevron-right" :size="14" class="shrink-0 opacity-50" />
-      <span class="min-w-0 truncate font-medium text-foreground">{{ tool.name }}</span>
+  <div v-if="tool" class="product-profile">
+    <nav class="profile-path" :aria-label="pick('面包屑', 'Breadcrumb')">
+      <NuxtLink :to="localePath('/products')">{{ pick('产品目录', 'Products') }}</NuxtLink>
+      <template v-if="category">
+        <Icon name="chevron-right" :size="13" />
+        <NuxtLink :to="localePath('/categories/' + category.slug)">{{ category.name }}</NuxtLink>
+      </template>
+      <Icon name="chevron-right" :size="13" />
+      <span aria-current="page">{{ tool.name }}</span>
     </nav>
-
-    <div class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div class="min-w-0">
-        <header class="mb-6 flex items-start gap-4">
-          <div
-            class="size-16 shrink-0 overflow-hidden rounded-md border border-border/60 bg-card"
-          >
-            <ToolLogo :logo="tool.logo" :name="tool.name" :size="64" />
-          </div>
-
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <h1 class="min-w-0 text-2xl font-bold tracking-tight sm:text-3xl">
-                {{ tool.name }}
-              </h1>
-              <span
-                v-if="tool.is_featured"
-                class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-medium text-amber-600"
-              >
-                <Icon name="sparkles" :size="14" />
-                {{ t('directory.featured') }}
-              </span>
+    <div class="profile-columns">
+      <article class="profile-sheet">
+        <header class="profile-hero">
+          <div class="profile-identity">
+            <div class="profile-logo"><ToolLogo :logo="tool.logo" :name="tool.name" :size="68" decorative /></div>
+            <div class="profile-name">
+              <h1>{{ tool.name }}</h1>
+              <span v-if="tool.is_paid" class="profile-promotion"><PaidCrown />{{ pick('付费推广', 'Promoted') }}</span>
+              <span v-else-if="tool.is_featured" class="profile-promotion"><Icon name="sparkles" :size="14" />{{ t('directory.featured') }}</span>
             </div>
-            <p v-if="tool.short" class="mt-1.5 text-base text-muted-foreground">
-              {{ tool.short }}
-            </p>
+            <p v-if="tool.short" class="profile-tagline">{{ tool.short }}</p>
+            <div class="profile-vote">
+              <VoteButton :key="tool.slug" :slug="tool.slug" :votes="tool.votes_week" />
+              <span>{{ pick('本周投票', 'Upvote') }}</span>
+            </div>
+            <div class="profile-links">
+              <span v-if="domain"><Icon name="globe" :size="14" />{{ domain }}</span>
+              <NuxtLink v-if="category" :to="localePath('/categories/' + category.slug)">
+                <Icon name="shapes" :size="13" />{{ category.name }}
+              </NuxtLink>
+              <NuxtLink v-for="tag in tagLinks" :key="tag.slug"
+                :to="localePath({ path: '/products', query: { tag: tag.slug } })">{{ tag.name }}</NuxtLink>
+            </div>
+          </div>
+          <div class="profile-actions">
+            <a v-if="tool.url" class="visit-site" :href="withDirectoryUtm(tool.url)" target="_blank"
+              :rel="outboundRel(tool.follow, tool.is_paid)">
+              {{ t('directory.visit_website') }} <Icon name="arrow-up-right" :size="17" />
+            </a>
+            <div class="share-links" role="group" :aria-label="pick('分享产品', 'Share product')">
+              <a :href="'https://twitter.com/intent/tweet?url=' + shareUrl + '&text=' + encodeURIComponent(tool.name)"
+                :aria-label="pick('分享到 X', 'Share on X')" target="_blank" rel="nofollow noopener noreferrer">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M2 2h6.3l5 6.8L19.3 2h2.3l-7.2 8.2L22 22h-6.2L10 14 3 22H.7L9 12.5Zm3.3 1.6L16.6 20.4h2.2L7.4 3.6Z"/>
+                </svg>
+              </a>
+              <a :href="'https://www.linkedin.com/sharing/share-offsite/?url=' + shareUrl"
+                :aria-label="pick('分享到 LinkedIn', 'Share on LinkedIn')" target="_blank" rel="nofollow noopener noreferrer">
+                <b aria-hidden="true">in</b>
+              </a>
+              <DirectoryCopyAction :key="pageUrl" icon="link" :label="pick('复制链接', 'Copy link')" :value="pageUrl" />
+            </div>
+          </div>
+          <div v-if="inCollections.length" class="profile-collections">
+            {{ t('directory.collections.in_collections') }} · {{ inCollections.map(item => item.name).join(' · ') }}
           </div>
         </header>
 
-        <div v-if="tool.url" class="mb-6 flex flex-wrap items-center gap-2">
-          <!-- Paid listings were sold a dofollow link. Unpaid listings are
-               nofollow by default, respecting any existing `follow` value. Catalogue rows omit
-               `follow` and keep the attribute `is_paid` already implied. -->
-          <a
-            :href="withDirectoryUtm(tool.url)"
-            target="_blank"
-            :rel="outboundRel(tool.follow, tool.is_paid)"
-            class="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/80"
-          >
-            {{ t('directory.visit_website') }}
-            <Icon name="arrow-up-right" :size="14" />
-          </a>
+        <div v-if="shots.length" class="src-page profile-shots">
+          <DirectoryScreenshotGallery :key="tool.slug" :tool-name="tool.name" :screenshots="shots" />
         </div>
-        <p class="mb-6">
-          <a class="text-sm underline" :href="`/products/${slug}.md`">Markdown</a>
-        </p>
-
-        <div class="mb-8 space-y-4">
-          <dl class="flex flex-wrap gap-x-6 gap-y-2">
-            <div v-if="category" class="flex min-w-0 items-center gap-1.5" :title="t('directory.detail.category')">
-              <dt class="shrink-0 text-muted-foreground">
-                <Icon name="shapes" :size="16" />
-                <span class="sr-only">{{ t('directory.detail.category') }}</span>
-              </dt>
-              <dd class="truncate text-sm font-medium">
-                <NuxtLink
-                  :to="localePath({ path: '/products', query: { category: category.slug } })"
-                  class="transition-colors hover:text-primary"
-                >
-                  {{ category.name }}
-                </NuxtLink>
-              </dd>
-            </div>
-
-            <div v-if="tool.makerName" class="flex min-w-0 items-center gap-1.5" :title="t('directory.detail.maker')">
-              <dt class="shrink-0 text-muted-foreground">
-                <Icon name="user" :size="16" />
-                <span class="sr-only">{{ t('directory.detail.maker') }}</span>
-              </dt>
-              <dd class="truncate text-sm font-medium">
-                {{ tool.makerName }}
-              </dd>
-            </div>
-
-            <div class="flex min-w-0 items-center gap-1.5" :title="t('directory.detail.listed_on')">
-              <dt class="shrink-0 text-muted-foreground">
-                <Icon name="calendar" :size="16" />
-                <span class="sr-only">{{ t('directory.detail.listed_on') }}</span>
-              </dt>
-              <dd class="truncate text-sm font-medium">
-                <time :datetime="listedOn">{{ listedOn }}</time>
-              </dd>
-            </div>
-          </dl>
-
-          <div v-if="tagLinks.length" class="flex flex-wrap gap-2">
-            <NuxtLink
-              v-for="tag in tagLinks"
-              :key="tag.slug"
-              :to="localePath({ path: '/products', query: { tag: tag.slug } })"
-              class="inline-flex h-8 items-center rounded-full bg-secondary px-3.5 text-sm font-medium text-secondary-foreground transition hover:bg-primary/10 hover:text-primary"
-            >
-              #{{ tag.name }}
-            </NuxtLink>
-          </div>
-
-          <div v-if="inCollections.length" class="space-y-2">
-            <p class="text-xs font-medium tracking-wide uppercase text-muted-foreground">
-              {{ t('directory.collections.in_collections') }}
-            </p>
-            <div class="flex flex-wrap gap-2">
-              <span
-                v-for="collection in inCollections"
-                :key="collection.slug"
-                class="inline-flex h-8 items-center rounded-lg border border-border px-3 text-sm font-medium"
-              >
-                {{ collection.name }}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <DirectoryScreenshotGallery :tool-name="tool.name" :screenshots="shots" />
-
         <DirectoryStickySectionNav :tabs="sectionTabs" />
-
-        <DirectoryToolDetailSections
-          v-model:open-faq="openFaq"
-          :tool-name="tool.name"
-          :overview="tool.long"
-          :how-to-use="tool.detail.how_to_use"
-          :features="tool.detail.features"
-          :use-cases="tool.detail.use_cases"
-          :pros="tool.detail.pros"
-          :cons="tool.detail.cons"
-          :faqs="tool.detail.faqs"
-        />
-
-        <section v-if="!hasFeatures" id="features" class="doc-section">
-          <h2>{{ pick('功能', 'Features') }}</h2>
-          <p>{{ pick('这条收录没有功能部分。', FEATURES_EMPTY) }}</p>
-        </section>
-
-        <section id="pricing" class="doc-section">
-          <h2>{{ pick('定价', 'Pricing') }}</h2>
-          <p v-if="hasPricing">
-            <span v-if="tool.detail.pricing?.label">{{ tool.detail.pricing.label }}</span>
-            <a
-              v-if="tool.detail.pricing?.url"
-              :href="tool.detail.pricing.url"
-              rel="nofollow noopener"
-              target="_blank"
-            >{{ tool.detail.pricing.url }}</a>
-          </p>
-          <p v-else>{{ pick('这条收录没有定价部分。', PRICING_EMPTY) }}</p>
-        </section>
-
-        <section id="checked" class="doc-section">
-          <h2>{{ pick('本页核对了什么', 'What this page checked') }}</h2>
-          <p>
-            {{
-              pick(
-                '本页核对了提交者提供的公开名称、简短说明、分类、创客和链接。没有核对收入、排名、流量或 DR。这不是编辑背书。',
-                CHECKED_BLOCK,
-              )
-            }}
-          </p>
-        </section>
-      </div>
-
-      <DirectoryToolDetailSidebar :top-picks="topPicks" />
+        <div class="profile-content">
+          <DirectoryToolDetailSections :tool-name="tool.name" :overview="tool.long" :detail="tool.detail" />
+          <section id="faq">
+            <h2>{{ t('directory.detail.faq_title', { name: tool.name }) }}</h2>
+            <details v-for="faq in questions" :key="tool.slug + faq.q">
+              <summary>{{ faq.q }}<Icon name="chevron-down" :size="16" /></summary>
+              <p>{{ faq.a }}</p>
+            </details>
+          </section>
+          <section v-if="related.length" id="related">
+            <div class="section-heading">
+              <h2>{{ pick('同类产品', RELATED_HEADING) }}</h2>
+              <NuxtLink v-if="category" :to="localePath('/categories/' + category.slug)">
+                {{ t('directory.view_all') }} <Icon name="arrow-right" :size="14" />
+              </NuxtLink>
+            </div>
+            <div class="related-products">
+              <NuxtLink v-for="item in related" :key="item.slug" :to="localePath('/products/' + item.slug)">
+                <span class="related-logo"><ToolLogo :logo="item.logo" :name="item.name" :size="40" lazy decorative /></span>
+                <div><h3>{{ item.name }}</h3><p>{{ item.short }}</p></div>
+                <Icon name="arrow-right" :size="16" />
+              </NuxtLink>
+            </div>
+          </section>
+          <footer id="checked" class="profile-foot">
+            <p>{{ pick('产品资料来自公开信息。DirTool 收录或推广产品，不代表对产品进行独立认证或背书。', CHECKED_BLOCK) }}</p>
+            <a :href="'/products/' + slug + '.md'"><Icon name="file-text" :size="14" /> Markdown</a>
+          </footer>
+        </div>
+      </article>
+      <DirectoryToolDetailSidebar :key="slug" :tool="tool" :page-url="pageUrl" :same-week="sameWeek" :top-picks="topPicks" />
     </div>
-
-    <section v-if="related.length" id="related" class="mt-12">
-      <div class="flex items-baseline justify-between gap-4 pb-3">
-        <h2 class="text-lg font-semibold tracking-tight">
-          {{ pick('这一分类里的其他收录', RELATED_HEADING) }}
-        </h2>
-        <NuxtLink
-          v-if="category"
-          :to="localePath({ path: '/products', query: { category: category.slug } })"
-          class="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-muted-foreground transition hover:text-foreground"
-        >
-          <span>{{ t('directory.view_all') }}</span>
-          <Icon name="arrow-right" :size="14" />
-        </NuxtLink>
-      </div>
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <DirectoryToolCard v-for="item in related" :key="item.slug" :tool="item" />
-      </div>
-    </section>
   </div>
 </template>
+
+<style scoped>
+/* The browser and Nuxt both restore deep links. Avoid animating two
+   simultaneous jumps. Tab clicks still respect the user's motion setting. */
+:global(html:has(.product-profile)) { scroll-behavior: auto; }
+.product-profile {
+  --gutter: clamp(20px, 3vw, 34px);
+  --profile-accent: var(--accent-foreground);
+  max-width: 1216px;
+  margin: auto;
+  padding: 0 26px 56px;
+  overflow-wrap: anywhere;
+}
+:global(html:not(.dark) .product-profile) {
+  --muted: #f6f6f7; --border: #e5e5e8; --foreground: #151518;
+  --muted-foreground: #60616b; --profile-accent: #ae450c;
+  color: var(--foreground);
+}
+.profile-path,.profile-actions,.share-links,.profile-name,.profile-promotion,.profile-links,
+.profile-links > *,.profile-foot,.profile-foot a,.profile-content :deep(.section-heading),
+.profile-content :deep(.section-heading a),summary,.related-products a {
+  display: flex; align-items: center; gap: 8px;
+}
+.profile-path { height: 62px; color: var(--muted-foreground); font-size: 13px; }
+.profile-path a { flex-shrink: 0; }
+.profile-path span { color: var(--foreground); font-weight: 550; }
+.profile-path span,.related-products h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile-columns { display: grid; grid-template-columns: minmax(0,1fr) 304px; gap: 24px; }
+.profile-sheet { min-width: 0; border-radius: 20px; border: 1px solid var(--border); background: var(--card); box-shadow: 0 3px 9px #24140904; }
+.profile-hero { padding: var(--gutter) var(--gutter) 24px; position: relative; isolation: isolate; }
+.profile-hero::before,.profile-hero::after { content: ''; position: absolute; inset: 0; border-radius: 20px 20px 0 0; z-index: -1; }
+.profile-hero::before { background: radial-gradient(ellipse at 92% -25%, #ffb45730, transparent 65%); }
+.profile-hero::after { background: radial-gradient(#e99d684f .9px, transparent 1px) 0 0/13px 13px; mask-image: radial-gradient(ellipse at top right, black, transparent 63%); }
+.profile-identity { display: grid; grid-template-columns: auto minmax(0,1fr) auto; column-gap: 20px; row-gap: 6px; align-items: start; }
+.profile-logo,.related-logo { display: grid; place-items: center; border: 1px solid var(--border); background: var(--card); overflow: hidden; }
+.profile-logo { grid-row: 1 / 4; width: 80px; height: 80px; border-radius: 19px; box-shadow: 0 5px 14px #1616160b,0 2px 3px #16161607; padding: 7px; }
+.profile-logo :deep(img),.related-logo :deep(img) { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; }
+.profile-name { flex-wrap: wrap; gap: 4px 12px; }
+h1 { font-size: clamp(28px,3vw,36px); letter-spacing: -.045em; line-height: 1.15; font-weight: 730; }
+.profile-promotion { gap: 4px; font-size: 12px; line-height: 21px; padding: 1px 8px; border-radius: 7px; font-weight: 600; color: #884704; border: 1px solid #ffe1a1; background: #fff6dc; }
+.profile-promotion .paid-crown { width: 17px; height: 15px; }
+.profile-tagline,.profile-links { grid-column: 2; }
+.profile-tagline { font-size: 17px; line-height: 1.5; color: color-mix(in srgb, var(--foreground) 68%,var(--muted-foreground)); text-wrap: pretty; }
+.profile-links { font-size: 13px; flex-wrap: wrap; gap: 6px; margin-top: 6px; line-height: 1.45; }
+.profile-links > * { gap: 5px; }
+.profile-links span { margin-right: 5px; }
+.profile-links a { background: var(--muted); padding: 4px 8px; border-radius: 7px; font-size: 12px; }
+.profile-vote { grid-area: 1 / 3 / 4 / 4; position: relative; }
+.profile-vote :deep(.vote) {
+  flex-direction: column; gap: 2px; height: auto; min-width: 72px; cursor: pointer;
+  padding: 9px 10px 26px; background: var(--card); color: var(--foreground); border-radius: 14px;
+  font-size: 18px; font-weight: 680; line-height: 1.15; border: 1px solid var(--border); box-shadow: 0 2px 5px #17172509;
+}
+.profile-vote :deep(.vote:hover),.profile-vote :deep(.is-voted) { background: var(--accent); border-color: var(--primary); color: var(--profile-accent); }
+.profile-vote :deep(svg) { width: 18px; height: 18px; }
+.profile-vote > span { position: absolute; z-index: 2; inset: auto 0 8px; text-align: center; pointer-events: none; font-size: 11px; color: var(--muted-foreground); }
+.profile-actions { margin-top: 26px; justify-content: space-between; flex-wrap: wrap; }
+.profile-actions a,.share-links :deep(button) {
+  display: inline-flex; align-items: center; justify-content: center; border-radius: 10px;
+  min-height: 40px; min-width: 40px; gap: 7px; font-size: 13px; font-weight: 580; cursor: pointer;
+  background: var(--card); border: 1px solid var(--border); transition: background .15s;
+}
+.profile-actions .visit-site { background: var(--action); color: var(--action-foreground); border: 0; padding: 0 22px; font-size: 15px; min-height: 44px; }
+.profile-actions .visit-site:hover { background: var(--action-hover); }
+.share-links { flex-wrap: wrap; }
+.share-links b { font: bold 16px Arial,sans-serif; letter-spacing: -.04em; }
+.share-links :deep(button) { padding: 0 13px; }
+.share-links > :hover { background: var(--muted); }
+.profile-collections { margin-top: 16px; font-size: 13px; color: var(--muted-foreground); }
+.profile-shots { padding-inline: var(--gutter); }
+.profile-content { padding-inline: var(--gutter); }
+.profile-content :deep(section) { padding: 28px 0; scroll-margin-top: 32px; }
+.profile-content :deep(section + section),.profile-foot { border-top: 1px solid var(--border); }
+.profile-content :deep(h2) { font-size: 21px; font-weight: 680; line-height: 1.35; letter-spacing: -.03em; }
+.profile-content :deep(h2 + *:not(a)) { margin-top: 14px; }
+.profile-content :deep(.section-heading) { justify-content: space-between; flex-wrap: wrap; margin: 0 0 14px; }
+.profile-content :deep(.section-heading a),.profile-foot a { font-weight: 550; color: var(--profile-accent); font-size: 13px; gap: 4px; }
+.profile-path a:hover,.profile-links a:hover,.related-products a:hover { color: var(--profile-accent); }
+.profile-content :deep(.section-heading a:hover),.profile-foot a:hover { text-decoration: underline; }
+details + details { border-top: 1px solid var(--border); }
+summary { font-size: 15px; font-weight: 570; justify-content: space-between; padding: 15px 0; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary .ic, .related-products .ic { flex-shrink: 0; color: var(--muted-foreground); }
+details[open] .ic { transform: rotate(180deg); }
+details p { font-size: 15px; line-height: 1.75; padding-bottom: 16px; white-space: pre-line; color: var(--muted-foreground); }
+.related-products { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.related-products a { gap: 12px; padding: 15px; border: 1px dashed var(--border); border-radius: 12px; }
+.related-products a:hover { background: var(--muted); }
+.related-logo { width: 42px; height: 42px; border-radius: 11px; flex-shrink: 0; }
+.related-products a > div { min-width: 0; flex: 1; }
+.related-products h3 { font-size: 15px; font-weight: 640; }
+.related-products p { margin-top: 3px; font-size: 13px; line-height: 1.5; color: var(--muted-foreground); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.profile-foot { padding-block: 22px; justify-content: space-between; gap: 15px; font-size: 12px; line-height: 1.65; color: var(--muted-foreground); }
+/* Leave the full navigation in the drawer when the desktop links collide with search. */
+@media (min-width: 900px) and (max-width: 1359px) {
+  :global(.shell--topnav:has(.product-profile) .topbar__nav) { display: none; }
+}
+@media (max-width: 480px) {
+  :global(.shell--topnav:has(.product-profile) .topbar__search-wrap) { flex: 0 0 32px; }
+  :global(.shell--topnav:has(.product-profile) .search-trigger) { padding: 0; justify-content: center; }
+  :global(.shell--topnav:has(.product-profile) .search-trigger span) { display: none; }
+}
+@media (max-width: 370px) {
+  :global(.shell--topnav:has(.product-profile) .topbar__inner) { gap: 4px; padding-inline: 8px; }
+  :global(.shell--topnav:has(.product-profile) .topbar__actions .btn) { padding-inline: 6px; }
+  :global(.shell--topnav:has(.product-profile) .topbar__submit svg) { display: none; }
+}
+@media (max-width: 959px) {
+  .product-profile { max-width: 834px; }
+  .profile-columns { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 680px) {
+  .product-profile { padding: 0 12px 36px; --gutter: 18px; }
+  .profile-path { height: 50px; padding-inline: 3px; gap: 6px; }
+  .profile-hero { padding-bottom: 18px; }
+  .profile-identity { column-gap: 12px; row-gap: 12px; }
+  .profile-logo { grid-row: 1; width: 54px; height: 54px; border-radius: 14px; padding: 4px; }
+  .profile-name { align-self: center; }
+  h1 { font-size: clamp(21px,6.5vw,27px); letter-spacing: -.035em; }
+  .profile-promotion { padding: 0 5px; font-size: 10px; line-height: 18px; }
+  .profile-tagline,.profile-links { grid-column: 1 / -1; margin: 0; }
+  .profile-tagline { font-size: 16px; }
+  .profile-vote { grid-area: 1 / 3; }
+  .profile-vote :deep(.vote) { flex-direction: row; gap: 3px; min-width: 56px; padding: 8px 5px 23px; font-size: 16px; }
+  .profile-vote > span { font-size: 10px; bottom: 5px; }
+  .profile-actions { margin-top: 18px; gap: 8px; }
+  .share-links { gap: 6px; }
+  .share-links :deep(button),.share-links a { min-width: 36px; min-height: 40px; }
+  .share-links :deep(button) { padding: 0 9px; }
+  .profile-actions .visit-site { flex: 1; min-height: 42px; padding: 0 9px; font-size: 14px; }
+  .related-products { grid-template-columns: minmax(0,1fr); }
+  .profile-content :deep(section) { padding: 22px 0; }
+  .profile-content :deep(h2) { font-size: 19px; }
+  .profile-foot { flex-wrap: wrap; }
+}
+@media (max-width: 380px) {
+  .profile-actions .visit-site { flex-basis: 100%; }
+  .share-links { width: 100%; }
+  .share-links :deep(button) { flex: 1; }
+}
+</style>
