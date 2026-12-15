@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { bundleActive, LAUNCH_BUNDLE } from '~~/shared/content/pricing'
-import { centsLabel } from '~~/shared/content/campaign'
-import { effectiveAmountCents, effectiveAdCents } from '~~/shared/utils/pricing-effective'
+import { bundleActive } from '~~/shared/content/pricing'
+import { launchOffer, offerCountdown, offerDeadline, sidebarPeriod } from '~~/shared/utils/launch-offer'
 import { openAdWeeks, type AdAvailability } from '~/composables/useAds'
 
 const { pick, isZh } = useLang()
@@ -11,21 +10,12 @@ const candidate = ref('')
 const modal = ref<HTMLDialogElement>()
 const now = ref(Date.now())
 const active = computed(() => bundleActive(now.value))
-const total = centsLabel(LAUNCH_BUNDLE.cents)
-const separate = effectiveAmountCents('listing', 'boost') + effectiveAdCents('sidebar', 1)
-const saving = centsLabel(separate - LAUNCH_BUNDLE.cents)
+const { total, separate, saving } = launchOffer()
 const remaining = computed(() => {
-  const sec = Math.max(0, Math.floor((LAUNCH_BUNDLE.endsAt - now.value) / 1000))
-  const time = [Math.floor(sec / 3600) % 24, Math.floor(sec / 60) % 60, sec % 60]
-    .map(n => String(n).padStart(2, '0')).join(':')
-  return Math.floor(sec / 86400) + pick(' 天 ', 'd ') + time
+  const [days, ...time] = offerCountdown(now.value)
+  return days + pick(' 天 ', 'd ') + time.join(':')
 })
-function period(start: string) {
-  const date = new Date(start + 'T00:00:00Z')
-  const format = (day: Date) => day.toLocaleDateString(isZh.value ? 'zh-CN' : 'en-US',
-    { month: 'short', day: 'numeric', timeZone: 'UTC' })
-  return format(date) + ' – ' + format(new Date(date.getTime() + 6 * 86400000))
-}
+const period = (start: string) => sidebarPeriod(start, isZh.value)
 async function load() {
   if (!active.value) return
   const data = await $fetch<AdAvailability>('/api/ads/availability?slot=sidebar&weeks=1', { retry: 0 }).catch(() => null)
@@ -82,12 +72,12 @@ function choose() {
           <strong class="text-4xl tracking-tight">{{ total }}</strong>
           <div class="flex flex-col text-sm">
             <strong class="text-orange-800">{{ pick('省 ', 'Save ') }}{{ saving }}</strong>
-            <span class="text-xs text-stone-600">{{ pick('单买合计 ', 'Bought separately ') }}{{ centsLabel(separate) }}</span>
+            <span class="text-xs text-stone-600">{{ pick('单买合计 ', 'Bought separately ') }}{{ separate }}</span>
           </div>
         </div>
         <div class="rounded-xl bg-stone-950 p-3 text-center text-white">
           <p class="text-lg font-bold tabular-nums">{{ remaining }}</p>
-          <p class="text-xs text-stone-300">{{ pick('北京时间 2027 年 1 月 1 日零点截止', 'Ends Jan 1, 2027 at 00:00 UTC+8') }}</p>
+          <p class="text-xs text-stone-300">{{ pick('截止 ', 'Ends ') }}{{ offerDeadline(isZh) }}</p>
         </div>
         <label class="mt-5 block text-sm font-semibold" for="bundle-week">{{ pick('右栏档期 · 每周一个品牌', 'Sidebar week · one brand per week') }}</label>
         <select id="bundle-week" v-model="candidate" class="mt-2 w-full rounded-lg border border-stone-300 bg-white p-3">

@@ -108,7 +108,8 @@ function isActive(to: string) {
 const drawerOpen = ref(false)
 const drawerRoot = ref<HTMLElement | null>(null)
 const drawerTrigger = ref<HTMLButtonElement | null>(null)
-const searchOpen = ref(false)
+const searchOpen = useState('directory-search-open', () => false)
+const launchHome = computed(() => ['/', '/zh', '/zh/'].includes(route.path))
 let previousBodyOverflow = ''
 let drawerRestoreFocus: HTMLElement | null = null
 
@@ -348,7 +349,7 @@ watch(() => route.fullPath, () => {
 
   <BlackFridayBar :inert="drawerOpen" />
 
-  <div class="shell shell--topnav">
+  <div class="shell shell--topnav" :class="{ 'home-shell': launchHome }">
     <!-- ── Left rail ─────────────────────────────────────────────────────── -->
     <aside class="sidebar" :inert="drawerOpen">
       <div class="sidebar__brand">
@@ -427,7 +428,7 @@ watch(() => route.fullPath, () => {
             </button>
           </div>
 
-          <nav class="topbar__nav" :aria-label="pick('主导航', 'Primary')">
+          <nav v-if="!launchHome" class="topbar__nav" :aria-label="pick('主导航', 'Primary')">
             <NuxtLink class="topbar__link" :to="localePath('/')">{{ pick('发现', 'Discover') }}</NuxtLink>
             <NuxtLink class="topbar__link" :to="localePath('/products')">{{ pick('产品', 'Products') }}</NuxtLink>
             <NuxtLink class="topbar__link" :to="localePath('/apps')">{{ pick('应用', 'Apps') }}</NuxtLink>
@@ -650,6 +651,55 @@ watch(() => route.fullPath, () => {
 </template>
 
 <style scoped>
+.home-shell {
+  background: var(--background);
+  --home-width: 1460px;
+  --home-left: clamp(226px, 18vw, 264px);
+  --home-right: clamp(254px, 21vw, 302px);
+  --home-head: 62px;
+}
+.home-shell:not(.dark .home-shell) {
+  --background: #fff;
+  --foreground: #101013;
+  --border: #e4e4e8;
+  --muted: #f7f7f8;
+}
+.home-shell .topbar__submit { border-radius: 9px; background: #0b0b0d; color: white; font-weight: 580; }
+.home-shell .topbar__inner { height: var(--home-head); padding-inline: 18px; }
+.home-shell .topbar__actions { margin-left: auto; }
+.home-shell .topbar { border: 0; }
+@media (min-width: 1060px) {
+  .home-shell .topbar {
+    margin-left: calc(max(0px, (100% - var(--home-width)) / 2) + var(--home-left));
+    width: calc(min(100%, var(--home-width)) - var(--home-left) - var(--home-right));
+    border-inline: 2px dotted var(--border);
+  }
+  .home-shell .topbar__search-wrap, .home-shell .topbar__toggle { display: none; }
+  .home-shell .topbar__logo { display: flex; }
+  .home-shell .topbar__extras { display: flex; }
+  .home-shell .topbar__submit { order: 2; }
+  .home-shell .topbar__logo .brand span { font-size: 18px; font-weight: 760; }
+}
+@media (max-width: 1059px) {
+  .home-shell .topbar__inner { max-width: 820px; margin-inline: auto; padding-inline: 12px; }
+  .home-shell .topbar__toggle { display: grid; }
+}
+@media (max-width: 550px) {
+  .home-shell .topbar__search-wrap { flex: 0 0 32px; margin-left: auto; }
+  .home-shell .search-trigger { width: 32px; justify-content: center; padding: 0; border: 0; background: none; }
+  .home-shell .search-trigger span,.home-shell .search-trigger kbd { display: none; }
+  .home-shell .topbar__inner { gap: 4px; padding-inline: 8px; }
+  .home-shell .topbar__actions { gap: 4px; margin-left: 0; }
+  .home-shell .topbar__actions .btn { padding-inline: 10px; }
+}
+@media (max-width: 355px) {
+  .home-shell .brand img { width: 24px; height: 24px; }
+  .home-shell .brand { gap: 4px; }
+  .home-shell .topbar__actions .btn { padding-inline: 6px; }
+  .home-shell .topbar__submit svg { display: none; }
+  .home-shell .topbar__inner { padding-inline: 3px; }
+}
+
 .footer__quick {
   display: flex;
   flex-wrap: wrap;

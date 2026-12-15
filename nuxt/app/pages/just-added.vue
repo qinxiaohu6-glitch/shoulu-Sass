@@ -90,6 +90,7 @@ useSeo({
       </div>
 
       <aside class="rail">
+        <SponsorAdsSlot placement="listing" :limit="1" />
         <RailHeat />
         <TopPicks :limit="5" />
 

@@ -196,13 +196,23 @@ function centreActiveWeek() {
   el.scrollLeft += cur.left - wrap.left - (wrap.width - cur.width) / 2
 }
 
+// The home rails can change width after a client-side route transition
+// without a window resize. Re-centre after the final layout and on week changes.
+let railObserver: ResizeObserver | undefined
+watch(active, centreActiveWeek, { flush: 'post' })
 onMounted(() => {
   document.addEventListener('click', onDocClick)
   centreActiveWeek()
-  window.addEventListener('resize', centreActiveWeek)
+  if (railEl.value && typeof ResizeObserver !== 'undefined') {
+    railObserver = new ResizeObserver(centreActiveWeek)
+    railObserver.observe(railEl.value)
+  } else {
+    window.addEventListener('resize', centreActiveWeek)
+  }
 })
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocClick)
+  railObserver?.disconnect()
   window.removeEventListener('resize', centreActiveWeek)
 })
 </script>

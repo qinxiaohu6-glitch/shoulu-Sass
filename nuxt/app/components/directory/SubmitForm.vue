@@ -137,6 +137,8 @@ const submitting = ref(false)
 const drafting = ref(false)
 const drafted = ref(false)
 const bundleStart = ref('')
+// Only an explicit week selection on the homepage can populate this one-shot handoff.
+const homeBooking = useState<string>('home-bundle-week', () => '')
 watch(plan, () => { bundleStart.value = '' })
 const draftUrl = ref('')
 const fetchNote = ref('')
@@ -508,6 +510,10 @@ function appPlatformFromUrl(raw: string): AppPlatform | null {
 
 onMounted(() => {
   restoreDraft()
+  if (homeBooking.value) {
+    if (plan.value === 'boost' && bundleActive()) bundleStart.value = homeBooking.value
+    homeBooking.value = ''
+  }
   const incoming = urlFromQuery(route.query.url)
   if (!incoming) return
   reset()
@@ -785,6 +791,9 @@ function reset() {
 </script>
 
 <template>
+  <div v-if="!drafted && bundleStart" class="mb-6 max-w-3xl">
+    <DirectoryLaunchBundle v-model="bundleStart" />
+  </div>
   <form v-if="!drafted && !isAppListing" class="max-w-xl space-y-3" @submit.prevent="draftListing">
     <label for="draft-url" class="text-sm leading-none font-medium">{{ pick('产品网址', 'Product URL') }}</label>
     <input
