@@ -58,7 +58,7 @@ const items = computed(() => pageSlice(sorted.value, page.value))
 /** The category strip, in catalogue order — the source's `data.categories`. */
 const pills = computed(() =>
   liveCategories.value
-    .filter((entry) => entry.status !== 'deleted')
+    .filter((entry) => entry.status !== 'deleted' && all.value.filter(tool => tool.category === entry.slug).length >= 3)
     .map((entry) => ({ slug: entry.slug, name: localizeCategory(entry, lang.value).name })),
 )
 

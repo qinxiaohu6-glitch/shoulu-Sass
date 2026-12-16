@@ -1,0 +1,518 @@
+{
+  "agentos": {
+    "source": "https://tryagentos.net/pricing",
+    "hash": "d0abddfbbb4e9cb98b586e9aea1b7b991d726e5198ad7a9201208491e1a7f55b",
+    "label": "Free plan · Starter $20/month",
+    "pros": [
+      "Agents share a workspace for context and skills.",
+      "Teams can start using the workspace without a card."
+    ],
+    "cons": [
+      "The free allowance stops at 200 credits per month."
+    ]
+  },
+  "ai-clothes-changer": {
+    "source": "https://ai-clothes-changer.app/pricing/",
+    "hash": "c506c10ce81228f45b2e3a3bb06d5e2a46e8827dc2f1d2f36a9cf744820b20f1",
+    "label": "Credit packs · Monthly plans",
+    "pros": [
+      "A single purchase suits occasional outfit changes.",
+      "Recurring plans are available for regular photo work."
+    ],
+    "cons": [
+      "The one-credit signup allowance is limited to eligible accounts."
+    ]
+  },
+  "ai-face-swap-live": {
+    "source": "https://aifaceswaplive.com/pricing",
+    "hash": "654001c43e872502f1341c785bbac96c2909b783514f7fd6f674bfc222df0257",
+    "label": "USD 9.90/month · Credit packs available",
+    "pros": [
+      "A one-time pack suits short projects.",
+      "Monthly billing avoids a full-year commitment."
+    ],
+    "cons": [
+      "The advertised annual discount requires yearly billing."
+    ]
+  },
+  "ai-game-makers": {
+    "source": "https://aigamemakers.com/pricing",
+    "hash": "805ab608de128684929c983b3c0cbc2df5c7053b46e2b3f16c057536352525aa",
+    "label": "First game free · Paid plans from $9.99/month",
+    "pros": [
+      "New creators can build a complete Roblox game before paying.",
+      "The first project does not require a payment card."
+    ],
+    "cons": [
+      "The first-game offer requires signing in."
+    ]
+  },
+  "ai-ghost-mannequin": {
+    "source": "https://aighostmannequin.com/pricing",
+    "hash": "5e81bec0988a7745991ae1be3c3de4d985d66cb52e1f64c511c5dde8219478d8",
+    "label": "$9 for 40 credits · One-time purchase",
+    "pros": [
+      "Purchased credits carry forward without expiry.",
+      "Small stores can pay per batch of garment images."
+    ],
+    "cons": [
+      "The smallest listed pack requires buying 40 credits together."
+    ]
+  },
+  "aiphotofix": {
+    "source": "https://ai-photo-fix.com/pricing",
+    "hash": "9e7fb088d029ec38319bafd749d50c9087f2a152d85cb57a76a742dd65b68e81",
+    "label": "30-day passes · One-time credit packs",
+    "pros": [
+      "Purchased outputs include commercial rights.",
+      "Paid credit packs have no expiry date."
+    ],
+    "cons": [
+      "The pass covers 30 days and does not renew automatically."
+    ]
+  },
+  "audio-studio-ai": {
+    "source": "https://audiostudioai.com/pricing/",
+    "hash": "7a0ef05db285a5ca1a5e9be63329ff9ffc3904cb06ec1232adc02ef41c7a97d2",
+    "label": "$4.90 for 120 credits · $6.90/week · $15/month for 500 credits",
+    "pros": [
+      "A one-time pack covers occasional jobs.",
+      "Weekly billing is available for short production runs."
+    ],
+    "cons": [
+      "The entry monthly tier includes 500 credits, so larger projects need a higher budget."
+    ]
+  },
+  "brokenlinkchecker-app": {
+    "source": "https://brokenlinkchecker.app/pricing",
+    "hash": "249c078a08ee279c02bfa73210d6483dd51747fa620f1335670d6acc2d979ced",
+    "label": "$9.90 for 20,000 cloud checks · WordPress Basic $44.90/year",
+    "pros": [
+      "A one-time pack works for an occasional site audit.",
+      "Agencies can choose a separate WordPress tier."
+    ],
+    "cons": [
+      "The $9.90 pack covers cloud checks. WordPress Pro has a separate annual price."
+    ]
+  },
+  "busabase": {
+    "source": "https://busabase.com/pricing",
+    "hash": "be032220ba0853caf5a2867d08f55bd477d4d17b8c35d1f08f4fefec95d14ba3",
+    "label": "Free plan for self-hosting · Cloud $10/seat/month billed annually",
+    "pros": [
+      "Self-hosting carries no software fee.",
+      "Cloud adds shared spaces and a review queue."
+    ],
+    "cons": [
+      "The quoted Cloud rate requires annual billing per seat."
+    ]
+  },
+  "citewise": {
+    "source": "https://citewise.dev/en/pricing",
+    "hash": "52f9648ab59567e1110b977b981d4a4c76cfa339dcb954c7a5f4a1d9e99a6a10",
+    "label": "Free plan · Pro $19/month · Team $79/month",
+    "pros": [
+      "The initial checks require no payment card.",
+      "Separate credit packs can supplement a subscription."
+    ],
+    "cons": [
+      "The free plan covers 50 checks a month."
+    ]
+  },
+  "company-finders": {
+    "source": "https://companyfinders.com/pricing",
+    "hash": "85a026684d2ffb4f59918cb3278543d501b0f73512a3375257eb9d40ce45bf3a",
+    "label": "Pay as you go · $3 per 1,000 businesses · $1 minimum",
+    "pros": [
+      "An account is optional for a one-off list purchase.",
+      "A published ceiling caps the cost of a single list."
+    ],
+    "cons": [
+      "Even a small list incurs a $1 minimum charge."
+    ]
+  },
+  "dancepup": {
+    "source": "https://dancepup.com/pricing",
+    "hash": "55e21276677a070dc658bde5414905c8f4c6d3cf2088330852910661677c5edf",
+    "label": "$2.99 for one video · Plans from $9.99/month",
+    "pros": [
+      "One video can be purchased independently.",
+      "Recurring production can use a subscription or credit packs."
+    ],
+    "cons": [
+      "The advertised ten videos on the entry plan are an estimate."
+    ]
+  },
+  "deepcheck": {
+    "source": "https://deepcheck.dev/pricing",
+    "hash": "737ed7dd6f436edce90b65c4fd2a97671559c7242b2fff4612382cc09d3e1033",
+    "label": "One free search · $4.99 for 5 searches · $8.99 for 10",
+    "pros": [
+      "An initial public search is available without payment.",
+      "Packs carry no recurring fee."
+    ],
+    "cons": [
+      "Only one public search is included before a pack is needed."
+    ]
+  },
+  "deepswapai": {
+    "source": "https://deepswapai.com/pricing",
+    "hash": "3ca6f8ec5880a2ad06a59cd5cb381c6ee3c161309e26ce1e7e83a1bc969cdb12",
+    "label": "USD 19.99 for 600 credits · One-time purchase",
+    "pros": [
+      "Credits cover multiple media formats.",
+      "The calculator helps compare batch and video costs."
+    ],
+    "cons": [
+      "The entry pack requires a 600-credit purchase even for a small task."
+    ]
+  },
+  "describe-this-image-free-ai-image-descrip": {
+    "source": "https://describetheimage.com/pricing",
+    "hash": "17ee74bd0ead7fa5cb6ddadb9a4e88b177fda07eae03c691dc0888c6fc2c734e",
+    "label": "Signup credits · Packs from $4.99 · Plans from $9.99/month",
+    "pros": [
+      "One credit per image makes batch budgeting predictable.",
+      "Purchased packs do not expire."
+    ],
+    "cons": [
+      "Claiming the starter credits requires an account."
+    ]
+  },
+  "elf-on-screen": {
+    "source": "https://elfonscreen.com/pricing",
+    "hash": "5fdb68d4cc2a363e6e840493dd3a751a8a471f0b34a28636614cd4297b89cee8",
+    "label": "USD 4.99 per camera video · Glass videos from USD 9.99",
+    "pros": [
+      "Single clips do not require a subscription.",
+      "Families can buy three HD glass videos together."
+    ],
+    "cons": [
+      "The $9.99 glass-writing clip is limited to 480p."
+    ]
+  },
+  "email-validation-org": {
+    "source": "https://email-validation.org/pricing/",
+    "hash": "95b711d38f06488c70099053b2794424c05235c63d151cdb10ea13a0e1ce90b4",
+    "label": "USD 22 for 10,000 checks · One-time packs",
+    "pros": [
+      "Unknown verification results do not consume credits.",
+      "Buyers can size a pack to their mailing list."
+    ],
+    "cons": [
+      "Unused verification credits expire in 24 months."
+    ]
+  },
+  "fabbo": {
+    "source": "https://fabbo.ai/pricing",
+    "hash": "0ed65c3b2ebd515853d21388abfbbf44e84d8c594d06832e85191c3ccec67c23",
+    "label": "USD 10/month billed yearly · Credit packs available",
+    "pros": [
+      "Purchased packs remain available between projects.",
+      "The publisher offers three subscription tiers."
+    ],
+    "cons": [
+      "The advertised monthly rate assumes a full year of billing."
+    ]
+  },
+  "fancy-cafe-ai": {
+    "source": "https://aifancycafe.video/pricing",
+    "hash": "75f7f5d736631c18cfe451d6625ecad1d8be6588b28afcb5a1016c10fa2cb8cf",
+    "label": "USD 8.90 for 20 credits · Free previews",
+    "pros": [
+      "Users can preview the composition before spending credits.",
+      "A consistent 20 credits per video makes pack sizing straightforward."
+    ],
+    "cons": [
+      "The entry pack pays for a single 15-second video at 480p."
+    ]
+  },
+  "hotel-lobby-ai": {
+    "source": "https://aihotellobby.dev/pricing",
+    "hash": "068316a190b75222cd9498d0acca873a453d1cfe83ae7086dd81b4013c44731a",
+    "label": "$3.90 per 480p video · $6.90 for 720p · $9.90 for 1080p",
+    "pros": [
+      "The price is specified per output resolution.",
+      "Unused video allowances have no expiration date."
+    ],
+    "cons": [
+      "Full HD costs $9.90 per clip, over twice the base price."
+    ]
+  },
+  "hproxy": {
+    "source": "https://hproxy.com/pricing",
+    "hash": "f81c9dc3f4cf72be0e6f1378f427f51ef89f77c23ceb74be3f2338b30515b5b7",
+    "label": "Residential from $0.23/GB · Datacenter from $0.10/IP",
+    "pros": [
+      "Prepaid balances do not expire.",
+      "Usage billing suits intermittent demand."
+    ],
+    "cons": [
+      "Residential and datacenter options use different billing units, complicating direct cost comparisons."
+    ]
+  },
+  "hypemigo": {
+    "source": "https://hypemigo.com/pricing",
+    "hash": "72483aed04f35d15b775d5d11ed819efb0fc1aced8e793308d08492b4949050d",
+    "label": "One-time packs from $8.90 · 20 credits per video",
+    "pros": [
+      "Templates can be browsed before payment.",
+      "Drafts can be saved without paying for a render."
+    ],
+    "cons": [
+      "An MP4 render uses 20 credits even at 480p."
+    ]
+  },
+  "lazybooks": {
+    "source": "https://lazybooks.com/pricing",
+    "hash": "c8d7505ac8b7ed4015117df7bf28c945ac458de5fc577b324f2a5ffc66e3a297",
+    "label": "$19/month for 3 businesses · 30-day trial",
+    "pros": [
+      "One subscription covers several businesses.",
+      "The introductory period spans a month of bookkeeping."
+    ],
+    "cons": [
+      "A fourth business costs extra."
+    ]
+  },
+  "mailveri": {
+    "source": "https://mailveri.com/pricing",
+    "hash": "01347c5eddc2e142c304e7b6a10bdf0084193e6fed59b30cd3284307bfa1350a",
+    "label": "$9 for 10,000 checks · $59 for 100,000 checks",
+    "pros": [
+      "Unused checks carry over without expiry.",
+      "Signup includes up to 1,000 credits for evaluation."
+    ],
+    "cons": [
+      "The cost per check depends on the pack size."
+    ]
+  },
+  "nowah": {
+    "source": "https://nowah.xyz/pricing",
+    "hash": "1164cdff67e439f8f36895b00abfb4a5d78380b3441e6d7ba868f5d1c32d2cb9",
+    "label": "25 starter messages · Pro $24.99/month",
+    "pros": [
+      "The starter allowance supports testing a travel conversation.",
+      "Annual Pro includes eSIMs."
+    ],
+    "cons": [
+      "The introductory $79 year renews at $199."
+    ]
+  },
+  "o-translator": {
+    "source": "https://otranslator.com/en/pricing",
+    "hash": "4ef06158af42d6b30626c07ea6b75ad65e3e255a431e542eac453488a4f2080d",
+    "label": "USD 0.13 per credit · Minimum 15 credits",
+    "pros": [
+      "An occasional translation does not require monthly billing.",
+      "Credit purchases carry no contract commitment."
+    ],
+    "cons": [
+      "A purchase requires at least 15 credits."
+    ]
+  },
+  "oldphotolive-ai": {
+    "source": "https://oldphotoliveai.com/pricing",
+    "hash": "99de0623049ac8d8edbfc1411dea2fa19b2949d95b6d8a9f7d4eba67c6d52b60",
+    "label": "USD 1.99 per photo · Packs available",
+    "pros": [
+      "The resulting photo has no watermark.",
+      "A confirmed technical failure qualifies for a retry at no charge."
+    ],
+    "cons": [
+      "The lower per-photo rate requires buying a pack."
+    ]
+  },
+  "oraclip": {
+    "source": "https://oraclip.com/pricing",
+    "hash": "8eae4bca4962215cd62f255a08e7eddc85ced173d642e2d2e405abbb8be958a6",
+    "label": "Lite $9.90/month or $8.90/month billed yearly",
+    "pros": [
+      "One-off packs can accommodate short video projects.",
+      "The Lite tier offers month-to-month billing."
+    ],
+    "cons": [
+      "The lower advertised rate requires annual billing."
+    ]
+  },
+  "ordogrid": {
+    "source": "https://ordogrid.com/en/pricing",
+    "hash": "da1a684ae97ce836816a6b5a8e09533bb0bd79ac870c159820031f9c21644e9f",
+    "label": "Free plan · Starter €9/month excluding VAT",
+    "pros": [
+      "Receiving Peppol invoices is unlimited on the free tier.",
+      "No payment card is required to start."
+    ],
+    "cons": [
+      "The free plan allows only one outgoing invoice per month."
+    ]
+  },
+  "pokerchip-live": {
+    "source": "https://pokerchip.live/pricing",
+    "hash": "28716e3bc8def7556c3d672fbdfb5ba13efc0198706dbf7e55489dd03361e023",
+    "label": "Free plan with ads · Pro removes ads",
+    "pros": [
+      "The free plan supports multiple game rooms.",
+      "Players can track chips and settle in real time."
+    ],
+    "cons": [
+      "Free rooms accommodate up to eight people and keep seven days of history."
+    ]
+  },
+  "reelboop": {
+    "source": "https://reelboop.com/pricing",
+    "hash": "025f14d8892b745a3d5288533803e21f4d30a051523288e0eeabdb8d8ba6f409",
+    "label": "USD 9.90/month for 200 credits · One-time packs from USD 15",
+    "pros": [
+      "Each tool displays the credit cost before generation.",
+      "An occasional creator can buy a single pack."
+    ],
+    "cons": [
+      "The monthly entry plan provides 200 credits, so output count depends on the chosen tool."
+    ]
+  },
+  "removetext-video": {
+    "source": "https://removetext.video/pricing",
+    "hash": "ebb5122e4d463f9abb25170b2239a21849ac82c1522b280c705a10aabec5d88a",
+    "label": "20 signup credits · 300 credits for $6.90 · Monthly and annual plans",
+    "pros": [
+      "Signup credits let users try a cleanup workflow.",
+      "A single pack can cover an occasional project."
+    ],
+    "cons": [
+      "Credit consumption depends on source dimensions and processing mode."
+    ]
+  },
+  "scifig": {
+    "source": "https://scifig.ai/pricing",
+    "hash": "40489b82d50186d12f4acbfcf061dce282b68e46269a91d42e568bf3ba05c963",
+    "label": "Free plan · Paid from $19.90 monthly or $100 annually",
+    "pros": [
+      "Figure labels remain editable.",
+      "Paid credits carry over without expiry."
+    ],
+    "cons": [
+      "The lowest advertised monthly equivalent requires an annual purchase."
+    ]
+  },
+  "secret-santa-generator": {
+    "source": "https://secretsanta.best/pricing",
+    "hash": "8ec47d6b88e7136361a0af8821f049bd21b7dcb957ab0778d07814bbc0ea6253",
+    "label": "Free plan · Pro $2.99 per draw",
+    "pros": [
+      "The free draw supports exclusions and wish lists.",
+      "Participants can join through QR sharing."
+    ],
+    "cons": [
+      "Redrawing after claims begin and printing pairing cards require Pro."
+    ]
+  },
+  "slidesong": {
+    "source": "https://slidesong.io/pricing/",
+    "hash": "fa4614ad7c4c954dfc74aa2b3da79cc3b23c64b47c8a23aea3ff56b30605e701",
+    "label": "Free plan · USD 9.90 for one paid project · USD 29.90 for five",
+    "pros": [
+      "Single-project pricing suits one event.",
+      "A five-project bundle lowers the cost per slideshow."
+    ],
+    "cons": [
+      "Free exports are watermarked and limited to 720p."
+    ]
+  },
+  "stylemirror-ai": {
+    "source": "https://stylemirrorai.com/pricing",
+    "hash": "b953b0a28df341f3b9d99276427f7c83adff752d427973b03ceee0f8e2b585d0",
+    "label": "Pro $9/month · Ultra $29/month · One-time credit packs",
+    "pros": [
+      "Pricing per image makes batch costs easy to estimate.",
+      "Individual packs accommodate occasional sessions."
+    ],
+    "cons": [
+      "Each generated image uses ten credits, including additional variations."
+    ]
+  },
+  "stylmorph": {
+    "source": "https://stylmorph.com/pricing",
+    "hash": "282be9802ebc77b09c0cb1686910512cba4fe36d802bfffeda13885dbcb28634",
+    "label": "USD 6.99 for a starter pack · First image free",
+    "pros": [
+      "The first transformation is available before purchase.",
+      "Purchased credits do not expire."
+    ],
+    "cons": [
+      "The introductory allowance covers only one image."
+    ]
+  },
+  "superlurk": {
+    "source": "https://superlurk.com/pricing",
+    "hash": "ef3f4a70d166602907b1aeee5d12edcd26c67b966d51e6b340ae89fa67012e12",
+    "label": "USD 29 starting plan · 10 trial credits",
+    "pros": [
+      "A cost preview appears before each search.",
+      "Users can compare plans by history and monitoring needs."
+    ],
+    "cons": [
+      "The trial has a ten-credit budget, and search costs vary."
+    ]
+  },
+  "tallyclip": {
+    "source": "https://www.tallyclip.com/pricing",
+    "hash": "9bc1999260ec1c6668a1717a3fe621b0c3579dd82df221e5a84ab9533351ac98",
+    "label": "USD 29/month or USD 174/year · 500 pages/month on entry plan",
+    "pros": [
+      "Every paid tier includes exports.",
+      "Excel, CSV and QBO support different bookkeeping workflows."
+    ],
+    "cons": [
+      "The entry plan has a monthly limit of 500 pages."
+    ]
+  },
+  "tancky-ai": {
+    "source": "https://tancky.io/pricing",
+    "hash": "dd520c1a5e885ca09ca2a76e44d046460d1e97674effe08f545d54a80a7cae4b",
+    "label": "Credit packs from $4.99 · Three subscription tiers",
+    "pros": [
+      "Purchased packs remain usable between projects.",
+      "Batch generation supports multi-image work."
+    ],
+    "cons": [
+      "A one-time credit purchase starts at $4.99."
+    ]
+  },
+  "videosi": {
+    "source": "https://videosi.io/pricing",
+    "hash": "7ac3bba6c6e0373ec2c591e7b9d3c7811df791b37763566d39eb0c6fa4b1e8e0",
+    "label": "Subscriptions from $29.90/month",
+    "pros": [
+      "Unused credits carry forward.",
+      "Users can choose monthly or yearly billing."
+    ],
+    "cons": [
+      "A standard video consumes ten credits, so multiple versions increase usage."
+    ]
+  },
+  "vignra": {
+    "source": "https://blurbackground.vip/pricing",
+    "hash": "54cc8c4b75a563f66ede81e74595dc67fe28b1cc95faf3b4999cffb68932e864",
+    "label": "$2.99 for 10 AI Refined images",
+    "pros": [
+      "The advanced blur pass is available as a one-off purchase.",
+      "Users can try local processing before buying an AI pack."
+    ],
+    "cons": [
+      "Anonymous users have 20 local attempts per 24 hours."
+    ]
+  },
+  "zombie-trend": {
+    "source": "https://zombietrend.net/pricing",
+    "hash": "36c09f6c1b3eb0eda917fbf57fee618035da192460fe0376ef3f4fce8793c07d",
+    "label": "$4.99 for a standard clip · $9.90 for three standard clips or one HD",
+    "pros": [
+      "Credits apply across story templates.",
+      "Packs do not start a subscription."
+    ],
+    "cons": [
+      "The starter pack covers just one HD video and expires after 12 months."
+    ]
+  }
+}

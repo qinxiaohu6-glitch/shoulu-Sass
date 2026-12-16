@@ -68,10 +68,18 @@ export function withProductNotes(tool: Tool): Tool {
   return {
     ...translated,
     short_en: 'Desktop app licensing and billing',
-    long_en: 'UnionUser gives desktop developers a way to sell software and manage access after purchase. Set trial and device limits for each plan, verify licenses offline and let customers move their licenses when they switch computers.',
-    long_zh: 'UnionUser 帮助桌面软件开发者管理从试用、购买到换机的整个授权流程。开发者可以为不同套餐设置使用权限，用户即使离线也能验证许可证，换电脑时还能自行迁移授权。',
+    long_en: 'UnionUser manages licensing and billing for desktop software. A developer can issue a license after purchase, set the number of devices a customer may activate and decide which features belong to each plan. The desktop client can verify a signature with a public key, so a user can keep working when the device is offline. Customers who replace a computer can release the old activation through a self-service portal. For a team evaluating the service, the most important variables are the number of products, the number of active licenses and whether the app needs automated payments or self-service trials. The free Developer tier supports one product, while Pro adds Stripe payments and trial management.',
+    long_zh: 'UnionUser 为桌面软件提供授权与计费服务。开发者可以在用户购买后签发许可证，设置可激活的设备数量，并按套餐分配功能。客户端通过公钥验证签名，设备离线时仍可检查授权。用户更换电脑后，可以在自助门户中释放旧设备的激活记录。选型时建议先核对产品数量、活跃许可证规模，以及是否需要自动收款和自助试用。免费开发者方案适用于一个产品，Pro 方案增加了 Stripe 收款和试用管理。',
     detail_en: {
       ...detail, features: licensing.map(row => row.en),
+      reviewed_on: '2026-12-16',
+      use_cases: [
+        { title: 'Indie desktop releases', desc: 'Issue keys for a first app and let buyers move their activation to another computer.' },
+        { title: 'Paid upgrades', desc: 'Use plan entitlements to unlock premium features for customers after checkout.' },
+      ],
+      pros: ['Offline signature checks keep the signing secret off customer devices.', 'Customers can release an old device without opening a support ticket.'],
+      cons: ['The free tier covers one product and up to 100 active licenses.', 'Stripe payments and self-signup trials require a paid plan.'],
+      how_to_use: [...(detail.how_to_use || []), 'The publisher offers a 31-day Pro trial. Test device transfers and offline verification before moving existing licenses.'],
       faqs: originalFaqs ?? [
         { q: 'Can a desktop app verify a license without internet access?', a: 'Yes. The app can verify the license signature locally with an Ed25519 public key.' },
         { q: 'How do customers switch computers?', a: 'Customers can transfer a license to another device through the self-service portal, subject to the plan’s device limit.' },
@@ -79,6 +87,14 @@ export function withProductNotes(tool: Tool): Tool {
     },
     detail_zh: {
       ...detail, pricing: translatedPrice, features: licensing.map(row => row.zh),
+      reviewed_on: '2026-12-16',
+      use_cases: [
+        { title: '发布首款桌面应用', desc: '签发许可证，并让购买者自行将授权转移到新设备。' },
+        { title: '付费功能升级', desc: '通过套餐权限，在付款后为客户解锁高级功能。' },
+      ],
+      pros: ['离线验签无需将签名私钥分发到客户设备。', '客户可以自行释放旧设备，无需提交工单。'],
+      cons: ['免费版限一个产品和 100 个活跃许可证。', 'Stripe 收款和用户自助试用需要付费方案。'],
+      how_to_use: ['开发商提供 31 天 Pro 试用期。迁移现有许可证前，可先测试设备转移和离线验签。'],
       faqs: originalFaqs ?? [
         { q: '用户离线时还能验证许可证吗？', a: '可以。应用可使用内置的 Ed25519 公钥在本地验证许可证签名。' },
         { q: '用户更换电脑后，如何迁移授权？', a: '用户可以登录自助服务门户，将许可证迁移到新设备。可用设备数量取决于所购买的套餐。' },

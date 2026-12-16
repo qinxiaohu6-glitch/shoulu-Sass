@@ -83,9 +83,6 @@ type CatalogIndex = {
   cats: Set<string>
   /** Tags are stored by their English name ("API"), not their slug. */
   tags: Set<string>
-  /** Domains already in the curated catalogue — a submission may not shadow one. */
-  taken: Set<string>
-  slugs: Set<string>
 }
 
 let index: CatalogIndex | null = null
@@ -95,7 +92,6 @@ function catalogIndex(): CatalogIndex {
   const data = catalogJson as unknown as {
     categories: { slug: string }[]
     tags: { name_en: string }[]
-    tools: { slug: string; url: string }[]
   }
   const cats = new Set<string>()
   for (const c of data.categories) if (c.slug) cats.add(c.slug)
@@ -103,15 +99,7 @@ function catalogIndex(): CatalogIndex {
   const tags = new Set<string>()
   for (const t of data.tags) if (t.name_en) tags.add(t.name_en)
 
-  const taken = new Set<string>()
-  const slugs = new Set<string>()
-  for (const tool of data.tools) {
-    const d = domainOf(tool.url || '')
-    if (d) taken.add(d)
-    if (tool.slug) slugs.add(tool.slug)
-  }
-
-  index = { cats, tags, taken, slugs }
+  index = { cats, tags }
   return index
 }
 
@@ -269,9 +257,6 @@ export function validate(payload: unknown): CleanSubmission {
   // an identity. Websites retain the original domain-based duplicate rule.
   const candidateUrl = listing_type === 'app' ? app_stores[0]!.storeUrl : body.url || body.website
   const [url, domain] = cleanUrl(candidateUrl)
-  if (listing_type === 'website' && cat.taken.has(domain)) {
-    throw new SubmissionError('already_listed', 'url', domain)
-  }
 
   // Plan is read before the copy is measured, because the tier decides whether
   // a length floor applies at all. See `submit-limits.ts`: a buyer who is
@@ -484,8 +469,15 @@ async function rememberedSlug(db: Db, domain: string): Promise<string> {
 /** Catalogue slugs, reserved routes and other live submissions all block a slug. */
 async function slugIsFree(db: Db, slug: string): Promise<boolean> {
   if (!slug) return false
-  if (catalogIndex().slugs.has(slug) || isReservedProductSlug(slug)) return false
-  const hit = await db.prepare('SELECT 1 AS x FROM submissions WHERE slug = ?').bind(slug).first()
+  if (isReservedProductSlug(slug)) return false
+  // A retired preset has no bundled row. Do not let a paying publisher
+  // inherit its 410, or shadow an existing listing edited in the directory.
+  const hit = await db.prepare(
+    `SELECT 1 AS x FROM submissions WHERE slug = ?
+     UNION ALL SELECT 1 FROM dir_tool WHERE slug = ? AND status <> 'deleted'
+     UNION ALL SELECT 1 FROM tool_overrides WHERE slug = ? AND (hidden = 1 OR removed = 1)
+     LIMIT 1`,
+  ).bind(slug, slug, slug).first()
   return !hit
 }
 
@@ -500,17 +492,8 @@ async function uniqueSlug(db: Db, name: string, domain: string, identityFallback
 
   let candidate = base
   let n = 2
-  // The catalogue's own slugs are reserved too, so a submission can never
-  // shadow a page that already exists.
-  while (catalogIndex().slugs.has(candidate) || isReservedProductSlug(candidate)) {
-    candidate = `${base}-${n++}`
-  }
-  // eslint-disable-next-line no-constant-condition
-  while (true) {
-    const hit = await db.prepare('SELECT 1 AS x FROM submissions WHERE slug = ?').bind(candidate).first()
-    if (!hit && !isReservedProductSlug(candidate)) return candidate
-    candidate = `${base}-${n++}`
-  }
+  while (!(await slugIsFree(db, candidate))) candidate = `${base}-${n++}`
+  return candidate
 }
 
 export type CreateOptions = {
@@ -785,6 +768,9 @@ function parseDetail(raw: unknown): DetailBlock {
     let pricingUrl = String(value.pricing?.url ?? '').trim().slice(0, 300)
     if (pricingUrl && !/^https:\/\//i.test(pricingUrl)) pricingUrl = ''
     return {
+      ...(typeof value.content_modified === 'string' ? { content_modified: value.content_modified } : {}),
+      ...(typeof value.overview === 'string' ? { overview: value.overview.slice(0, 1600) } : {}),
+      ...(typeof value.reviewed_on === 'string' ? { reviewed_on: value.reviewed_on } : {}),
       how_to_use: lines(value.how_to_use),
       features: pairs(value.features),
       use_cases: pairs(value.use_cases),
@@ -818,6 +804,7 @@ function safeShots(raw: unknown): string[] {
 
 function hasDetail(block: DetailBlock): boolean {
   return (
+    Boolean(block.overview || block.content_modified || block.reviewed_on) ||
     block.how_to_use.length > 0 ||
     block.features.length > 0 ||
     block.use_cases.length > 0 ||
@@ -1019,9 +1006,14 @@ export async function listPublishedTools(
   db: Db,
   limit = 500,
   listingType: 'website' | 'app' = 'website',
+  cardsOnly = false,
 ): Promise<Tool[]> {
+  // Public directory cards need neither full reviews nor private submission columns.
+  const columns = cardsOnly
+    ? 'slug, name, short, url, logo, category, tags, plan, paid_at, created_at, reviewed_at, maker, status, listing_type, link_follow, shots'
+    : '*'
   const { results } = await db
-    .prepare(`SELECT * FROM submissions WHERE ${PUBLIC_SQL} AND listing_type = ? ORDER BY created_at DESC LIMIT ?`)
+    .prepare(`SELECT ${columns} FROM submissions WHERE ${PUBLIC_SQL} AND listing_type = ? ORDER BY created_at DESC LIMIT ?`)
     .bind(listingType, Math.max(1, Math.min(2000, limit)))
     .all<SubmissionRow>()
 

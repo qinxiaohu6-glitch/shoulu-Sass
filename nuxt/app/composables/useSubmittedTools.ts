@@ -2,7 +2,7 @@ import type { ComputedRef } from 'vue'
 import type { LocalizedTool, Tool } from '~~/shared/types/catalog'
 
 /**
- * Live submissions, shaped like catalogue tools.
+ * Published submissions and editor-only listings, without review bodies.
  *
  * Fetched once per navigation and shared through the payload, so the homepage,
  * the listing and a category page never pay for the same query twice. Callers
@@ -23,15 +23,17 @@ export async function useSubmittedTools(
   // live site while looking complete locally.
   const requestFetch = useRequestFetch()
 
-  const { data } = await useAsyncData<Tool[]>(
+  const { data, error } = await useAsyncData<Tool[]>(
     opts.key ?? 'submitted-tools',
     async () => {
       try {
-        const res = await requestFetch<{ ok: boolean; tools?: Tool[] }>('/api/tools')
+        const res = await requestFetch<{ ok: boolean; tools?: Tool[] }>('/api/tools?view=cards')
         return res?.tools ?? []
       } catch {
-        // The curated catalogue is still a complete directory; losing the
-        // newest listings is a smaller failure than an error page.
+        // Do not let crawlers index an empty directory during a database outage.
+        if (import.meta.server) {
+          throw createError({ statusCode: 503, statusMessage: 'Directory temporarily unavailable' })
+        }
         return []
       }
     },
@@ -42,5 +44,6 @@ export async function useSubmittedTools(
     },
   )
 
+  if (import.meta.server && error.value) throw error.value
   return computed(() => (data.value ?? []).map((tool) => localizeTool(tool, lang.value)))
 }

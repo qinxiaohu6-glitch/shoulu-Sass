@@ -7,7 +7,7 @@ import { liveRankingRows } from '~~/shared/utils/archive-rows'
 import { breadcrumbSchema, itemListSchema } from '~~/shared/utils/schema'
 
 const { lang, pick } = useLang()
-const localePath = useLocalePath()
+const localePath = usePublicPath()
 const route = useRoute()
 const router = useRouter()
 const { categories: liveCategories } = useDirectoryMeta()
@@ -36,13 +36,6 @@ const directory = computed(() =>
 
 function toolOf(slug: string) {
   return directory.value.find((tool) => tool.slug === slug)
-}
-
-function logoSrc(slug: string): string {
-  const logo = toolOf(slug)?.logo ?? ''
-  if (!logo) return `/assets/img/icons/${slug}.png`
-  if (/^https?:\/\//i.test(logo)) return logo
-  return logo.startsWith('/') ? logo : `/${logo}`
 }
 
 function shortWeek(id: string): string {
@@ -304,13 +297,7 @@ useHead({ script: schemaScripts })
               <td>
                 <NuxtLink class="rank-tool" :to="localePath(`/products/${row.slug}`)">
                   <span class="tool-icon" style="width: 32px; height: 32px">
-                    <img
-                      :src="logoSrc(row.slug)"
-                      alt=""
-                      width="32"
-                      height="32"
-                      loading="lazy"
-                    >
+                    <ToolLogo :logo="toolOf(row.slug)?.logo || ''" :name="row.name" :size="32" lazy decorative />
                   </span>
                   <span>
                     <!-- Every row here has a live listing (see `rowsOf`), so

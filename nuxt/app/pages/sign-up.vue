@@ -71,7 +71,7 @@ useSeo({
       </p>
     </div>
 
-    <form v-else class="grid gap-4" @submit.prevent>
+    <div v-else class="grid gap-4">
       <div v-if="hasSocial" class="grid gap-3">
         <AuthSocialButton
           v-if="googleEnabled"
@@ -98,7 +98,7 @@ useSeo({
         are all inside `emailEnabled` in the source. Off on this build — see
         `useAuthConfig`. The `inviteCodeRequired` flag is wired the same way.
       -->
-      <template v-if="emailEnabled">
+      <form v-if="emailEnabled" class="grid gap-4" @submit.prevent>
         <AuthField id="signup-name" :label="pick('姓名', 'Name')" :placeholder="pick('输入姓名', 'Enter your name')" required />
         <AuthField id="signup-email" type="email" :label="pick('邮箱', 'Email')" :placeholder="pick('输入邮箱地址', 'Enter your email')" required />
         <AuthField id="signup-password" type="password" :label="pick('密码', 'Password')" :placeholder="pick('输入密码', 'Enter your password')" required />
@@ -122,7 +122,7 @@ useSeo({
             {{ pick('登录', 'Sign In') }}
           </NuxtLink>
         </p>
-      </template>
+      </form>
       <p class="auth-switch">
         {{ pick('已经有账号？', 'Already have an account?') }}
         <NuxtLink :to="`${localePath('/sign-in')}${switchQuery}`">
@@ -135,7 +135,7 @@ useSeo({
         {{ pick('和', 'and') }}
         <NuxtLink :to="localePath('/privacy-policy')">{{ pick('隐私政策', 'Privacy') }}</NuxtLink>{{ pick('。', '.') }}
       </p>
-    </form>
+    </div>
   </AuthShell>
 </template>
 

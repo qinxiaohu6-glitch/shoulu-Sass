@@ -75,7 +75,12 @@ test('every surface that renders an archive uses the filter', () => {
 test('a retired address redirects instead of 404ing', () => {
   const endpoint = read('../../server/api/directory/[slug].get.ts')
   assert.match(endpoint, /reason: 'moved', to: target/)
-  assert.match(endpoint, /FROM product_slug_alias WHERE slug = \?/)
+  assert.match(endpoint, /await movedTo\(db, slug\)/)
+  const aliases = read('../../server/utils/product-alias.ts')
+  assert.match(aliases, /FROM product_slug_alias a/)
+  assert.match(aliases, /JOIN submissions s ON a.domain=s.domain/)
+  assert.match(aliases, /a.slug=\? AND s.slug<>a.slug AND s.status='approved'/)
+  assert.match(aliases, /hidden=1 OR removed=1/)
 
   const page = read('../../app/pages/products/[slug].vue')
   assert.match(page, /reason === 'moved'/)

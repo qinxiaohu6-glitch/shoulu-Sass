@@ -9,13 +9,12 @@
  * (weekly UTC board, Free + Boost, permanent page); we do not promise
  * traffic, votes or search rank on any platform.
  */
-import { effectiveQuote } from '~~/shared/utils/pricing-effective'
-import { breadcrumbSchema, faqPageSchema } from '~~/shared/utils/schema'
+import { breadcrumbSchema, faqPageSchema, itemListSchema, schemaJson } from '~~/shared/utils/schema'
 import { LAUNCH_PLATFORMS } from '~~/shared/content/launch-platforms'
 
 const { pick, isZh } = useLang()
 const localePath = useLocalePath()
-const boostLabel = computed(() => effectiveQuote('listing', 'boost').priceLabel)
+const { data: comparisons } = await useFetch('/api/comparisons')
 
 type Row = {
   /** Empty for this site's own row; the segment under /alternatives/ otherwise. */
@@ -81,8 +80,8 @@ const faq = computed(() => [
   {
     q: { zh: '发布站对 SEO 有帮助吗？', en: 'Do launch sites help SEO?' },
     a: {
-      zh: '可能有。每次发布都会得到一个指向你网站的产品页。本站的付费提交是永久 dofollow 链接；每个产品页都可以被搜索引擎收录。我们不承诺任何排名、流量或权重提升。',
-      en: 'They can. Each launch gives you a product page that links to your website. Fast-Track includes a permanent dofollow backlink. Each published product page is eligible for indexing. We do not promise any ranking, traffic or domain-authority outcome.',
+      zh: '产品页可以帮助读者了解用途和找到官网。搜索引擎自行决定是否收录及如何排序。',
+      en: 'A product page helps readers evaluate the software and find the official site. Search engines decide which pages to index and how to rank them.',
     },
   },
   {
@@ -98,12 +97,12 @@ const openFaq = ref<number | null>(null)
 
 useSeo({
   title: computed(() =>
-    pick('Product Hunt 替代品与发布平台对比 · DirTool', 'Product Hunt alternatives & launch platforms · DirTool'),
+    pick('软件替代方案与发布平台对比 · DirTool', 'Software & Product Hunt Alternatives | DirTool'),
   ),
   description: computed(() =>
     pick(
       '对比主流产品发布平台的发布节奏与适合人群，以及如何用每周榜单做多站点发布。',
-      'Compare launch platforms by rhythm and best fit, and how to run a multi-site launch with a weekly board.',
+      'Compare AI software by use case, pricing and free access. Explore launch platforms including Product Hunt and weekly directories.',
     ),
   ),
 })
@@ -115,6 +114,13 @@ useSeo({
  */
 useHead({
   script: [
+    {
+      type: 'application/ld+json',
+      innerHTML: computed(() => schemaJson(itemListSchema('Comparisons', [
+        ...(comparisons.value || []).map(group => ({ name: group.subject.name, path: '/alternatives/' + group.subject.slug })),
+        ...LAUNCH_PLATFORMS.map(group => ({ name: group.name, path: localePath('/alternatives/' + group.slug) })),
+      ]))),
+    },
     {
       type: 'application/ld+json',
       innerHTML: computed(() =>
@@ -153,7 +159,7 @@ useHead({
 
     <header class="alt-head">
       <p class="alt-kicker">{{ pick('发布平台', 'LAUNCH PLATFORMS') }}</p>
-      <h1>{{ pick('Product Hunt 替代品', 'Product Hunt alternatives') }}</h1>
+      <h1>{{ pick('软件与发布平台对比', 'Software and launch platform alternatives') }}</h1>
       <p class="alt-lead">
         {{
           pick(
@@ -172,6 +178,16 @@ useHead({
       </p>
     </header>
 
+    <section v-if="comparisons?.length" class="my-8" aria-labelledby="tool-comparisons">
+      <h2 id="tool-comparisons" class="alt-h2">{{ pick('按使用场景对比软件', 'Compare software by task') }}</h2>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <NuxtLink v-for="group in comparisons" :key="group.subject.slug" :to="'/alternatives/' + group.subject.slug"
+          class="rounded-xl border p-4 hover:bg-muted">
+          <strong>{{ group.subject.name }} {{ pick('替代方案（英文）', 'alternatives') }} →</strong>
+          <p class="mt-2 text-sm text-muted-foreground">{{ group.rows.map(item => item.name).join(' · ') }}</p>
+        </NuxtLink>
+      </div>
+    </section>
     <section class="alt-table-wrap" aria-labelledby="alt-compare-title">
       <h2 id="alt-compare-title" class="alt-h2">{{ pick('平台对比', 'Compare platforms') }}</h2>
       <div class="alt-table-scroll">
@@ -249,8 +265,8 @@ useHead({
       <p>
         {{
           pick(
-            `提交一次 ${boostLabel}，包含永久 dofollow 反链。`,
-            `Submit once for ${boostLabel}. It includes a permanent dofollow backlink.`,
+            `介绍产品的目标用户、使用场景和价格。`,
+            `Help readers understand who your product serves, how it works and what it costs.`,
           )
         }}
       </p>

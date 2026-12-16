@@ -86,7 +86,7 @@ const metaDescription = computed(() => pick(
   `Explore ${total.value} ${category.value.name} listings on DirTool. Compare features, meet the makers and visit product websites. ${category.value.desc || ''}`,
 ).trim().slice(0, 165))
 
-const { canonical } = useSeo({ title: metaTitle, description: metaDescription, page })
+const { canonical } = useSeo({ title: metaTitle, description: metaDescription, page, noindex: () => total.value < 3 })
 useHead(() => ({
   script: [{
     type: 'application/ld+json',

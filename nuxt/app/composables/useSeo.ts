@@ -11,6 +11,7 @@
  * listing without Chinese copy is: see `zhTwin` below.
  */
 
+import { localizedPublicPath } from '~~/shared/utils/product-routes'
 import { SCHEMA_SITE, SCHEMA_SITE_NAME } from '~~/shared/utils/schema'
 
 // Aliased rather than repeated: the host and the brand are also in the
@@ -20,7 +21,8 @@ const SITE = SCHEMA_SITE
 const SITE_NAME = SCHEMA_SITE_NAME
 
 type SeoInput = {
-  /** Index each page of a directory, without sort, plan or tracking parameters. */
+  noindex?: MaybeRefOrGetter<boolean>
+  /** Directory paging is a navigation state, never a separate canonical. */
   page?: MaybeRefOrGetter<number>
   title: MaybeRefOrGetter<string>
   description: MaybeRefOrGetter<string>
@@ -46,7 +48,10 @@ export function useSeo(input: SeoInput) {
   const route = useRoute()
 
   const isZh = computed(() => locale.value === 'zh')
-  const zhTwin = computed(() => (input.zhTwin === undefined ? true : Boolean(toValue(input.zhTwin))))
+  const zhTwin = computed(() => {
+    const zh = '/zh' + (barePath.value === '/' ? '' : barePath.value)
+    return (input.zhTwin === undefined || Boolean(toValue(input.zhTwin))) && localizedPublicPath(zh) === zh
+  })
 
   /**
    * Route path with the `/zh` prefix stripped, so both locales collapse onto
@@ -58,10 +63,11 @@ export function useSeo(input: SeoInput) {
     return path.replace(/^\/zh(?=\/)/, '')
   })
 
-  const suffix = computed(() => {
-    const page = toValue(input.page)
-    return page && Number.isSafeInteger(page) && page > 1 ? `${barePath.value}?page=${page}` : barePath.value
-  })
+  const suffix = barePath
+  const noindex = computed(() => Boolean(toValue(input.noindex)) ||
+    (isZh.value && !zhTwin.value) ||
+    /^\/(?:sign-in|sign-up|book-ad|payment|settings|stats)(?:\/|$)/.test(barePath.value) ||
+    Object.keys(route.query).length > 0)
 
   const enUrl = computed(() => `${SITE}${suffix.value}`)
   const zhUrl = computed(() => `${SITE}/zh${suffix.value === '/' ? '' : suffix.value}`)
@@ -78,7 +84,7 @@ export function useSeo(input: SeoInput) {
 
   useHead({
     link: computed(() =>
-      zhTwin.value
+      zhTwin.value && !noindex.value
         ? [
             { rel: 'canonical', href: canonical.value },
             { rel: 'alternate', hreflang: 'en', href: enUrl.value },
@@ -93,6 +99,7 @@ export function useSeo(input: SeoInput) {
   })
 
   useSeoMeta({
+    robots: computed(() => noindex.value ? 'noindex, follow' : undefined),
     title: computed(() => toValue(input.title)),
     description: computed(() => toValue(input.description)),
     ogTitle: computed(() => toValue(input.title)),

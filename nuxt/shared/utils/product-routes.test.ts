@@ -14,3 +14,14 @@ test('old product URLs move to /products and the DR page stays', () => {
   assert.equal(isReservedProductSlug('DR-Checker'), true)
   assert.equal(isReservedProductSlug('claude'), false)
 })
+
+import { canonicalHtmlPath, localizedPublicPath } from './product-routes.ts'
+test('public URLs normalize in one hop without touching private or static paths', () => {
+  for (const [old, target] of Object.entries({
+    '/EN/Tools/ZipZax.HTML/': '/products/zipzax', '/zh/tools/notion-ai': '/products/notion-ai',
+    '/zh/index.html': '/zh', '/zh/': '/zh', '/en': '/', '/tools.html': '/products',
+    '/zh/products/unionuser': '/zh/products/unionuser', '/en/products/ABC/': '/products/abc',
+    '/zh/apps/submit': '/zh/apps/submit', '/auth/Token': '/auth/Token', '/_nuxt/AsD.js': '/_nuxt/AsD.js',
+  })) assert.equal(canonicalHtmlPath(old), target)
+  assert.equal(localizedPublicPath('/zh/products/abc?x=y#faq'), '/products/abc?x=y#faq')
+})

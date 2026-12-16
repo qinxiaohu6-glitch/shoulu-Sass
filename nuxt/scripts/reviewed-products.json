@@ -1,0 +1,767 @@
+{
+  "ai-meme-video": {
+    "url": "https://aimemevideo.org/",
+    "date": "2026-12-16",
+    "overview": "AI Meme Video turns a photograph into a short clip by applying a prebuilt effect. It suits creators who already know which trend they want to recreate and would prefer to choose a template instead of building a motion sequence from scratch. Start with a photo you have permission to use. Pick an effect, compare the credit requirement at your preferred resolution with your balance, then submit the render. A new Google account can receive starter credits, but those credits may only cover some combinations. The published pack prices make it possible to estimate a campaign budget based on the actual templates you intend to use.",
+    "features": [
+      {
+        "title": "Photo animation",
+        "desc": "Apply a catalog effect to a source photo and export the resulting clip."
+      },
+      {
+        "title": "Resolution selection",
+        "desc": "Compare credit costs across the available output resolutions before rendering."
+      },
+      {
+        "title": "Credit packs",
+        "desc": "Purchase a one-time balance for future renders. Purchased credits do not expire."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "Short-form campaigns",
+        "desc": "Check how many template variations a fixed pack can cover."
+      },
+      {
+        "title": "Personal clips",
+        "desc": "Try a supported template with the credits supplied at signup."
+      }
+    ],
+    "pros": [
+      "The pack size and selected resolution make the cost per render easier to estimate.",
+      "Unused purchased credits can carry over to a later project."
+    ],
+    "cons": [
+      "Signup credits do not cover every template and resolution.",
+      "MP4 downloads include an AI disclosure."
+    ],
+    "pricing": {
+      "label": "Free signup credits · USD 9.90 for 990 credits",
+      "url": "https://aimemevideo.org/pricing"
+    },
+    "hashes": [
+      "3435023439f4afb5e41bf9c616edbf196f31e32d2023f36fd0ac54ab2bd81e92",
+      "eb9d68307c7d85e057582d0867b7ddc4a8d1b6a37801cbf610560de8471367bc"
+    ]
+  },
+  "removevideobg": {
+    "url": "https://removevideobg.com",
+    "date": "2026-12-16",
+    "overview": "RemoveVideoBG separates the subject of a video from its surroundings. Editors can use the cutout over another scene or keep a transparent layer for the next pass in a compositing tool. This is useful for a product clip filmed in a busy room, or a presenter recorded without a green screen. The main choice is how much of the footage needs processing. The service counts credits by the second, and higher processing tiers use more credits for the same duration. Trim the clip first, compare the available tiers on a short sample and check the subject edges against the intended background before processing the rest.",
+    "features": [
+      {
+        "title": "Subject isolation",
+        "desc": "Remove the original background from recorded footage without a green screen."
+      },
+      {
+        "title": "Flexible output",
+        "desc": "Keep transparency for later compositing or replace the backdrop during processing."
+      },
+      {
+        "title": "Processing tiers",
+        "desc": "Compare Basic, Pro and Ultra costs by the second before exporting."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "Product demos",
+        "desc": "Place an isolated item over a neutral storefront background."
+      },
+      {
+        "title": "Presenter footage",
+        "desc": "Reuse one recording across several branded scenes."
+      }
+    ],
+    "pros": [
+      "Transparent output allows later background changes without another recording.",
+      "Paid credits roll over, which helps editors with intermittent workloads."
+    ],
+    "cons": [
+      "The same credit balance covers fewer seconds on higher processing tiers.",
+      "The advertised annual rate requires an upfront yearly payment."
+    ],
+    "pricing": {
+      "label": "30 signup credits · Starter $18/month billed annually",
+      "url": "https://removevideobg.com/pricing"
+    },
+    "hashes": [
+      "48819f7d0533446ac495dfdfcb52d2c698093c6b26a697a01a8947ac3d90618f",
+      "4b8029c8c3632674241972e160e39bd2336937cb18031e43b146112d5f199941"
+    ]
+  },
+  "audio-cleaner": {
+    "url": "https://audiocleaner.io",
+    "date": "2026-12-16",
+    "overview": "Audio Cleaner helps podcasters, teachers and voice-over creators reduce unwanted sound in recorded speech. It accepts common audio formats including MP3, WAV and M4A. Start with a short section containing both dialogue and a quiet pause so you can judge how much background hum remains between words. The service distinguishes ordinary cleanup from voice isolation, which matters when estimating the cost of a longer recording. An occasional user can test a sample before committing to a plan. For a recurring show, compare the minutes included at the processing level you actually need with the length and frequency of the episodes you publish.",
+    "features": [
+      {
+        "title": "Background noise reduction",
+        "desc": "Reduce constant sounds such as microphone hiss, hum and fan noise."
+      },
+      {
+        "title": "Voice isolation",
+        "desc": "Separate speech from competing sound with the voice isolation tool."
+      },
+      {
+        "title": "Room echo removal",
+        "desc": "Use the echo remover to address room reflections in a recording."
+      },
+      {
+        "title": "A/B audio comparison",
+        "desc": "Switch between the original and cleaned audio at the same point before downloading."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "Podcast editing",
+        "desc": "Test pauses and spoken passages before cleaning a full episode."
+      },
+      {
+        "title": "Course production",
+        "desc": "Reduce fan noise in voice tracks recorded at a desk."
+      }
+    ],
+    "pros": [
+      "Common recording formats can be submitted without an initial conversion.",
+      "Short test clips help compare cleanup options before processing a longer track."
+    ],
+    "cons": [
+      "Credit consumption varies with the selected processing mode.",
+      "The yearly Starter plan is billed upfront."
+    ],
+    "pricing": {
+      "label": "Free credits · Starter $108/year billed annually",
+      "url": "https://audiocleaner.io/pricing"
+    },
+    "hashes": [
+      "2fc36143cb428551fe805f44335a23e3d2bd69257900ef5461dfcd8c3ff0c270",
+      "0311d07770bf64d74d2cddc98a62db869864bbff57df1006aad1760fb809365d"
+    ]
+  },
+  "nano-banana-3": {
+    "url": "https://nanobanana-3ai.com/",
+    "date": "2026-12-16",
+    "overview": "Nano Banana 3 is a browser workspace for producing and revising a single image. Start with a description or bring a reference image, then change one element at a time and compare the revised version with the previous result. This approach works well for a designer exploring variations on an existing layout or a seller preparing an isolated visual for a product card. The publisher offers an initial image to eligible new users who sign in with Google. For later revisions, check the available credits and decide whether the work is a single project or a regular part of your design process before choosing a payment option.",
+    "features": [
+      {
+        "title": "Text prompts",
+        "desc": "Describe an image and generate a starting version."
+      },
+      {
+        "title": "Focused edits",
+        "desc": "Change one area of the picture and compare versions before downloading."
+      },
+      {
+        "title": "Transparent PNG",
+        "desc": "Save an image with transparency for use in a larger layout."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "Product cards",
+        "desc": "Prepare a visual that can sit on different storefront backgrounds."
+      },
+      {
+        "title": "Design review",
+        "desc": "Compare two versions after changing a single element."
+      }
+    ],
+    "pros": [
+      "Side-by-side inspection makes it easier to catch unwanted changes.",
+      "One-time packs suit occasional image projects."
+    ],
+    "cons": [
+      "The introductory image requires an eligible new account and Google sign-in.",
+      "Further generations draw on the credit balance."
+    ],
+    "pricing": {
+      "label": "One free image on eligible signup · Credit packs or monthly plans",
+      "url": "https://nanobanana-3ai.com/pricing"
+    },
+    "hashes": [
+      "45d29886ba8e01054013cfae1e52b31ebff5041c25f8dd042d114252da4712c2",
+      "1d7d9f6ea00f8cdce2e6db32fb76c0550ac558ed45b6d3645e501f98b54e71c7"
+    ]
+  },
+  "pdf-to-audiobook": {
+    "url": "https://pdf2audiobook.com",
+    "date": "2026-12-16",
+    "overview": "PDF to Audiobook converts English documents into spoken chapters that can be downloaded as separate MP3 files. Readers can sample voices before committing their text, then review the amount of normalized text that will count towards the conversion. This matters for long reports and study materials, where tables, appendices and repeated headings can consume part of the allowance. Choose the sections you actually want to hear and check their character count before starting a job. Once the conversion finishes, play the chapters in the account library or download individual files for listening away from the browser. Check checkout availability before planning a large conversion.",
+    "features": [
+      {
+        "title": "Voice samples",
+        "desc": "Compare readings of the same passage before selecting a voice."
+      },
+      {
+        "title": "Text selection",
+        "desc": "Check how many characters will count towards conversion before submitting."
+      },
+      {
+        "title": "Chapter downloads",
+        "desc": "Play completed chapters online or download them individually in MP3 format."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "Study notes",
+        "desc": "Convert selected chapters and replay them separately during a commute."
+      },
+      {
+        "title": "Long reports",
+        "desc": "Select narrative sections and omit reference material to conserve credits."
+      }
+    ],
+    "pros": [
+      "Separate MP3 files make it easy to revisit a chapter.",
+      "The character preview helps estimate the cost before starting a job."
+    ],
+    "cons": [
+      "Spaces and punctuation also count towards credit consumption.",
+      "Trial characters expire in seven days."
+    ],
+    "pricing": {
+      "label": "500 trial characters for 7 days · $29/month when available",
+      "url": "https://pdf2audiobook.com/pricing"
+    },
+    "hashes": [
+      "9db68d4bbb5ee72925d753dbcc7fd64c0ae19555825b47544273036ab9a3918f",
+      "596bb7d14d15cb394cf054fcceea8e579f169c3d6bda67b874f5e7d6e352113b"
+    ]
+  },
+  "agentos": {
+    "url": "https://tryagentos.net",
+    "date": "2026-12-16",
+    "overview": "A project decision often lives in a chat thread while the reasons behind it sit in a call or a document. AgentOS brings those sources into a shared knowledge base for teams that use more than one AI assistant. Connect the material relevant to a project, ask a question and follow the citations back to the original conversation. For example, a developer looking into an unusual product requirement can start in Cursor and check where a decision was made. An operations colleague can use the same information in a different assistant. For a pilot, choose one project where the team already knows the answers and check the sources before broadening access.",
+    "features": [
+      {
+        "title": "Shared context",
+        "desc": "Bring Slack conversations, email, documents and calls into a single knowledge base."
+      },
+      {
+        "title": "Source citations",
+        "desc": "Trace an answer back to the material it draws on."
+      },
+      {
+        "title": "Assistant access",
+        "desc": "Ask questions from AgentOS, Claude, ChatGPT or Cursor."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "Engineering handoff",
+        "desc": "Find the original reasoning behind a requirement while working in an editor."
+      },
+      {
+        "title": "Team onboarding",
+        "desc": "Reconstruct the history of a project from its messages and documents."
+      }
+    ],
+    "pros": [
+      "Agents share a workspace for context and skills.",
+      "Teams can start using the workspace without a card."
+    ],
+    "cons": [
+      "The free allowance stops at 200 credits per month."
+    ],
+    "pricing": {
+      "label": "Free plan · Starter $20/month",
+      "url": "https://tryagentos.net/pricing"
+    },
+    "hashes": [
+      "d4e5a626f0474aa1ec225268235d63384f3de8ca565ed0ce2af0a1755e24c284",
+      "d0abddfbbb4e9cb98b586e9aea1b7b991d726e5198ad7a9201208491e1a7f55b"
+    ]
+  },
+  "ai-clothes-changer": {
+    "url": "https://ai-clothes-changer.app/",
+    "date": "2026-12-16",
+    "overview": "AI Clothes Changer lets people preview an outfit using a photo of a person and an image of a garment. It is useful when the question is how two colors work together or whether a particular style suits a planned photo. Choose a clear portrait, add the clothing reference and compare the result with the source. Check seams, patterns and areas where hands overlap the garment before using the image in a presentation. A stylist can show several directions to a client this way. A shopper should still consult a size guide because the preview gives a visual impression and cannot measure physical fit.",
+    "features": [
+      {
+        "title": "Portrait reference",
+        "desc": "Use an existing photo to set the subject for an outfit preview."
+      },
+      {
+        "title": "Garment reference",
+        "desc": "Supply a clothing image to guide the appearance of the outfit."
+      },
+      {
+        "title": "Preview comparison",
+        "desc": "Inspect the revised look alongside the original before choosing a direction."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "Styling consultations",
+        "desc": "Show a client how a garment might look with the rest of an outfit."
+      },
+      {
+        "title": "Event planning",
+        "desc": "Compare color choices on the same portrait before a shoot."
+      }
+    ],
+    "pros": [
+      "A single purchase suits occasional outfit changes.",
+      "Recurring plans are available for regular photo work."
+    ],
+    "cons": [
+      "The one-credit signup allowance is limited to eligible accounts."
+    ],
+    "pricing": {
+      "label": "Credit packs · Monthly plans",
+      "url": "https://ai-clothes-changer.app/pricing/"
+    },
+    "hashes": [
+      "3cc7ce2f65cb43edcd9efb7ea286211125527f523035ca1f1028095829428948",
+      "c506c10ce81228f45b2e3a3bb06d5e2a46e8827dc2f1d2f36a9cf744820b20f1"
+    ]
+  },
+  "ai-game-makers": {
+    "url": "https://aigamemakers.com/",
+    "date": "2026-12-16",
+    "overview": "AI Game Makers helps first-time Roblox creators turn a short game idea into something they can inspect in three dimensions. Start with a sentence that describes the setting, the main action and the goal of the game. The generator prepares a map, scripts and an interface. Use the preview to check the scale of the environment and the placement of important elements. Then open the project in Roblox Studio to work on the details. For a classroom exercise, students could begin with the same brief and compare their maps. The initial project is a useful starting point for learning how the pieces of a Roblox experience fit together.",
+    "features": [
+      {
+        "title": "Game generation",
+        "desc": "Describe a playable idea in plain language to generate a map, scripts and interface."
+      },
+      {
+        "title": "3D preview",
+        "desc": "Look around the generated environment before opening the project in Studio."
+      },
+      {
+        "title": "Studio handoff",
+        "desc": "Continue editing the generated project in Roblox Studio."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "First prototype",
+        "desc": "Check how a short obstacle course idea translates into a map."
+      },
+      {
+        "title": "Teaching",
+        "desc": "Compare the scripts and layouts generated from different briefs."
+      }
+    ],
+    "pros": [
+      "New creators can build a complete Roblox game before paying.",
+      "The first project does not require a payment card."
+    ],
+    "cons": [
+      "The first-game offer requires signing in."
+    ],
+    "pricing": {
+      "label": "First game free · Paid plans from $9.99/month",
+      "url": "https://aigamemakers.com/pricing"
+    },
+    "hashes": [
+      "6a3748128da20f24a090861b26c4fd57ac66f80c6d47e45cc10ee85b8664aab6",
+      "805ab608de128684929c983b3c0cbc2df5c7053b46e2b3f16c057536352525aa"
+    ]
+  },
+  "aiphotofix": {
+    "url": "https://ai-photo-fix.com/",
+    "date": "2026-12-16",
+    "overview": "AIPhotoFix brings several photo editing tasks into one workspace. A seller preparing a product image can start with a photograph, improve its clarity and remove a distracting background. A creator working on a campaign can turn an existing reference into a written prompt or explore a video version of the image. These tasks use credits, so it is worth testing one representative image before committing a full collection. Compare fine edges and small text with the original, especially if the result will be used in a store. The publisher distinguishes short access passes from purchased credit packs, which makes the choice depend on how regularly you edit.",
+    "features": [
+      {
+        "title": "Photo enhancement",
+        "desc": "Improve a source photo before preparing it for publication."
+      },
+      {
+        "title": "Background removal",
+        "desc": "Separate the subject from its surroundings for a new layout."
+      },
+      {
+        "title": "Image prompts",
+        "desc": "Turn a visual reference into text for a subsequent generation task."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "Store listings",
+        "desc": "Prepare a product shot for a consistent catalog layout."
+      },
+      {
+        "title": "Campaign concepts",
+        "desc": "Use a reference image to develop a written brief and a video concept."
+      }
+    ],
+    "pros": [
+      "Purchased outputs include commercial rights.",
+      "Paid credit packs have no expiry date."
+    ],
+    "cons": [
+      "The pass covers 30 days and does not renew automatically."
+    ],
+    "pricing": {
+      "label": "30-day passes · One-time credit packs",
+      "url": "https://ai-photo-fix.com/pricing"
+    },
+    "hashes": [
+      "edaaca6f6b3e864bd2584d48c337eb3dc5454fc7f578c4c8408ec5ea2b7f4ef4",
+      "9e7fb088d029ec38319bafd749d50c9087f2a152d85cb57a76a742dd65b68e81"
+    ]
+  },
+  "busabase": {
+    "url": "https://busabase.com",
+    "date": "2026-12-16",
+    "overview": "Busabase gives developers a shared place to store the information that people and AI agents use while working together. A team can keep project documents, working data and reusable skills in one workspace and make that context available to supported coding assistants. Start locally to determine which records an agent needs for a particular task. A team that manages its own infrastructure can then host the workspace on its network. The cloud option adds shared spaces, hosted APIs and a review queue. When choosing a deployment, consider who will maintain the service and how the team wants to review material contributed by agents.",
+    "features": [
+      {
+        "title": "Context database",
+        "desc": "Store data, documents and reusable skills in a shared workspace."
+      },
+      {
+        "title": "Deployment choice",
+        "desc": "Run the software locally, on an internal network or in Busabase Cloud."
+      },
+      {
+        "title": "Cloud review queue",
+        "desc": "Bring agent contributions into one place for team review."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "Development teams",
+        "desc": "Keep a project brief available across coding assistants."
+      },
+      {
+        "title": "Internal operations",
+        "desc": "Test a self-hosted workspace with a limited set of team records."
+      }
+    ],
+    "pros": [
+      "Self-hosting carries no software fee.",
+      "Cloud adds shared spaces and a review queue."
+    ],
+    "cons": [
+      "The quoted Cloud rate requires annual billing per seat."
+    ],
+    "pricing": {
+      "label": "Free plan for self-hosting · Cloud $10/seat/month billed annually",
+      "url": "https://busabase.com/pricing"
+    },
+    "hashes": [
+      "0f5ad85522f11bf107cd8a8714680db9e746c86ee4bcabf4dbafc2314b2b0cff",
+      "be032220ba0853caf5a2867d08f55bd477d4d17b8c35d1f08f4fefec95d14ba3"
+    ]
+  },
+  "brokenlinkchecker-app": {
+    "url": "https://brokenlinkchecker.app/?utm_source=dirtool.com&utm_medium=referral&utm_campaign=directory",
+    "date": "2026-12-16",
+    "overview": "BrokenLinkChecker.app helps site owners identify links that need attention after a redesign, a content migration or a change of domain. Submit a page or sitemap and review the status codes returned for the linked addresses. A missing page and a server that blocks automated requests call for different follow-up. Check a blocked destination in a browser before deciding to remove it. Export the scan as a CSV to assign repairs to editors or compare the findings with a later run. A WordPress plugin is available for teams that prefer to work in their publishing system. The pricing page separates cloud checks from annual WordPress plans.",
+    "features": [
+      {
+        "title": "Page and sitemap scans",
+        "desc": "Choose a single page for a focused check or a sitemap for broader coverage."
+      },
+      {
+        "title": "Status classification",
+        "desc": "Distinguish an HTTP 404 response from a 403 access restriction."
+      },
+      {
+        "title": "CSV export",
+        "desc": "Download the results to sort affected URLs and assign follow-up checks."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "Site migration",
+        "desc": "Review old internal references after moving a group of articles."
+      },
+      {
+        "title": "Editorial maintenance",
+        "desc": "Separate blocked publisher pages from genuinely missing sources."
+      }
+    ],
+    "pros": [
+      "A one-time pack works for an occasional site audit.",
+      "Agencies can choose a separate WordPress tier."
+    ],
+    "cons": [
+      "The $9.90 pack covers cloud checks. WordPress Pro has a separate annual price."
+    ],
+    "pricing": {
+      "label": "$9.90 for 20,000 cloud checks · WordPress Basic $44.90/year",
+      "url": "https://brokenlinkchecker.app/pricing"
+    },
+    "hashes": [
+      "cb7d626d68f76056d6fdc994061a091532b737500bf30776f8169b52565a396f",
+      "249c078a08ee279c02bfa73210d6483dd51747fa620f1335670d6acc2d979ced"
+    ]
+  },
+  "mailveri": {
+    "url": "https://mailveri.com",
+    "date": "2026-12-16",
+    "overview": "MailVeri checks email addresses in uploaded lists or through an API. A team preparing an existing mailing list can submit a CSV or Excel workbook, while a developer working on a signup flow can request a check at the point of entry. The two workflows make it possible to handle an initial cleanup and later additions separately. Before uploading a large list, run a small sample and decide how each result should affect the mailing workflow. A verification result says nothing about whether a person wants to receive a message. Keep permission records separate from address checks and compare pack sizes against the number of records that actually need verification.",
+    "features": [
+      {
+        "title": "Real-time and bulk verification",
+        "desc": "Submit CSV or Excel lists for a batch check or use the API for individual addresses."
+      },
+      {
+        "title": "99% accuracy, bounce rate under 2%",
+        "desc": "These are publisher estimates. Test a representative sample of your own list before setting a delivery target."
+      },
+      {
+        "title": "Hosted MCP server",
+        "desc": "Connect a supported AI client to request email verification through MCP."
+      },
+      {
+        "title": "Credits never expire; 1,000 free credits",
+        "desc": "The publisher advertises up to 1,000 signup credits. Purchased credits can be used across batches."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "List maintenance",
+        "desc": "Check older records before moving them into another system."
+      },
+      {
+        "title": "Form development",
+        "desc": "Connect an address check to a new registration flow."
+      }
+    ],
+    "pros": [
+      "Unused checks carry over without expiry.",
+      "Signup includes up to 1,000 credits for evaluation."
+    ],
+    "cons": [
+      "The cost per check depends on the pack size."
+    ],
+    "pricing": {
+      "label": "$9 for 10,000 checks · $59 for 100,000 checks",
+      "url": "https://mailveri.com/pricing"
+    },
+    "hashes": [
+      "389c402a6b8d61ad18601d94e97b45d23b91f5c048e8ca3b1ed9843e64f43144",
+      "01347c5eddc2e142c304e7b6a10bdf0084193e6fed59b30cd3284307bfa1350a"
+    ]
+  },
+  "ordogrid": {
+    "url": "https://ordogrid.com/en",
+    "date": "2026-12-16",
+    "overview": "OrdoGrid helps Belgian businesses exchange invoices through Peppol. It is particularly relevant to a small business that receives many invoices from suppliers but sends only an occasional invoice to a customer. Start by preparing a quote and turning an accepted quote into an invoice. Keep a PDF for people who need a readable copy and use the structured invoice for the Peppol exchange. The main consideration when choosing a plan is outgoing volume. Receiving documents is included without a monthly count limit on the free tier, while a business that bills several clients every month will need to compare the paid sending allowance with its workload.",
+    "features": [
+      {
+        "title": "Peppol exchange",
+        "desc": "Send and receive structured invoices over the Peppol network."
+      },
+      {
+        "title": "Quotes",
+        "desc": "Turn an accepted quote into an invoice without starting again."
+      },
+      {
+        "title": "PDF copies",
+        "desc": "Keep a readable version of the invoice alongside the structured document."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "Supplier invoices",
+        "desc": "Receive documents from several vendors throughout a month."
+      },
+      {
+        "title": "Client billing",
+        "desc": "Prepare an invoice from a quote once a client has accepted the work."
+      }
+    ],
+    "pros": [
+      "Receiving Peppol invoices is unlimited on the free tier.",
+      "No payment card is required to start."
+    ],
+    "cons": [
+      "The free plan allows only one outgoing invoice per month."
+    ],
+    "pricing": {
+      "label": "Free plan · Starter €9/month excluding VAT",
+      "url": "https://ordogrid.com/en/pricing"
+    },
+    "hashes": [
+      "975daa7e94789dee1b6ac96c2270467dc7518f9b843745e5d926268bf45739a6",
+      "da1a684ae97ce836816a6b5a8e09533bb0bd79ac870c159820031f9c21644e9f"
+    ]
+  },
+  "tallyclip": {
+    "url": "https://www.tallyclip.com",
+    "date": "2026-12-16",
+    "overview": "TallyClip converts bank statements in PDF format into records that can be reviewed and exported for bookkeeping. It suits a small business or accountant who receives statements as documents and needs transactions in a spreadsheet or accounting workflow. Start with a statement for one period and check the extracted entries against the source. Compare opening and closing balances before moving the data elsewhere. Excel is useful when a colleague needs to inspect several parts of the workbook together. CSV gives a simpler table for further processing, while QBO is available for a compatible accounting import. Estimate the number of statement pages per month before choosing a plan.",
+    "features": [
+      {
+        "title": "PDF conversion",
+        "desc": "Extract transaction data from bank statement documents."
+      },
+      {
+        "title": "Balance review",
+        "desc": "Compare transaction records and balances before exporting the file."
+      },
+      {
+        "title": "Export formats",
+        "desc": "Choose Excel, CSV or QBO to match the destination workflow."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "Monthly reconciliation",
+        "desc": "Inspect a statement period in a workbook before posting transactions."
+      },
+      {
+        "title": "Data migration",
+        "desc": "Convert a set of historical bank statements for import into another system."
+      }
+    ],
+    "pros": [
+      "Every paid tier includes exports.",
+      "Excel, CSV and QBO support different bookkeeping workflows."
+    ],
+    "cons": [
+      "The entry plan has a monthly limit of 500 pages."
+    ],
+    "pricing": {
+      "label": "USD 29/month or USD 174/year · 500 pages/month on entry plan",
+      "url": "https://www.tallyclip.com/pricing"
+    },
+    "hashes": [
+      "86805d7b45953d29e26666ad51c118d9fe65abad2cb415c4a50261cd172e3861",
+      "9bc1999260ec1c6668a1717a3fe621b0c3579dd82df221e5a84ab9533351ac98"
+    ]
+  },
+  "lazybooks": {
+    "url": "https://lazybooks.com",
+    "date": "2026-12-16",
+    "overview": "LazyBooks is a bookkeeping application for small business owners who want to spend less time entering transactions and more time checking how spending is classified. The application imports bank activity and suggests categories. An owner can review those suggestions against receipts and the purpose of each purchase. For example, a new vendor might represent a recurring software expense or a one-off project cost. The distinction still needs someone who knows the business. LazyBooks also works with assistants such as Claude and ChatGPT. A practical way to evaluate it is to compare one month of imported activity against a period that has already been reconciled.",
+    "features": [
+      {
+        "title": "AI-suggested transaction categories approved in one click",
+        "desc": "Review the proposed classification against your purchase records before accepting it."
+      },
+      {
+        "title": "Plain-English AI assistant",
+        "desc": "Ask a question about recorded activity in ordinary language."
+      },
+      {
+        "title": "MCP server for Claude and ChatGPT",
+        "desc": "Give a supported assistant access to the bookkeeping workflow through MCP."
+      },
+      {
+        "title": "Bank connections via Plaid",
+        "desc": "Connect a bank account to import transactions instead of entering them by hand."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "Expense review",
+        "desc": "Check how new vendors are classified before closing a month."
+      },
+      {
+        "title": "Multiple businesses",
+        "desc": "Evaluate bookkeeping for up to three businesses under the base subscription."
+      }
+    ],
+    "pros": [
+      "One subscription covers several businesses.",
+      "The introductory period spans a month of bookkeeping."
+    ],
+    "cons": [
+      "A fourth business costs extra."
+    ],
+    "pricing": {
+      "label": "$19/month for 3 businesses · 30-day trial",
+      "url": "https://lazybooks.com/pricing"
+    },
+    "hashes": [
+      "edc391ceddb170e3556218bf30254136b86a5046b191c2d91bc174ed866bb47a",
+      "c8d7505ac8b7ed4015117df7bf28c945ac458de5fc577b324f2a5ffc66e3a297"
+    ]
+  },
+  "hypemigo": {
+    "url": "https://hypemigo.com/",
+    "date": "2026-12-16",
+    "overview": "HypeMigo helps creators turn photographs into short meme videos using a catalog of templates. A typical session starts with browsing effects and saving a draft that matches the intended joke. Add the photo and decide where the clip will be shared before choosing an export resolution. The default is 480p, with a 720p option for a larger image. Both use the same number of video credits. This makes it straightforward to estimate the cost of trying a second photo or producing a variation for another audience. The finished MP4 is available without a watermark, and the one-time packs suit occasional publishing schedules.",
+    "features": [
+      {
+        "title": "Template selection",
+        "desc": "Browse meme effects and select a treatment for a source photo."
+      },
+      {
+        "title": "Drafts",
+        "desc": "Save an idea before committing credits to a render."
+      },
+      {
+        "title": "MP4 export",
+        "desc": "Download a watermark-free clip in 480p or 720p."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "Social publishing",
+        "desc": "Prepare a short reaction clip from a photograph."
+      },
+      {
+        "title": "Creative testing",
+        "desc": "Plan several photo variations around a fixed video credit budget."
+      }
+    ],
+    "pros": [
+      "Templates can be browsed before payment.",
+      "Drafts can be saved without paying for a render."
+    ],
+    "cons": [
+      "An MP4 render uses 20 credits even at 480p."
+    ],
+    "pricing": {
+      "label": "One-time packs from $8.90 · 20 credits per video",
+      "url": "https://hypemigo.com/pricing"
+    },
+    "hashes": [
+      "53d43710e4bad54ca11fbcd85dd1c5d5a5715bbac4bc31e716725b8cc07089a0",
+      "72483aed04f35d15b775d5d11ed819efb0fc1aced8e793308d08492b4949050d"
+    ]
+  },
+  "slidesong": {
+    "url": "https://slidesong.io/",
+    "date": "2026-12-16",
+    "overview": "Slidesong combines a group of photographs and a music track into an MP4 slideshow. It suits someone assembling a birthday tribute, a short recap of a trip or a sequence of images for an event. Start with a selection of photos in the order you want viewers to see them. Use the preview to check the pace and how the music works with transitions between scenes. A sample export can help assess whether the available resolution and watermark are acceptable for the intended screen. For repeated work, compare the number of separate projects you expect to finish with the size of the paid bundle.",
+    "features": [
+      {
+        "title": "Photo sequence",
+        "desc": "Turn a set of photos into a video slideshow."
+      },
+      {
+        "title": "Music and preview",
+        "desc": "Check the combined sequence and soundtrack before downloading."
+      },
+      {
+        "title": "MP4 download",
+        "desc": "Save a video file for playback outside the editor."
+      }
+    ],
+    "use_cases": [
+      {
+        "title": "Family events",
+        "desc": "Combine photos and music for a birthday presentation."
+      },
+      {
+        "title": "Travel journals",
+        "desc": "Share highlights from a trip in one video file."
+      }
+    ],
+    "pros": [
+      "Single-project pricing suits one event.",
+      "A five-project bundle lowers the cost per slideshow."
+    ],
+    "cons": [
+      "Free exports are watermarked and limited to 720p."
+    ],
+    "pricing": {
+      "label": "Free plan · USD 9.90 for one paid project · USD 29.90 for five",
+      "url": "https://slidesong.io/pricing/"
+    },
+    "hashes": [
+      "22914e8f26d689fd4e3a4591bb44ccb30bd62647629ff921e5827985de3c93b1",
+      "fa4614ad7c4c954dfc74aa2b3da79cc3b23c64b47c8a23aea3ff56b30605e701"
+    ]
+  }
+}

@@ -27,7 +27,7 @@ import type { LocalizedTool } from '~~/shared/types/catalog'
 const props = defineProps<{ tool: LocalizedTool }>()
 
 const { lang, pick } = useLang()
-const localePath = useLocalePath()
+const localePath = usePublicPath()
 const t = useDirectoryCopy()
 const { categories } = useDirectoryMeta()
 

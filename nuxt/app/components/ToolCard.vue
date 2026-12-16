@@ -4,7 +4,7 @@ import type { LocalizedTool } from '~~/shared/types/catalog'
 const props = defineProps<{ tool: LocalizedTool }>()
 
 const { lang, pick } = useLang()
-const localePath = useLocalePath()
+const localePath = usePublicPath()
 const overrides = useOverrides()
 /* Live category names: a rename in the console has to reach the badge on every
    card, and the card is rendered on nearly every page. */

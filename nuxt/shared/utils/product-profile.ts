@@ -46,7 +46,7 @@ export function productProfile(tool: LocalizedTool): LocalizedTool {
   }
   if (long === short || long === tool.short) long = ''
   return {
-    ...tool, short, long,
+    ...tool, short, long: detail.overview?.trim() || long,
     detail: {
       ...detail, features,
       how_to_use: detail.how_to_use.filter(s => s.trim()),

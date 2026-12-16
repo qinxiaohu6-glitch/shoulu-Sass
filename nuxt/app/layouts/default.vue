@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localizedPublicPath } from '~~/shared/utils/product-routes'
 import {
   CONTACT_EMAIL,
   SOCIAL_X_HANDLE,
@@ -33,22 +34,17 @@ const switchLocalePath = useSwitchLocalePath()
  * the footer and the drawer all dropped the prefix, which made the Chinese
  * build navigable only by editing the URL.
  */
-const localePath = useLocalePath()
+const localePath = usePublicPath()
 
-/**
- * Landing back where you were is the whole point of `next`.
- *
- * The topbar and the drawer both linked to a bare `/sign-in`, so every
- * sign-in dropped the reader on the homepage. On the zh mirror that meant
- * the *English* homepage — the one place a Chinese reader has no way back
- * from without editing the URL. Carry `route.fullPath` instead, and when the
- * reader is already on the sign-in page, send them to the homepage in the
- * language they are reading.
- */
-const signInLink = computed(() => {
-  const here = route.fullPath
-  const onSignIn = here === '/sign-in' || here.startsWith('/sign-in?') || here === '/zh/sign-in' || here.startsWith('/zh/sign-in?')
-  return localePath({ path: '/sign-in', query: { next: onSignIn ? localePath('/') : here } })
+// Render one crawlable sign-in URL. Add the page to return to only on user action.
+const signInLink = computed(() => localePath('/sign-in'))
+const signInRouter = useRouter()
+function signIn() {
+  return signInRouter.push({ path: signInLink.value, query: { next: route.fullPath } })
+}
+const canSwitch = computed(() => {
+  const other = switchLocalePath(locale.value === 'zh' ? 'en' : 'zh')
+  return Boolean(other) && localizedPublicPath(other) === other
 })
 
 /**
@@ -188,11 +184,10 @@ const isDark = computed(() => colorMode.value === 'dark')
  * pointing at a page that no longer exists.
  */
 const { categories: liveCategories } = useDirectoryMeta()
-const overrides = useOverrides()
 const FOOTER_CATS = ['chatbots', 'coding', 'image', 'video', 'audio', 'writing', 'productivity', 'research']
 const footerCats = computed(() =>
   FOOTER_CATS.map((slug) => categoryBySlug(slug, liveCategories.value))
-    .filter((c): c is NonNullable<typeof c> => Boolean(c))
+    .filter((c): c is NonNullable<typeof c> => Boolean(c && c.count >= 3))
     .map((c) => ({
       label: localizeCategory(c, locale.value).name,
       to: `/categories/${c.slug}`,
@@ -241,19 +236,7 @@ const footerCols = computed<{ title: string; links: FooterLink[] }[]>(() => [
     title: pick('热门分类', 'Popular categories'),
     links: footerCats.value,
   },
-  {
-    title: pick('热门产品', 'Popular products'),
-    // Fixed editorial set, same idea as the category column: a hidden listing
-    // answers 410, so the link drops out instead of staying clickable.
-    links: [
-      { label: 'Claude', to: '/products/claude' },
-      { label: 'Consensus', to: '/products/consensus' },
-      { label: 'Perplexity', to: '/products/perplexity' },
-      { label: 'Replit', to: '/products/replit' },
-      { label: 'Jasper', to: '/products/jasper' },
-      { label: 'Pika', to: '/products/pika' },
-    ].filter((link) => !overrides.value.hidden.includes(link.to.replace('/products/', ''))),
-  },
+
 ])
 
 /**
@@ -450,7 +433,7 @@ watch(() => route.fullPath, () => {
             <div class="topbar__extras">
               <NuxtLink
                 class="icon-btn"
-                :to="switchLocalePath(locale === 'zh' ? 'en' : 'zh')"
+                v-if="canSwitch" :to="switchLocalePath(locale === 'zh' ? 'en' : 'zh')"
                 :hreflang="locale === 'zh' ? 'en' : 'zh-Hans'"
                 :aria-label="pick('切换语言', 'Switch language')"
                 :title="locale === 'zh' ? 'English' : '中文'"
@@ -518,7 +501,7 @@ watch(() => route.fullPath, () => {
                 </button>
               </div>
             </div>
-            <NuxtLink v-else class="btn btn--ghost" :to="signInLink">
+            <NuxtLink v-else class="btn btn--ghost" :to="signInLink" @click.prevent="signIn">
               {{ pick('登录', 'Sign In') }}
             </NuxtLink>
           </div>
@@ -532,7 +515,6 @@ watch(() => route.fullPath, () => {
       <footer class="footer">
         <div class="footer__inner">
           <p class="footer__tagline">{{ pick('DirTool 帮助开发者发布 AI 工具、SaaS 产品和移动应用。', 'DirTool helps makers launch AI tools, SaaS products and mobile apps.') }}</p>
-          <AskAssistants />
           <!-- Site-wide disambiguation. Waffo's site check reads category labels
                such as "Image Generation" / "Text to Speech" / "Video Generation"
                as if they were features of this site. Stating the nature of the
@@ -622,7 +604,7 @@ watch(() => route.fullPath, () => {
             </div>
           </nav>
           <div class="drawer__foot">
-            <NuxtLink class="icon-btn" :to="switchLocalePath(locale === 'zh' ? 'en' : 'zh')" :aria-label="pick('切换语言', 'Switch language')">
+            <NuxtLink class="icon-btn" v-if="canSwitch" :to="switchLocalePath(locale === 'zh' ? 'en' : 'zh')" :aria-label="pick('切换语言', 'Switch language')">
               <Icon name="globe" :size="16" />
             </NuxtLink>
             <button class="icon-btn" type="button" @click="colorMode.preference = isDark ? 'light' : 'dark'">
@@ -637,7 +619,7 @@ watch(() => route.fullPath, () => {
             <NuxtLink v-if="me" class="btn btn--primary" style="margin-left: auto" :to="localePath('/settings')">
               {{ pick('我的账户', 'My account') }}
             </NuxtLink>
-            <NuxtLink v-else class="btn btn--primary" style="margin-left: auto" :to="signInLink">
+            <NuxtLink v-else class="btn btn--primary" style="margin-left: auto" :to="signInLink" @click.prevent="signIn">
               {{ pick('登录', 'Sign In') }}
             </NuxtLink>
           </div>

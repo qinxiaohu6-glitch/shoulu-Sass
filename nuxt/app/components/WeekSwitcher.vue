@@ -1,13 +1,6 @@
 <script setup lang="ts">
-/**
- * The board's time machine — one week at a time.
- *
- * ProductsBoost shows only the selected week's launches and lets makers move
- * through time with arrows, a week ruler, and a calendar. We do the same:
- * every target is a `?year=&week=` link, the exact format `/api/board` already
- * accepts, so a selected week is server-rendered, shareable and back-button
- * friendly. No client-only state decides what the crawler sees.
- */
+// Week selection changes the board state and keeps a shareable address.
+// Buttons avoid advertising every future date as a crawlable page.
 import { isoWeekId } from '~~/shared/utils/iso-week'
 import { isoWeekStart, weekPresentation } from '~~/shared/utils/weekly-board'
 
@@ -94,6 +87,10 @@ function neighbour(delta: number): string | null {
   const found = ruler.value.find((w) => ordinal(w.id) === ordinal(active.value) + delta)
   return found?.id ?? null
 }
+function selectWeek(id: string | null | undefined) {
+  if (id) return navigateTo(weekTo(id))
+}
+
 const prevWeek = computed(() => neighbour(-1))
 const nextWeek = computed(() => neighbour(1))
 
@@ -220,12 +217,12 @@ onBeforeUnmount(() => {
 <template>
   <section class="ws" aria-label="Choose a week" @keydown.esc.stop.prevent="closeCalendar(true)">
     <div class="ws__nav">
-      <NuxtLink
+      <button type="button"
         v-if="prevWeek"
         class="ws__arrow"
-        :to="weekTo(prevWeek)"
+        @click="selectWeek(prevWeek)"
         :aria-label="pick('上一周', 'Previous week')"
-      >‹</NuxtLink>
+      >‹</button>
       <span v-else class="ws__arrow ws__arrow--off" aria-hidden="true">‹</span>
 
       <div class="ws__current">
@@ -236,12 +233,12 @@ onBeforeUnmount(() => {
         <p class="ws__range">{{ label }}</p>
       </div>
 
-      <NuxtLink
+      <button type="button"
         v-if="nextWeek"
         class="ws__arrow"
-        :to="weekTo(nextWeek)"
+        @click="selectWeek(nextWeek)"
         :aria-label="pick('下一周', 'Next week')"
-      >›</NuxtLink>
+      >›</button>
       <span v-else class="ws__arrow ws__arrow--off" aria-hidden="true">›</span>
     </div>
 
@@ -254,9 +251,9 @@ onBeforeUnmount(() => {
           :class="[`is-${w.state}`, { 'is-reached': w.reached, 'is-now': w.isNow, 'has-data': w.hasData }]"
         >
           <span v-if="showMonth(i)" class="ws__month">{{ monthLabel(w.id) }}</span>
-          <NuxtLink
+          <button type="button"
             class="ws__stop-link"
-            :to="weekTo(w.id)"
+            @click="selectWeek(w.id)"
             :aria-label="`${pick('第', 'Week ')}${w.n}`"
             :aria-current="w.id === active ? 'page' : undefined"
           >
@@ -265,7 +262,7 @@ onBeforeUnmount(() => {
             <span class="ws__halo" aria-hidden="true" />
             <span class="ws__node-slot"><span class="ws__node" aria-hidden="true"><i /></span></span>
             <span class="ws__num">{{ w.n }}</span>
-          </NuxtLink>
+          </button>
         </li>
       </ol>
     </div>
@@ -345,6 +342,7 @@ onBeforeUnmount(() => {
   font-size: 20px; line-height: 1; color: var(--muted-foreground, #8b9099);
   text-decoration: none; border-radius: 10px; transition: background .15s, color .15s;
 }
+.ws button { cursor: pointer; }
 .ws__arrow:hover { background: #f4f4f5; color: var(--foreground, #1a1a1a); }
 .ws__arrow--off { opacity: .3; pointer-events: none; }
 .ws__current { min-width: 132px; padding: 2px 12px; display: flex; flex-direction: column; justify-content: center; }

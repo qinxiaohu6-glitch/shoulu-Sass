@@ -213,6 +213,23 @@ test('a paid product still goes live on payment and stays dofollow', async () =>
   )
 })
 
+test('new submissions cannot take an edited listing or a permanently removed address', async () => {
+  const { db, sqlite } = openDb()
+  sqlite.prepare("INSERT INTO tool_overrides (slug,hidden,removed,updated_at) VALUES ('peachchat-2',1,1,1)").run()
+  const input = {
+    listing_type: 'website', url: 'https://new-project.example.com', name: 'Peachchat',
+    short: 'A new project shares a name with an existing site.',
+    long: 'A'.repeat(150), category: 'chatbots', tags: ['API'],
+    email: 'maker@example.com', logo: 'https://example.com/icon.png', plan: 'boost',
+  }
+  const row = await createSubmission(db, input)
+  assert.equal(row.slug, 'peachchat-3')
+  const paid = await confirmPayment(db, row.id, 'new-project-receipt')
+  assert.ok(publiclyListed(paid))
+  assert.equal(await isHidden(db, paid.slug), false)
+  assert.equal(await isHidden(db, 'peachchat-2'), true)
+})
+
 test('a free website that meets the writing floor enters review and is not public yet', async () => {
   const { db } = openDb()
   const row = await createSubmission(db, {
@@ -338,7 +355,7 @@ test('product picks limit loaded cards, keep paid order and immediately drop hid
   const traced: string[] = []
   const scoped = { ...db, cacheScope: {}, prepare(sql: string) { traced.push(sql); return db.prepare(sql) } }
   const first = await productPicks(scoped, current)
-  assert.equal(first.related.length, 6)
+  assert.equal(first.related.length, 4)
   assert.equal(first.popular.length, 5)
   const cards = [...first.related, ...first.popular, ...first.sameWeek]
   assert.ok(new Set(cards.map(card => card.slug)).size <= 11)

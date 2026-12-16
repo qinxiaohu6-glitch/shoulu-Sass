@@ -1,15 +1,7 @@
-/**
- * GET /api/tools — every live *submitted* listing, as catalogue `Tool`s.
- *
- * The curated thirty are a static import and are not repeated here; the
- * listing pages already have them and a round trip would only add latency.
- * This answers the part the import cannot: what has the community published?
- *
- * A database outage must not take the directory down, so it degrades to an
- * empty list with a 503 — the pages then render exactly the curated catalogue,
- * which is still a correct page, just without the newest listings.
+/** Listing cards combine published submissions and editor-only products.
+ * The default API keeps its submission-only response for existing consumers.
  */
-
+import { standaloneDirectoryCards } from '../../utils/directory'
 import { useDb } from '../../utils/db'
 import { loadOverrides } from '../../utils/overrides'
 import { listPublishedTools } from '../../utils/submissions'
@@ -17,7 +9,16 @@ import { listPublishedTools } from '../../utils/submissions'
 export default defineEventHandler(async (event) => {
   try {
     const db = await useDb(event)
-    const [tools, overrides] = await Promise.all([listPublishedTools(db), loadOverrides(db)])
+    const cards = getQuery(event).view === 'cards'
+    const [tools, overrides, editorial] = await Promise.all([
+      listPublishedTools(db, 500, 'website', cards),
+      loadOverrides(db),
+      cards ? standaloneDirectoryCards(db) : [],
+    ])
+    if (editorial.length) {
+      tools.push(...editorial)
+      tools.sort((a, b) => b.created_at.localeCompare(a.created_at))
+    }
     // A pulled listing is still a row — it is the page that is gone. Dropping it
     // here keeps it out of every merged list without each page re-filtering.
     const hidden = new Set(overrides.hidden)

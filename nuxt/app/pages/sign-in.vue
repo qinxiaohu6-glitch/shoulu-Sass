@@ -100,7 +100,7 @@ useSeo({
       </p>
     </div>
 
-    <form v-else class="grid gap-4" @submit.prevent>
+    <div v-else class="grid gap-4">
       <div v-if="authError" class="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
         {{ authError }}
       </div>
@@ -148,7 +148,7 @@ useSeo({
         {{ pick('和', 'and') }}
         <NuxtLink :to="localePath('/privacy-policy')">{{ pick('隐私政策', 'Privacy') }}</NuxtLink>{{ pick('。', '.') }}
       </p>
-    </form>
+    </div>
   </AuthShell>
 </template>
 

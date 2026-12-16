@@ -19,11 +19,11 @@ function read(path: string): string {
 const MEDIAN = 'For submissions that have already been reviewed.'
 const MEDIAN_ZH = '仅针对已经审完的提交。'
 
-test('homepage and pricing share listing FAQs and distinguish free review from instant publishing', () => {
+test('homepage focuses on product discovery and pricing explains the listing terms', () => {
   const home = read('../../app/pages/index.vue')
   const pricing = read('../../shared/content/pricing.ts')
   const pricingPage = read('../../app/pages/pricing.vue')
-  assert.match(home, /listingFaq\(isZh.value, boostQuote.value.priceLabel\)/)
+  assert.match(home, /How can I compare tools/)
   assert.match(pricingPage, /listingFaq\(lang.value === 'zh'\)/)
   assert.match(pricing, /Free submissions enter manual review/)
   assert.match(pricing, /Fast-Track listings go live as soon as payment is confirmed/)
@@ -106,19 +106,19 @@ test('the public primary path does not ask for an invoice', () => {
 })
 
 test('llms.txt and ai.txt describe the live directory and do not hard-code 0 or 49', () => {
-  const llms = read('../../server/routes/llms.txt.ts')
+  const llms = read('../../server/utils/llms-index.ts')
   const ai = read('../../server/routes/ai.txt.ts')
   const opening = 'AI and software directory'
   assert.equal(llms.includes(opening), true)
   assert.equal(ai.includes(opening), true)
-  assert.equal(llms.includes('productCount = index.length'), true)
-  assert.equal(llms.includes('publicListingIndex'), true)
+  assert.equal(llms.includes('for (const t of items)'), true)
+  assert.equal(llms.includes('searchIndex(db, full)'), true)
   assert.equal(ai.includes('publicListingIndex(db)'), true)
   assert.equal(llms.includes('lists 0'), false)
   assert.equal(llms.includes('lists 49'), false)
   assert.equal(llms.includes('AI products'), false)
   assert.equal(llms.includes('webhook'), false)
-  assert.equal(llms.includes('${SITE}/alternatives'), true)
+  assert.equal(llms.includes('${origin}/alternatives'), true)
   assert.equal(ai.includes('and its pricing'), false)
   assert.equal(read('../../server/routes/zh/llms.txt.ts').includes("sendRedirect(event, '/llms.txt', 301)"), true)
 })
@@ -166,19 +166,12 @@ test('english counters use the singular only for 1', () => {
   assert.equal(categories.includes('{count} tools'), false)
 })
 
-test('the blog is an empty state and the ShipAny posts are gone', () => {
-  const blog = read('../../shared/content/blog.ts')
-  const page = read('../../app/pages/blog/index.vue')
-  const bodies = read('../../app/utils/blogBodies.ts')
-  assert.equal(blog.includes('what-is-shipany'), false)
-  assert.equal(blog.includes('blocks-vs-components'), false)
-  assert.equal(blog.includes('ShipAny TanStack'), false)
-  assert.match(blog, /BLOG_POST_SLUGS = \[\]/)
-  assert.equal(page.includes('Blog · DirTool'), true)
-  assert.equal(page.includes('Notes from DirTool. New posts will show up here.'), true)
-  assert.equal(page.includes('No posts yet. Check back here for product notes and listing guides.'), true)
-  assert.equal(bodies.includes('ShipAny'), false)
-  assert.equal(read('../../app/pages/blog/[slug].vue').includes('statusCode: 404'), true)
+test('retired public sections return Gone before a redirect or page render', () => {
+  const handler = read('../../server/middleware/00-canonical-host.ts')
+  const paths = read('../../server/utils/retired-routes.ts')
+  assert.match(paths, /makers\|blog\|collections\|tags/)
+  assert.match(paths, /setResponseStatus\(event, 410\)/)
+  assert.match(handler, /if \(retiredPath\(page\)\) return gone\(event\)/)
 })
 
 test('submit opens on a URL draft and signs in only to save or pay', () => {

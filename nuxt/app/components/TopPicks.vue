@@ -14,7 +14,7 @@ const props = withDefaults(
 )
 
 const { lang, pick } = useLang()
-const localePath = useLocalePath()
+const localePath = usePublicPath()
 const overrides = useOverrides()
 const submitted = await useSubmittedTools()
 const boardData = await useBoardData()

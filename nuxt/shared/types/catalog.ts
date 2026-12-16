@@ -30,6 +30,9 @@ export interface ListingPricing {
 }
 
 export interface DetailBlock {
+  content_modified?: string
+  reviewed_on?: string
+  overview?: string
   how_to_use: string[]
   features: DetailItem[]
   use_cases: DetailItem[]

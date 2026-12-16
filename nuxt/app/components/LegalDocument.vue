@@ -5,7 +5,7 @@ import { LEGAL_NAME } from '~~/shared/content/site-contact'
 const props = defineProps<{ doc: LegalDoc }>()
 
 const { isZh, pick } = useLang()
-const localePath = useLocalePath()
+const localePath = usePublicPath()
 
 type ParaPart = { text: string; href?: string; external?: boolean; bold?: boolean }
 

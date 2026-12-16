@@ -34,7 +34,7 @@ import { useSubmittedTools } from '~/composables/useSubmittedTools'
 
 const route = useRoute()
 const { lang, isZh, pick } = useLang()
-const localePath = useLocalePath()
+const localePath = usePublicPath()
 const submitted = await useSubmittedTools()
 const overrides = useOverrides()
 

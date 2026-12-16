@@ -1,11 +1,7 @@
 #!/usr/bin/env node
 /**
- * Seed the directory tables from `shared/content/catalog.json`.
- *
- * The JSON stays the source of truth for *initial* content; this copies it into
- * SQLite so the admin panel has something to edit. Re-running is safe: every
- * statement is an upsert, and a row an operator has already edited is left
- * alone unless `--force` is passed.
+ * Initialize categories and tags. Product data lives in the database only.
+ * Existing taxonomy rows remain untouched unless --force is passed.
  *
  *   node scripts/seed-directory.mjs              # local .data/local.sqlite
  *   node scripts/seed-directory.mjs --sql        # write a .sql file for D1
@@ -34,7 +30,6 @@ const catalog = JSON.parse(readFileSync(join(root, 'shared/content/catalog.json'
 const now = Math.floor(Date.now() / 1000)
 
 const esc = (value) => String(value ?? '').replace(/'/g, "''")
-const json = (value) => esc(JSON.stringify(value ?? []))
 
 /* -------------------------------------------------------------------------
    rows
@@ -44,34 +39,6 @@ const statements = []
 
 function push(sql) {
   statements.push(sql.endsWith(';') ? sql : `${sql};`)
-}
-
-for (const tool of catalog.tools) {
-  push(
-    `INSERT INTO dir_tool (slug, url, logo, category, tags, status, is_featured, is_paid,
-       featured_until, votes_total, votes_week, created_at, maker, shots, updated_at)
-     VALUES ('${esc(tool.slug)}', '${esc(tool.url)}', '${esc(tool.logo)}', '${esc(tool.category)}',
-       '${json(tool.tags)}', '${esc(tool.status)}', ${tool.is_featured ? 1 : 0}, ${tool.is_paid ? 1 : 0},
-       '${esc(tool.featured_until)}', ${Number(tool.votes_total) || 0}, ${Number(tool.votes_week) || 0},
-       '${esc(tool.created_at)}', '${esc(tool.maker)}', '${json(tool.shots)}', ${now})
-     ON CONFLICT(slug) DO ${force ? 'UPDATE SET url = excluded.url, logo = excluded.logo, category = excluded.category, tags = excluded.tags, status = excluded.status, is_featured = excluded.is_featured, is_paid = excluded.is_paid, featured_until = excluded.featured_until, votes_total = excluded.votes_total, votes_week = excluded.votes_week, created_at = excluded.created_at, maker = excluded.maker, shots = excluded.shots, updated_at = excluded.updated_at' : 'NOTHING'};`,
-  )
-
-  for (const locale of ['en', 'zh']) {
-    const name = tool[`name_${locale}`] ?? ''
-    const short = tool[`short_${locale}`] ?? ''
-    const longDesc = tool[`long_${locale}`] ?? ''
-    const detail = tool[`detail_${locale}`] ?? null
-    // A tool with no editorial block still gets a translation row so the admin
-    // form has something to open. `{}` means "nothing written yet".
-    const detailJson = detail ? JSON.stringify(detail) : '{}'
-
-    push(
-      `INSERT INTO dir_tool_tr (slug, locale, name, short, long_desc, detail, updated_at)
-       VALUES ('${esc(tool.slug)}', '${locale}', '${esc(name)}', '${esc(short)}', '${esc(longDesc)}', '${esc(detailJson)}', ${now})
-       ON CONFLICT(slug, locale) DO ${force ? 'UPDATE SET name = excluded.name, short = excluded.short, long_desc = excluded.long_desc, detail = excluded.detail, updated_at = excluded.updated_at' : 'NOTHING'};`,
-    )
-  }
 }
 
 for (const [index, category] of catalog.categories.entries()) {

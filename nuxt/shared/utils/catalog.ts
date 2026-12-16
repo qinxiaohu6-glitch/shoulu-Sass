@@ -78,6 +78,8 @@ export function makerSlugOf(name: string): string {
 export function detailFor(tool: Tool, locale: Locale): DetailBlock {
   const block = (locale === 'zh' ? tool.detail_zh : tool.detail_en) ?? tool.detail_en
   return {
+    ...(block?.overview ? { overview: block.overview } : {}),
+    ...(block?.reviewed_on ? { reviewed_on: block.reviewed_on } : {}),
     how_to_use: block?.how_to_use ?? [],
     features: block?.features ?? [],
     use_cases: block?.use_cases ?? [],

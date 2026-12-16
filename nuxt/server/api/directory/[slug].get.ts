@@ -19,43 +19,10 @@ import { useDb } from '../../utils/db'
 import type { Db } from '../../utils/db'
 import { getDirectoryTool } from '../../utils/directory'
 import { isHidden } from '../../utils/overrides'
-import { getPublicBySlug, PAID_PLANS, publicTool } from '../../utils/submissions'
+import { getPublicBySlug, publicTool } from '../../utils/submissions'
 import { isoWeekId } from '~~/shared/utils/catalog'
 
-/**
- * The address a retired slug moved to, or ''.
- *
- * A listing that was deleted and re-added before slugs became stable left its
- * old URL behind — and anything that already links to it (a Spotlight, a
- * sitemap copy, a bookmark) hits a 404 for a product that is still here. The
- * delete path records the slug and its domain; this walks that back to the
- * live listing.
- *
- * Only a listing the public can actually open counts, so a redirect never
- * lands on another 404.
- */
-async function movedTo(db: Db, slug: string): Promise<string> {
-  const alias = await db
-    .prepare('SELECT domain FROM product_slug_alias WHERE slug = ?')
-    .bind(slug)
-    .first<{ domain: string }>()
-
-  const domain = String(alias?.domain ?? '').trim()
-  if (!domain) return ''
-
-  const rows = await db
-    .prepare(
-      `SELECT slug, plan, paid_at FROM submissions
-        WHERE domain = ? AND status = 'approved' AND slug <> ?`,
-    )
-    .bind(domain, slug)
-    .all<{ slug: string; plan: string; paid_at: number | null }>()
-
-  const live = rows.results.find(
-    (row) => row.paid_at || !(PAID_PLANS as readonly string[]).includes(String(row.plan)),
-  )
-  return String(live?.slug ?? '')
-}
+import { movedTo } from '../../utils/product-alias'
 
 async function detail(db: Db, tool: Tool, source: string) {
   const picks = await productPicks(db, tool).catch((err) => {

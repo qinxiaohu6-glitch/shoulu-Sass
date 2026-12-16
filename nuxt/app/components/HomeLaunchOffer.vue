@@ -20,7 +20,7 @@ const countdown = computed(() => offerCountdown(now.value))
 const units = computed(() => pick(['天', '时', '分', '秒'], ['d', 'h', 'm', 's']))
 const benefits = computed(() => [
   pick('确认付款后立即发布', 'Instant publishing'),
-  pick('永久 Dofollow 外链', 'Dofollow backlink'),
+  pick('独立产品页', 'Dedicated product page'),
   pick('七天首页侧栏展示', '7 days in the sidebar'),
   pick('每周仅一个品牌', 'One brand per week'),
 ])
@@ -99,8 +99,8 @@ defineExpose({ show })
       <p id="offer-copy">{{ choosing
         ? pick('产品在付款后立即发布。选定的一周由你的品牌独占首页侧栏，付款后确认档期。',
           'Publish as soon as you pay. Your exclusive sidebar week is confirmed at checkout.')
-        : pick('付款后立即上线，获得永久 dofollow 外链，再享一整周首页侧栏独家曝光。',
-          'Publish instantly with a permanent dofollow backlink and a week of exclusive sidebar exposure.') }}</p>
+        : pick('即刻发布产品页，在首页侧栏独家展示一周。',
+          'Publish your product page instantly and reserve the homepage sidebar for one full week.') }}</p>
       <div class="offer-price">
         <strong>{{ total }}</strong>
         <s :title="pick('单独购买合计', 'Total if purchased separately')">{{ separate }}</s>

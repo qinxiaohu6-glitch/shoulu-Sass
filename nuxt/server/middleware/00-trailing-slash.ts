@@ -6,7 +6,7 @@
  * consolidate — it is two addresses for one document, both claiming to be the
  * original. The sitemap listed half of them.
  *
- * Order matters: after `00-retired-routes`, so `/blog/` is still a 404 rather
+ * Order matters: after `00-canonical-host`, so `/blog/` is still a 410 rather
  * than a redirect that ends at one, and before `01-legacy-urls`, so a legacy
  * `.html` path is matched once instead of once per spelling.
  */

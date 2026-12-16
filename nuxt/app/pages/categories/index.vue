@@ -41,7 +41,7 @@ const counts = computed(() => {
 
 const cards = computed(() =>
   liveCategories.value
-    .filter((entry) => entry.status !== 'deleted')
+    .filter((entry) => entry.status !== 'deleted' && (counts.value.get(entry.slug) ?? 0) >= 3)
     .map((entry) => {
       const localized = localizeCategory(entry, lang.value)
       return {

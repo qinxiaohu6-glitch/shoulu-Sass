@@ -189,7 +189,7 @@ test('catalogue seed and unpaid intent do not fill a spot; a paid order does', (
   )
 })
 
-test('homepage shows four launch benefits and both CTAs without changing configurable prices', () => {
+test('homepage shows product discovery and both CTAs without changing configurable prices', () => {
   const home = read('../../app/pages/index.vue')
   const pricing = read('../../app/pages/pricing.vue')
   assert.equal(home.includes('收录后你能得到什么'), false)
@@ -201,8 +201,8 @@ test('homepage shows four launch benefits and both CTAs without changing configu
   assert.equal(home.includes('Your product here'), true)
   assert.equal(home.includes('Just launched'), true)
   assert.equal(home.includes('Schedule opens soon'), false)
-  assert.equal(home.includes('Launch Your AI & Software Product.'), true)
-  assert.equal(home.includes('Get Permanent Dofollow Backlinks & Organic Traffic.'), true)
+  assert.equal(home.includes('Discover AI Tools and Software.'), true)
+  assert.equal(home.includes('Get Permanent Dofollow Backlinks & Organic Traffic.'), false)
   assert.equal(home.includes('Get found, not buried.'), false)
   // Original, SEO-aware copy — never the competitor's verbatim headline.
   assert.equal(home.includes('Launch this week.'), false)
@@ -215,11 +215,11 @@ test('homepage shows four launch benefits and both CTAs without changing configu
   assert.equal(home.includes('boostQuote'), true)
   assert.equal(home.includes('成为该分类第一个'), false)
   assert.equal(home.includes('赞助这个分类'), false)
-  assert.match(home, /Why Submit to DirTool\?/)
-  assert.match(home, /Submit Product — Instant Dofollow \(\$\{boostQuote.priceLabel\}\)/)
+  assert.match(home, /Compare Features, Pricing and Alternatives/)
+  assert.match(home, /Submit Product \(\$\{boostQuote.priceLabel\}\)/)
   assert.match(home, /Free Standard Submission/)
   assert.match(home, /launchFromHero\('free'\)/)
-  assert.match(home, /in listingBenefits/)
+  assert.doesNotMatch(home, /in listingBenefits/)
   assert.match(pricing, /Compare Listing Benefits/)
   assert.equal(pricing.includes('收录后你能得到什么'), false)
   assert.equal(pricing.includes('每个选项显示在哪里'), true)

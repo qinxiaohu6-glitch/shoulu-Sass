@@ -17,6 +17,10 @@
  * must not compete with it in a search result.
  */
 
+import { canonicalHtmlPath } from '~~/shared/utils/product-routes'
+import { gone, retiredPath } from '../utils/retired-routes'
+import { movedTo } from '../utils/product-alias'
+import { useDb } from '../utils/db'
 import type { H3Event } from 'h3'
 
 const CANONICAL_HOST = 'dirtool.com'
@@ -35,7 +39,7 @@ function redirectStatus(event: H3Event): 301 | 308 {
   return method === 'GET' || method === 'HEAD' ? 301 : 308
 }
 
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   const url = getRequestURL(event)
   const headers = getRequestHeaders(event)
 
@@ -54,7 +58,21 @@ export default defineEventHandler((event) => {
     .replace(/:$/, '')
     .toLowerCase()
 
-  const path = `${url.pathname}${url.search}`
+  let page = ['GET', 'HEAD'].includes(event.method) ? canonicalHtmlPath(url.pathname) : url.pathname
+  if (retiredPath(page)) return gone(event)
+  // Collapse legacy prefix + file extension + historic slug in one response.
+  // The common case (an already canonical detail URL) needs no additional query.
+  const legacy = page !== url.pathname && page.match(/^\/(?:zh\/)?products\/([a-z0-9_-]+)$/)
+  if (legacy) {
+    const current = await movedTo(await useDb(event), legacy[1]!)
+    if (current === null) return gone(event)
+    if (current) page = '/products/' + current
+  }
+  const path = page + url.search
+  if (page !== url.pathname) {
+    const origin = host === CANONICAL_HOST || host === 'www.dirtool.com' ? 'https://' + CANONICAL_HOST : ''
+    return sendRedirect(event, origin + path, 301)
+  }
 
   // www → apex. Identical content, so the extra host is pure duplication.
   if (host === `www.${CANONICAL_HOST}`) {

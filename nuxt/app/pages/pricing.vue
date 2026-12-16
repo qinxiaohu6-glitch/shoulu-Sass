@@ -12,7 +12,7 @@ import { tools } from '~~/shared/utils/catalog'
 import type { Week } from '~~/shared/types/catalog'
 
 const { lang, pick } = useLang()
-const localePath = useLocalePath()
+const localePath = usePublicPath()
 const requestFetch = useRequestFetch()
 const { data: pendingFree } = await useFreeReviewCount()
 const pricingFaq = computed(() => listingFaq(lang.value === 'zh'))

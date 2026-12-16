@@ -185,6 +185,27 @@ export function buildTool(
   }
 }
 
+/** Public directory rows without a matching submission still need a browse path.
+ * A single join retrieves names and taglines only, with no review bodies.
+ */
+export async function standaloneDirectoryCards(db: Db): Promise<Tool[]> {
+  const { results } = await db.prepare(
+    `SELECT t.*, en.name, en.short, zh.name AS zh_name, zh.short AS zh_short
+       FROM dir_tool t JOIN dir_tool_tr en ON en.slug=t.slug AND en.locale='en'
+       LEFT JOIN dir_tool_tr zh ON zh.slug=t.slug AND zh.locale='zh'
+       WHERE t.status='approved' AND trim(en.name)<>''
+         AND NOT EXISTS (SELECT 1 FROM submissions s WHERE s.slug=t.slug)
+       ORDER BY t.created_at DESC`,
+  ).all<DirToolHead & { name: string; short: string; zh_name: string | null; zh_short: string | null }>()
+  return results.map(row => {
+    const common = { slug: row.slug, long_desc: '', detail: '', updated_at: row.updated_at }
+    return buildTool(row, [
+      { ...common, locale: 'en', name: row.name, short: row.short },
+      { ...common, locale: 'zh', name: row.zh_name || row.name, short: row.zh_short || row.short },
+    ], undefined)
+  })
+}
+
 export async function getDirectoryTool(db: Db, slug: string): Promise<DirectoryTool | null> {
   const fallback = catalogTools.find((tool) => tool.slug === slug)
 
@@ -503,8 +524,17 @@ export async function directoryToolFacts(db: Db): Promise<DirectoryToolFact[]> {
 async function listingCounts(db: Db): Promise<TaxonomyCounts> {
   const byCategory = new Map<string, number>()
   const byTag = new Map<string, number>()
-  const facts = await directoryToolFacts(db)
-  for (const tool of facts) {
+  const [seed, submitted, removed] = await Promise.all([
+    directoryToolFacts(db),
+    db.prepare("SELECT slug, category, tags FROM submissions WHERE status='approved' AND listing_type='website'")
+      .all<{ slug: string; category: string; tags: string }>(),
+    db.prepare("SELECT slug FROM tool_overrides WHERE hidden = 1 OR removed = 1").all<{ slug: string }>(),
+  ])
+  const hidden = new Set(removed.results.map(row => row.slug))
+  const facts = new Map(submitted.results.map(row => [row.slug, { ...row, tags: parseArray(row.tags) }]))
+  for (const tool of seed) facts.set(tool.slug, tool)
+  for (const tool of facts.values()) {
+    if (hidden.has(tool.slug)) continue
     byCategory.set(tool.category, (byCategory.get(tool.category) ?? 0) + 1)
     // Tags are stored as English labels; the tag rows are keyed by slug, so the
     // count has to go through the same `slugify` the tag pages use or "AI" and
@@ -526,6 +556,10 @@ function buildCategory(
   const byLocale = new Map(translations.map((tr) => [tr.locale, tr]))
   const pick = (locale: Locale, field: 'name' | 'description'): string => {
     const own = byLocale.get(locale)?.[field]?.trim()
+    // Video chat is a tag within the broader video category. Preserve custom names.
+    if (head.slug === 'video' && field === 'name' && /^(?:video chat|视频\s*聊天)$/i.test(own || '')) {
+      return locale === 'zh' ? '视频' : 'Video'
+    }
     if (field === 'description' && own) return publicCategoryDescription(head.slug, locale, own)
     if (own) return own
     if (!fallback) return ''
@@ -592,7 +626,7 @@ export async function listDirectoryCategories(
   // are an overlay, not a replacement, until the seeder has copied everything.
   for (const category of catalogCategories) {
     if (seen.has(category.slug)) continue
-    out.push({ ...category, count: byCategory.get(category.slug) ?? category.count })
+    out.push({ ...category, count: byCategory.get(category.slug) ?? 0 })
   }
   return out
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AppPlatform, AppStoreInfo } from '~~/shared/types/app-store'
 import type { Tool } from '~~/shared/types/catalog'
+import { publicOffer } from '~~/shared/utils/seo-index'
 import { outboundRel } from '~~/shared/utils/listing-policy'
 
 import { breadcrumbSchema, schemaJson } from '~~/shared/utils/schema'
@@ -59,8 +60,9 @@ useHead({
       '@id': `${canonical.value}#software`,
       url: canonical.value,
       ...(screenshots.value.length ? { screenshot: screenshots.value } : {}),
-      applicationCategory: stores.value.find((store) => store.category)?.category,
-      operatingSystem: operatingSystems.value,
+      applicationCategory: stores.value.find((store) => store.category)?.category || 'MobileApplication',
+      operatingSystem: operatingSystems.value || 'Mobile',
+      ...publicOffer(stores.value[0]?.priceLabel, stores.value[0]?.storeUrl),
       sameAs: stores.value.map((store) => store.storeUrl),
       ...(primaryRating.value && primaryRating.value.ratingCount && primaryRating.value.rating !== null
         ? { aggregateRating: {

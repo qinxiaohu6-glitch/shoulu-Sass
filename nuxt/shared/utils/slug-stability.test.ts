@@ -19,7 +19,7 @@ const read = (rel: string) => readFileSync(join(here, rel), 'utf8')
 const submissions = read('../../server/utils/submissions.ts')
 const adminDirectory = read('../../server/utils/admin-directory.ts')
 const spotlightPage = read('../../app/pages/spotlights/[slug].vue')
-const sitemap = read('../../server/routes/sitemap.xml.ts')
+const sitemap = read('../../server/utils/search-index.ts')
 
 function bodyOf(source: string, signature: string): string {
   const start = source.indexOf(signature)
@@ -47,7 +47,9 @@ test('the remembered slug is looked up by domain, newest first', () => {
 
 test('a remembered slug that is already taken does not steal a page', () => {
   const body = bodyOf(submissions, 'async function slugIsFree(')
-  assert.match(body, /catalogIndex\(\)\.slugs\.has/)
+  assert.match(body, /FROM dir_tool WHERE slug/)
+  assert.match(body, /FROM tool_overrides WHERE slug/)
+  assert.match(body, /hidden = 1 OR removed = 1/)
   assert.match(body, /isReservedProductSlug/)
   assert.match(body, /FROM submissions WHERE slug = \?/)
 })
@@ -75,5 +77,5 @@ test('a spotlight does not 404 when its listing moved or left', () => {
 })
 
 test('the sitemap resolves spotlights the same way the page does', () => {
-  assert.match(sitemap, /findSpotlightListing\(item\.listingSlug, item\.productUrl/)
+  assert.match(sitemap, /findSpotlightListing\(article\.listingSlug, article\.productUrl/)
 })

@@ -34,7 +34,7 @@ import type { LocalizedTool } from '~~/shared/types/catalog'
 import { useSubmittedTools } from '~/composables/useSubmittedTools'
 
 const { lang, pick } = useLang()
-const localePath = useLocalePath()
+const localePath = usePublicPath()
 
 // `useRequestFetch`, not `$fetch`: during SSR a bare `$fetch` starts a new
 // request that cannot resolve a relative URL on Workers, and the list would

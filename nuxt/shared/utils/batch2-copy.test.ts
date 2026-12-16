@@ -7,7 +7,6 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
-  ASK_PROMPT,
   BADGE_OPTIONAL,
   BILLBOARD_PAY_AGAIN,
   CATEGORIES_INTRO_EIGHT,
@@ -20,11 +19,8 @@ import {
   LIVE_NUMBERS,
   LOGIN_GO_LIVE,
   REFUND_FAQ,
-  TAGS_INTRO,
   VIDEO_REQUIRED_TAGS,
   WRITTEN_REVIEW_HONEST,
-  askAssistantHref,
-  askPromptFor,
   categoriesIntro,
   currentPeriodLabel,
   freeQueueLine,
@@ -42,27 +38,12 @@ function read(path: string): string {
   return readFileSync(join(here, path), 'utf8')
 }
 
-test('ask links prefill the approved prompt, llms.txt, and the current page', () => {
-  const page = 'https://dirtool.com/products/chatgpt'
-  const prompt = askPromptFor(page)
-  assert.equal(prompt.includes(ASK_PROMPT), true)
-  assert.equal(prompt.includes('https://dirtool.com/llms.txt'), true)
-  assert.equal(prompt.includes(page), true)
-  assert.equal(prompt.toLowerCase().includes('uneed'), false)
-  for (const assistant of ['chatgpt', 'claude', 'perplexity', 'grok'] as const) {
-    const href = askAssistantHref(assistant, page)
-    assert.equal(href.includes(encodeURIComponent(ASK_PROMPT)), true)
-    assert.equal(href.includes(encodeURIComponent(page)), true)
-  }
+test('the public layout has no assistant prompts and keeps the site description', () => {
   const footer = read('../../app/layouts/default.vue')
-  const ask = read('../../app/components/AskAssistants.vue')
-  assert.equal(footer.includes('AskAssistants'), true)
+  assert.equal(footer.includes('AskAssistants'), false)
   assert.equal(footer.includes(FOOTER_BACKLINK), true)
-  assert.equal(ask.includes('ChatGPT'), true)
-  assert.equal(ask.includes('Claude'), true)
-  assert.equal(ask.includes('Perplexity'), true)
-  assert.equal(ask.includes('Grok'), true)
-  assert.equal(ask.includes('llms.txt'), true)
+  assert.doesNotMatch(read('../../app/pages/products/[slug].vue'), /AskAssistants|Ask an assistant/)
+  assert.doesNotMatch(read('../../app/pages/index.vue'), /permanent dofollow/i)
 })
 
 test('a product title carries the listing, never the page furniture', () => {
@@ -82,8 +63,8 @@ test('a product title carries the listing, never the page furniture', () => {
   assert.match(page, /if \(detail\.features\.length\) tabs\.push/)
   assert.match(page, /if \(hasPricing\.value\) tabs\.push/)
   assert.match(CHECKED_BLOCK, /independent verification or endorsement/)
-  assert.equal(page.includes('CHECKED_BLOCK'), true)
-  assert.equal(page.includes('RELATED_HEADING'), true)
+  assert.equal(page.includes('Information provided by the publisher.'), true)
+  assert.equal(page.includes('Top alternatives to '), true)
   assert.equal(page.includes('Alternatives'), false)
   const form = read('../../app/components/directory/SubmitForm.vue')
   assert.equal(form.includes('Alternatives'), false)
@@ -181,11 +162,14 @@ test('category and tag rules keep eight slugs and require a video tag', () => {
   assert.equal(submissionTagError('video', ['Video chat']), null)
   assert.equal(submissionTagError('video', ['Transcripts']), null)
   assert.equal(videoTagSatisfied(['Video Generation']), true)
-  const tagsPage = read('../../app/pages/tags/index.vue')
+  const tagsPage = read('../../app/pages/just-added.vue')
   const categoriesPage = read('../../app/pages/categories/index.vue')
   const categoryPage = read('../../app/pages/categories/[slug].vue')
-  assert.equal(tagsPage.includes(TAGS_INTRO), true)
-  assert.equal(tagsPage.includes('entry.count > 0'), true)
+  assert.match(tagsPage, /tag.count >= 3/)
+  assert.match(tagsPage, /filterTag\(tag.slug\)/)
+  assert.deepEqual(catalog.tools, [])
+  assert.deepEqual(catalog.weeks, [])
+  assert.doesNotMatch(read('../../scripts/seed-directory.mjs'), /INSERT INTO dir_tool/)
   assert.equal(categoriesPage.includes(CATEGORIES_INTRO_EIGHT) || categoriesPage.includes('categoriesIntro'), true)
   assert.equal(categoriesIntro(8), CATEGORIES_INTRO_EIGHT)
   assert.equal(categoryPage.includes('Best'), false)

@@ -1,6 +1,9 @@
 <script setup lang="ts">
 const { lang, isZh, pick } = useLang()
-const localePath = useLocalePath()
+const localePath = usePublicPath()
+function filterTag(tag: string) {
+  return navigateTo(localePath({ path: '/products', query: { tag } }))
+}
 
 // The page copy already promises "including community submissions that passed
 // review", so the list has to honour it — newest of either origin first.
@@ -42,7 +45,7 @@ function listedWhen(createdAt: string) {
   return isZh.value ? `${y} 年 ${m} 月 ${d} 日` : `${MONTHS[m - 1]} ${d}, ${y}`
 }
 
-const popularTags = computed(() => liveTags.value.filter((tag) => tag.count > 0).slice(0, 15))
+const popularTags = computed(() => liveTags.value.filter((tag) => tag.count >= 3).slice(0, 15))
 
 useSeo({
   title: computed(() => `${title.value} · DirTool`),
@@ -94,16 +97,16 @@ useSeo({
         <RailHeat />
         <TopPicks :limit="5" />
 
-        <section>
+        <section v-if="popularTags.length">
           <div class="section-head section-head--stack">
             <div class="section-head__title">
               <h2>{{ pick('热门标签', 'Popular tags') }}</h2>
             </div>
           </div>
           <div class="tag-cloud">
-            <NuxtLink v-for="tag in popularTags" :key="tag.slug" class="tag-pill" :to="localePath({ path: '/products', query: { tag: tag.slug } })">
+            <button type="button" v-for="tag in popularTags" :key="tag.slug" class="tag-pill" @click="filterTag(tag.slug)">
               #{{ localizeTag(tag, lang).name }}
-            </NuxtLink>
+            </button>
           </div>
         </section>
       </aside>

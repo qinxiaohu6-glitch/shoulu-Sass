@@ -5,18 +5,22 @@ import { hasChineseCopy } from '~~/shared/utils/catalog'
 import { productProfile } from '~~/shared/utils/product-profile'
 import { domainLabel } from '~~/shared/utils/billboard-bid'
 import { SCHEMA_SITE, faqPageSchema, schemaJson } from '~~/shared/utils/schema'
-import { CHECKED_BLOCK, RELATED_HEADING } from '~~/shared/utils/batch2'
+import { publicOffer } from '~~/shared/utils/seo-index'
+import { translatedProducts } from '~~/shared/utils/product-routes'
 import { listingDocumentTitle } from '~~/shared/utils/listing-title'
 import { outboundRel } from '~~/shared/utils/listing-policy'
 
 const { lang, isZh, pick } = useLang()
-const localePath = useLocalePath()
+const localePath = usePublicPath()
+function filterTag(tag: string) {
+  return navigateTo(localePath({ path: '/products', query: { tag } }))
+}
 const route = useRoute()
 const t = useDirectoryCopy()
 
 const slug = computed(() => String(route.params.slug || ''))
 const overrides = useOverrides()
-const { categories: liveCategories, collections } = useDirectoryMeta()
+const { categories: liveCategories, tags: liveTags, collections } = useDirectoryMeta()
 
 /**
  * `useRequestFetch`, not the global `$fetch`: a relative path needs an origin,
@@ -121,7 +125,7 @@ if (!tool.value) {
 
 const category = computed(() => {
   const hit = categoryBySlug(tool.value!.category, liveCategories.value)
-  return hit ? localizeCategory(hit, lang.value) : undefined
+  return hit && hit.count >= 3 ? localizeCategory(hit, lang.value) : undefined
 })
 
 /** Curated lists this listing appears in — the source's `tool.collections`. */
@@ -133,7 +137,8 @@ const inCollections = computed(() =>
 
 /** Tag links go back to the listing filter, which is where the source sends them. */
 const tagLinks = computed(() =>
-  tool.value!.tags.map((name) => ({ slug: slugify(name), name: tagLabel(name, lang.value) })),
+  tool.value!.tags.map((name) => ({ slug: slugify(name), name: tagLabel(name, lang.value) }))
+    .filter(tag => liveTags.value.some(entry => entry.slug === tag.slug && entry.count >= 3)),
 )
 
 /** Same-category listings that are live. Hidden when this product is the only one. */
@@ -196,29 +201,21 @@ const questions = computed(() => {
     q: pick(name + ' 如何收费？', 'How much does ' + name + ' cost?'),
     a: detail.pricing.label,
   })
-  items.push({
-    q: pick('DirTool 如何收录产品？', 'What does a DirTool listing mean?'),
-    a: pick('免费提交需人工审核，付费极速收录在付款后上线。收录不代表 DirTool 对产品安全性或服务质量的担保。',
-      'Free submissions go through manual review. Fast-Track listings go live after payment. A listing does not guarantee product safety or quality.'),
-  })
   return items
 })
 
 const description = computed(() => {
   const product = tool.value!
-  return [product.name, product.short || product.long, category.value?.name, product.maker].filter(Boolean).join(' · ').slice(0, 165)
+  const copy = product.detail.overview || product.short || product.long
+  const text = [product.name, copy, category.value?.name].filter(Boolean).join(' · ')
+  return text.length <= 165 ? text : text.slice(0, 164).replace(/\s+\S*$/, '') + '…'
 })
 const { canonical: canonicalPath } = useSeo({
   title: computed(() => `${listingDocumentTitle(tool.value!.name, tool.value!.short, 50)} | DirTool`),
   description,
   type: 'article',
-  /**
-   * A community submission ships with its Chinese copy set to the English text,
-   * so `/zh/products/<slug>` is the same document under a translated header.
-   * It keeps working for a Chinese reader — and stops claiming to be a Chinese
-   * page, which is what put 79 near-duplicate URLs in the index.
-   */
-  zhTwin: computed(() => Boolean(tool.value && hasChineseCopy(tool.value))),
+  // Advertise only a reviewed translation that still matches the publisher.
+  zhTwin: computed(() => Boolean(tool.value && translatedProducts.has(tool.value.slug) && hasChineseCopy(tool.value))),
 })
 
 useHead({
@@ -234,12 +231,14 @@ useHead({
           '@context': 'https://schema.org',
           '@type': 'SoftwareApplication',
           name: tool.value!.name,
-          description: tool.value!.short,
+          description: description.value,
           '@id': `${canonicalPath.value}#software`,
           url: canonicalPath.value,
           sameAs: tool.value!.url,
           ...(shots.value.length ? { screenshot: shots.value.map(src => new URL(src, 'https://dirtool.com').href) } : {}),
-          applicationCategory: category.value?.name,
+          applicationCategory: category.value?.name || 'Software',
+          operatingSystem: 'Web',
+          ...publicOffer(tool.value!.detail.pricing?.label, tool.value!.detail.pricing?.url),
           ...(tool.value!.makerName ? { creator: { '@type': 'Thing', name: tool.value!.makerName } } : {}),
           ...(tool.value!.detail.features.length
             ? { featureList: tool.value!.detail.features.map(row => row.title || row.desc) } : {}),
@@ -315,11 +314,11 @@ useHead({
             </div>
             <div class="profile-links">
               <span v-if="domain"><Icon name="globe" :size="14" />{{ domain }}</span>
-              <NuxtLink v-if="category" :to="localePath('/categories/' + category.slug)">
+              <NuxtLink v-if="category && category.count >= 3" :to="localePath('/categories/' + category.slug)">
                 <Icon name="shapes" :size="13" />{{ category.name }}
               </NuxtLink>
-              <NuxtLink v-for="tag in tagLinks" :key="tag.slug"
-                :to="localePath({ path: '/products', query: { tag: tag.slug } })">{{ tag.name }}</NuxtLink>
+              <button type="button" v-for="tag in tagLinks" :key="tag.slug"
+                @click="filterTag(tag.slug)">{{ tag.name }}</button>
             </div>
           </div>
           <div class="profile-actions">
@@ -352,7 +351,7 @@ useHead({
         <DirectoryStickySectionNav :tabs="sectionTabs" />
         <div class="profile-content">
           <DirectoryToolDetailSections :tool-name="tool.name" :overview="tool.long" :detail="tool.detail" />
-          <section id="faq">
+          <section v-if="questions.length" id="faq">
             <h2>{{ t('directory.detail.faq_title', { name: tool.name }) }}</h2>
             <details v-for="faq in questions" :key="tool.slug + faq.q">
               <summary>{{ faq.q }}<Icon name="chevron-down" :size="16" /></summary>
@@ -361,8 +360,8 @@ useHead({
           </section>
           <section v-if="related.length" id="related">
             <div class="section-heading">
-              <h2>{{ pick('同类产品', RELATED_HEADING) }}</h2>
-              <NuxtLink v-if="category" :to="localePath('/categories/' + category.slug)">
+              <h2>{{ pick('同类替代工具', 'Top alternatives to ' + tool.name) }}</h2>
+              <NuxtLink v-if="category && category.count >= 3" :to="localePath('/categories/' + category.slug)">
                 {{ t('directory.view_all') }} <Icon name="arrow-right" :size="14" />
               </NuxtLink>
             </div>
@@ -375,7 +374,8 @@ useHead({
             </div>
           </section>
           <footer id="checked" class="profile-foot">
-            <p>{{ pick('产品资料来自公开信息。DirTool 收录或推广产品，不代表对产品进行独立认证或背书。', CHECKED_BLOCK) }}</p>
+            <p v-if="tool.detail.reviewed_on">{{ pick('官网资料核对日期', 'Publisher information checked') }} <time :datetime="tool.detail.reviewed_on">{{ tool.detail.reviewed_on }}</time></p>
+            <p v-else>{{ pick('内容来自产品发布者。', 'Information provided by the publisher.') }}</p>
             <a :href="'/products/' + slug + '.md'"><Icon name="file-text" :size="14" /> Markdown</a>
           </footer>
         </div>
@@ -430,7 +430,7 @@ h1 { font-size: clamp(28px,3vw,36px); letter-spacing: -.045em; line-height: 1.15
 .profile-links { font-size: 13px; flex-wrap: wrap; gap: 6px; margin-top: 6px; line-height: 1.45; }
 .profile-links > * { gap: 5px; }
 .profile-links span { margin-right: 5px; }
-.profile-links a { background: var(--muted); padding: 4px 8px; border-radius: 7px; font-size: 12px; }
+.profile-links :is(a,button) { cursor: pointer; background: var(--muted); padding: 4px 8px; border-radius: 7px; font-size: 12px; }
 .profile-vote { grid-area: 1 / 3 / 4 / 4; position: relative; }
 .profile-vote :deep(.vote) {
   flex-direction: column; gap: 2px; height: auto; min-width: 72px; cursor: pointer;
@@ -461,7 +461,7 @@ h1 { font-size: clamp(28px,3vw,36px); letter-spacing: -.045em; line-height: 1.15
 .profile-content :deep(h2 + *:not(a)) { margin-top: 14px; }
 .profile-content :deep(.section-heading) { justify-content: space-between; flex-wrap: wrap; margin: 0 0 14px; }
 .profile-content :deep(.section-heading a),.profile-foot a { font-weight: 550; color: var(--profile-accent); font-size: 13px; gap: 4px; }
-.profile-path a:hover,.profile-links a:hover,.related-products a:hover { color: var(--profile-accent); }
+.profile-path a:hover,.profile-links :is(a,button):hover,.related-products a:hover { color: var(--profile-accent); }
 .profile-content :deep(.section-heading a:hover),.profile-foot a:hover { text-decoration: underline; }
 details + details { border-top: 1px solid var(--border); }
 summary { font-size: 15px; font-weight: 570; justify-content: space-between; padding: 15px 0; cursor: pointer; }

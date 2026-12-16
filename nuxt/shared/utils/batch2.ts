@@ -3,11 +3,6 @@
  * Chinese sentences that were not in the 11-14 review are plain translations
  * of those facts and are listed in the review PR.
  */
-export const ASK_PROMPT =
-  'Read https://dirtool.com/llms.txt and the DirTool page I care about. Summarize only what that page states. Do not invent traffic, rankings, or prices. If a number can change, say when you read it.'
-
-export const LLMS_URL = 'https://dirtool.com/llms.txt'
-
 export const RELATED_HEADING = 'Related in this category'
 export const CHECKED_BLOCK =
   'DirTool presents public product information. A listing or paid placement does not imply independent verification or endorsement.'
@@ -36,7 +31,6 @@ export const REFUND_FAQ =
 export const BILLBOARD_PAY_AGAIN =
   'New Billboard bids are closed. Placements already paid for stay on the board.'
 export const CATEGORIES_INTRO_EIGHT = 'Every listing sits in one of these eight categories.'
-export const TAGS_INTRO = 'Browse listings by tag. Tags with no listings are hidden.'
 export const PRODUCTS_H1 = 'All products'
 export const GUEST_POST_TITLE = 'Written review · DirTool'
 
@@ -81,21 +75,6 @@ export function categoriesIntro(count: number): string {
 export function freeQueueLine(count: number): string {
   const noun = count === 1 ? 'listing' : 'listings'
   return `${count} unpaid ${noun} waiting for payment`
-}
-
-export function askPromptFor(pageUrl: string): string {
-  return `${ASK_PROMPT}\n\nPage: ${pageUrl}`
-}
-
-export function askAssistantHref(
-  assistant: 'chatgpt' | 'claude' | 'perplexity' | 'grok',
-  pageUrl: string,
-): string {
-  const q = encodeURIComponent(askPromptFor(pageUrl))
-  if (assistant === 'chatgpt') return `https://chatgpt.com/?q=${q}`
-  if (assistant === 'claude') return `https://claude.ai/new?q=${q}`
-  if (assistant === 'perplexity') return `https://www.perplexity.ai/search?q=${q}`
-  return `https://grok.com/?q=${q}`
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

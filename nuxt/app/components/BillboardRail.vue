@@ -32,7 +32,7 @@ const props = defineProps<{
 }>()
 
 const { pick } = useLang()
-const localePath = useLocalePath()
+const localePath = usePublicPath()
 const claimTo = computed(() => `${localePath('/book-ad')}?slot=board&weeks=1`)
 const boardTo = computed(() => localePath('/billboard'))
 const topLabel = `TOP ${BILLBOARD_TOP_N}`

@@ -13,7 +13,7 @@ import { backingLabel, faviconForUrl, type BidOccupant } from '~~/shared/utils/b
 import { backingCents } from '~~/shared/utils/billboard'
 
 const { pick, isZh } = useLang()
-const localePath = useLocalePath()
+const localePath = usePublicPath()
 const { ranked } = await useBillboard()
 const submitted = await useSubmittedTools()
 const overrides = useOverrides()

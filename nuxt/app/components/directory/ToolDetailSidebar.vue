@@ -5,7 +5,7 @@ import { weekPresentation } from '~~/shared/utils/weekly-board'
 import { listingBoardWeekId } from '~~/shared/utils/board-listing'
 
 const props = defineProps<{ tool: LocalizedTool; sameWeek: LocalizedTool[]; topPicks: LocalizedTool[]; pageUrl: string }>()
-const localePath = useLocalePath()
+const localePath = usePublicPath()
 const { pick } = useLang()
 const week = computed(() => weekPresentation(listingBoardWeekId(props.tool)))
 const listed = computed(() => (props.tool.live_at || props.tool.created_at).slice(0, 10))

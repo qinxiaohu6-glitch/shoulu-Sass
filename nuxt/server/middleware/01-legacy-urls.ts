@@ -56,8 +56,8 @@ function legacyTarget(pathname: string): string | null {
   }
 
   // Retired community/maker pages must NOT be redirected to a live page —
-  // that would hide the removal from crawlers. They fall through to 404 below.
-  // A retired route is handled explicitly in 04-retired-routes.ts.
+  // that would hide the removal from crawlers. These are handled before normalisation.
+  // A retired route is handled explicitly in 00-canonical-host.ts.
   return productRedirect(bare) ?? (bare || '/')
 }
 

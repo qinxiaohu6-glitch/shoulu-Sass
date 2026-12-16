@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
 import { centsLabel } from '~~/shared/content/campaign'
-import { listingFaq } from '~~/shared/utils/listing-offers'
-import { adPriceCents, bundleActive, LAUNCH_BUNDLE, listingBenefits } from '~~/shared/content/pricing'
+import { adPriceCents, bundleActive, LAUNCH_BUNDLE } from '~~/shared/content/pricing'
 import { englishCount } from '~~/shared/utils/english-count'
 import { liveRankingRows } from '~~/shared/utils/archive-rows'
 import { listingBoardWeekId, sortWeeklyPlacement } from '~~/shared/utils/board-listing'
@@ -21,7 +20,7 @@ import {
 import { CONTACT_EMAIL, SOCIAL_X_URL } from '~~/shared/content/site-contact'
 
 const { lang, isZh, pick } = useLang()
-const localePath = useLocalePath()
+const localePath = usePublicPath()
 const route = useRoute()
 
 const submitted = await useSubmittedTools()
@@ -341,7 +340,10 @@ function hostOf(url?: string): string {
   }
 }
 
-const faq = computed(() => listingFaq(isZh.value, boostQuote.value.priceLabel))
+const faq = computed(() => [
+  { q: pick('如何对比工具？', 'How can I compare tools?'), a: pick('按分类找到同类软件，打开产品页查看功能、适用场景和公开价格。', 'Choose a category, then open a product to review its features, use cases and published pricing.') },
+  { q: pick('如何找到本周发布的产品？', 'Which products launched this week?'), a: pick('使用顶部的周次选择器，按上线时间查找新产品。', 'Choose a week above the feed to see the software published during that period.') },
+])
 
 const searchOpen = useState('directory-search-open', () => false)
 const offer = ref<{ show: () => void }>()
@@ -375,8 +377,8 @@ const navigation = computed(() => [
 useSeo({
   title: computed(() => pick('DirTool | AI 工具与软件产品发布目录', 'DirTool | AI & Software Directory for SaaS and Apps')),
   description: computed(() => pick(
-    `在 DirTool 发布 AI 工具、SaaS 或移动应用。免费提交审核，或一次支付 ${boostQuote.value.priceLabel} 即刻上线，获得独立产品页与永久 dofollow 外链。`,
-    `Launch your SaaS, AI tool or mobile app on DirTool. Submit free or pay ${boostQuote.value.priceLabel} once for instant publishing, an SEO-ready page and a permanent dofollow backlink.`,
+    `在 DirTool 发现新发布的 AI 工具、SaaS 和移动应用，比较核心功能、定价和同类产品。`,
+    `Discover AI tools, SaaS and mobile apps on DirTool. Compare features, pricing and alternatives, and browse this week’s software launches.`,
   )),
 })
 
@@ -451,7 +453,7 @@ useHead({ script: schemaScripts })
       </nav>
       <div class="fast-card">
         <h2><Icon name="sparkles" :size="17" />{{ pick('极速收录', 'Fast-Track') }}</h2>
-        <p>{{ pick('即刻上线，永久 Dofollow 外链。一次付费，无需续订。', 'Publish instantly with a permanent dofollow backlink. Pay once, no renewals.') }}</p>
+        <p>{{ pick('发布独立产品页，一次付费，无需续订。', 'Publish your product page instantly. Pay once, no renewals.') }}</p>
         <NuxtLink :to="boostTo">{{ pick('立即上线', 'Launch now') }} · {{ boostQuote.priceLabel }} ↗</NuxtLink>
       </div>
       <BillboardRail v-if="billboardLeft.length" :cells="billboardLeft" :product-slugs="billboardProductSlugs" side="left" />
@@ -462,16 +464,16 @@ useHead({ script: schemaScripts })
       <WeekSwitcher v-if="activeWeekId" :active-id="activeWeekId" :weeks="availableWeeks" />
       <section class="hero-launch" aria-labelledby="launch-heading">
         <h1 id="launch-heading" class="hero-launch__title">
-          {{ pick('发布你的 AI 与软件产品。', 'Launch Your AI & Software Product.') }}
-          <span>{{ pick('获得永久 Dofollow 外链与自然流量。', 'Get Permanent Dofollow Backlinks & Organic Traffic.') }}</span>
+          {{ pick('发现 AI 工具和软件。', 'Discover AI Tools and Software.') }}
+          <span>{{ pick('比较功能、定价和同类产品。', 'Compare Features, Pricing and Alternatives.') }}</span>
         </h1>
-        <p class="hero-launch__sub">{{ pick('提交 SaaS、AI 工具或应用。一次付款，立即上线，无需订阅。', 'List your SaaS, AI tool or app on DirTool. Publish instantly with one payment and no subscription.') }}</p>
+        <p class="hero-launch__sub">{{ pick('浏览本周新品，或提交你开发的 SaaS、AI 工具和移动应用。', 'Explore this week’s launches or submit your own SaaS, AI tool or mobile app.') }}</p>
         <form class="hero-launch__form" @submit.prevent="launchFromHero()">
           <label class="sr-only" for="hero-url">{{ pick('产品或应用商店网址（选填）', 'Website or app store URL (optional)') }}</label>
           <Icon name="link" :size="17" />
           <input id="hero-url" v-model="heroUrl" type="text" inputmode="url" autocomplete="url"
             :placeholder="pick('粘贴产品或应用商店网址（选填）', 'Website or app store URL')">
-          <button class="hero-launch__btn" type="submit" :aria-label="pick(`立即提交 · Dofollow 收录（${boostQuote.priceLabel}）`, `Submit Product — Instant Dofollow (${boostQuote.priceLabel})`)">
+          <button class="hero-launch__btn" type="submit" :aria-label="pick(`立即提交（${boostQuote.priceLabel}）`, `Submit Product (${boostQuote.priceLabel})`)">
             {{ pick('立即提交', 'Instant listing') }} · {{ boostQuote.priceLabel }} <Icon name="arrow-up-right" :size="15" />
           </button>
         </form>
@@ -600,14 +602,6 @@ useHead({ script: schemaScripts })
         </p>
       </section>
 
-      <details class="home-info">
-        <summary><h2>{{ pick('为什么选择 DirTool？', 'Why Submit to DirTool?') }}</h2></summary>
-        <article v-for="benefit in listingBenefits" :key="benefit.title.en">
-          <h3>{{ pick(benefit.title.zh, benefit.title.en) }}</h3>
-          <p>{{ pick(benefit.body.zh, benefit.body.en) }}</p>
-        </article>
-      <NuxtLink :to="localePath('/pricing')">{{ pick('比较免费与极速收录', 'Compare Free and Fast-Track listings') }} →</NuxtLink>
-      </details>
       <details class="home-info">
         <summary><h2>{{ pick('常见问题', 'Frequently Asked Questions') }}</h2></summary>
         <article v-for="item in faq" :key="item.q">
