@@ -2,23 +2,21 @@ import { LAUNCH_BUNDLE } from '../content/pricing.ts'
 import { effectiveAdCents, effectiveAmountCents } from './pricing-effective.ts'
 import { centsLabel } from '../content/campaign.ts'
 
-/** All languages share the same campaign. Claim it only on the first eligible
- * homepage mount. When storage is unavailable, leave the manual offer usable
- * without interrupting every fresh page load. */
-export function claimLaunchOffer(browser: Pick<Window, 'localStorage' | 'sessionStorage'>, start = LAUNCH_BUNDLE.startsAt) {
+/** Share the automatic offer across languages in this tab only. A previous
+ * visit's persistent campaign marker must never suppress a fresh visit. */
+export function claimLaunchOffer(browser: Pick<Window, 'sessionStorage'>, navigation?: PerformanceNavigationTiming['type']) {
   const key = 'dirtool:launch-offer'
-  const campaign = String(start)
-  for (const type of ['localStorage', 'sessionStorage'] as const) {
-    try {
-      const store = browser[type]
-      if (store.getItem(key) === campaign) return false
-      store.setItem(key, campaign)
-      return true
-    } catch {
-      // Storage can throw on access as well as on write in private browsing.
-    }
+  const campaign = String(LAUNCH_BUNDLE.startsAt)
+  try {
+    const store = browser.sessionStorage
+    if (store.getItem(key) === campaign) return false
+    store.setItem(key, campaign)
+    // A tab opened before the update may have no session marker yet.
+    return navigation !== 'reload' && navigation !== 'back_forward'
+  } catch {
+    // Leave the manual entry available if the browser blocks session storage.
+    return false
   }
-  return false
 }
 
 export function launchOffer(now = Date.now()) {

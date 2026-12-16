@@ -65,18 +65,16 @@ async function proceed() {
   await navigateTo({ path: localePath(app.value ? '/apps/submit' : '/submit'), query: { plan: 'boost' } })
 }
 
-function showOnce() {
-  const modal = dialog.value
-  if (!modal?.isConnected || modal.open || !bundleActive()) return
-  if (claimLaunchOffer(window)) show()
-}
-
+// Navigation timing describes the initial document, not later in-app routes.
+const initialPage = useNuxtApp().isHydrating
 onMounted(() => {
   // A restored browser history entry can keep the original dialog open.
   window.addEventListener('pagehide', close)
-  if (!navigator.locks) return showOnce()
-  // Simultaneous first visits in two tabs must not both win the storage check.
-  void navigator.locks.request('dirtool:launch-offer', showOnce).catch(showOnce)
+  if (!dialog.value?.isConnected || !bundleActive()) return
+  const navigation = initialPage
+    ? performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+    : undefined
+  if (claimLaunchOffer(window, navigation?.type)) show()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('pagehide', close)

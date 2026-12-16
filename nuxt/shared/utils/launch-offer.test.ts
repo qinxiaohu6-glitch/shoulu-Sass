@@ -19,19 +19,47 @@ test('the sale expires at Shanghai midnight and the counter never restarts', () 
   assert.equal(sidebarPeriod('2026-12-28', false), 'Dec 28 – Jan 3')
 })
 
-test('an offer is automatic once per campaign across reloads, languages and tabs', () => {
-  const localStorage = new Map<string, string>()
-  const browser = {
-    localStorage: { getItem: (key: string) => localStorage.get(key), setItem: (key: string, v: string) => localStorage.set(key, v) },
-  } as unknown as Window
-  assert.equal(claimLaunchOffer(browser), true)
-  assert.equal(claimLaunchOffer({ ...browser }), false)
-  assert.equal(claimLaunchOffer(browser, LAUNCH_BUNDLE.startsAt + 1), true)
-  const restricted = {
-    get localStorage(): Storage { throw new Error('denied') },
-    sessionStorage: browser.localStorage,
+function newTab() {
+  const entries = new Map<string, string>()
+  const sessionStorage: Storage = {
+    get length() { return entries.size },
+    key: index => [...entries.keys()][index] ?? null,
+    clear: () => entries.clear(),
+    getItem: key => entries.get(key) ?? null,
+    setItem: (key, value) => { entries.set(key, value) },
+    removeItem: key => { entries.delete(key) },
   }
-  assert.equal(claimLaunchOffer(restricted), true)
-  assert.equal(claimLaunchOffer(restricted), false)
-  assert.equal(claimLaunchOffer({} as Window), false)
+  return { sessionStorage }
+}
+
+test('new and returning visitors see the offer once in each fresh tab', () => {
+  const first = newTab()
+  assert.equal(claimLaunchOffer(first, 'navigate'), true)
+  assert.equal(claimLaunchOffer(first, 'reload'), false)
+  assert.equal(claimLaunchOffer(first, 'back_forward'), false)
+  assert.equal(claimLaunchOffer(first), false) // SPA remount or language switch
+
+  const localStorage = newTab().sessionStorage
+  localStorage.setItem('dirtool:launch-offer', String(LAUNCH_BUNDLE.startsAt))
+  const returning = { ...newTab(), localStorage }
+  assert.equal(claimLaunchOffer(returning, 'navigate'), true)
+  assert.equal(claimLaunchOffer(returning), false)
+  assert.equal(claimLaunchOffer({ ...returning, ...newTab() }), true)
+})
+
+test('a reload or history restoration without a session marker stays quiet', () => {
+  for (const navigation of ['reload', 'back_forward'] as const) {
+    const tab = newTab()
+    assert.equal(claimLaunchOffer(tab, navigation), false)
+    assert.equal(claimLaunchOffer(tab), false)
+  }
+})
+
+test('storage restrictions never cause a repeating popup', () => {
+  assert.equal(claimLaunchOffer({
+    get sessionStorage(): Storage { throw new Error('denied') },
+  }), false)
+  const tab = newTab()
+  tab.sessionStorage.setItem = () => { throw new Error('quota') }
+  assert.equal(claimLaunchOffer(tab), false)
 })
