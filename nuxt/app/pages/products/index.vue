@@ -56,11 +56,13 @@ const totalPages = computed(() => Math.ceil(total.value / DIRECTORY_PAGE_SIZE))
 const items = computed(() => pageSlice(sorted.value, page.value))
 
 /** The category strip, in catalogue order — the source's `data.categories`. */
-const pills = computed(() =>
-  liveCategories.value
-    .filter((entry) => entry.status !== 'deleted' && all.value.filter(tool => tool.category === entry.slug).length >= 3)
-    .map((entry) => ({ slug: entry.slug, name: localizeCategory(entry, lang.value).name })),
-)
+const pills = computed(() => {
+  const counts = new Map<string, number>()
+  for (const tool of all.value) counts.set(tool.category, (counts.get(tool.category) ?? 0) + 1)
+  return liveCategories.value
+    .filter(entry => entry.status !== 'deleted' && (counts.get(entry.slug) ?? 0) >= 3)
+    .map(entry => ({ slug: entry.slug, name: localizeCategory(entry, lang.value).name }))
+})
 
 function withQuery(patch: Record<string, string | number | undefined>) {
   const next: Record<string, string> = { ...(route.query as Record<string, string>) }
@@ -71,7 +73,7 @@ function withQuery(patch: Record<string, string | number | undefined>) {
   // Page 1 is the default, so it never appears in the URL — the source's
   // `page > 1 ? page : undefined`.
   if (next.page === '1') delete next.page
-  return { path: '/products', query: next }
+  return { path: route.path, query: next }
 }
 
 function chooseCategory(slug: string) {
@@ -132,7 +134,7 @@ useSeo({
 
     <div class="mb-6">
       <nav
-        class="scrollbar-none -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0"
+        class="flex flex-wrap items-center gap-2"
       >
         <button
           type="button"

@@ -406,6 +406,13 @@ async function draftListing() {
         if (preview.name) form.name = publicProductName(preview.name)
         if (preview.short) form.tagline = preview.short
         if (preview.logo) form.logo = preview.logo
+        if (!form.category && preview.category && categoryOptions.value.some(c => c.value === preview.category)) {
+          form.category = preview.category
+        }
+        if (!form.tags.length && preview.tags && (!preview.category || preview.category === form.category)) {
+          const allowed = new Set(liveTags.value.map(tag => tag.name_en))
+          form.tags = preview.tags.filter(tag => allowed.has(tag)).slice(0, 4)
+        }
       }
     }
   } catch {
@@ -602,8 +609,8 @@ function mapError(code?: string): string {
   if (code === 'tags_required') return pick('至少选一个标签。', 'Pick at least one tag.')
   if (code === 'video_tag_required')
     return pick(
-      '视频分类必须包含「视频生成」「视频聊天」或「转录」之一。',
-      'Video listings must include Video generation, Video chat, or Transcripts.',
+      '视频分类必须包含「视频生成」「视频剪辑」「视频聊天」或「转录」之一。',
+      'Video listings must include Video generation, Video editing, Video chat, or Transcripts.',
     )
   if (code === 'plan_retired')
     return pick('这个方案已停售。请选免费或 Boost。', 'That plan is no longer sold. Choose Free or Boost.')
@@ -1158,8 +1165,8 @@ function reset() {
             <p v-if="form.category === 'video'" class="text-xs text-muted-foreground">
               {{
                 pick(
-                  '视频分类必须包含「视频生成」「视频聊天」或「转录」之一。',
-                  'Video listings must include Video generation, Video chat, or Transcripts.',
+                  '视频分类必须包含「视频生成」「视频剪辑」「视频聊天」或「转录」之一。',
+                  'Video listings must include Video generation, Video editing, Video chat, or Transcripts.',
                 )
               }}
             </p>

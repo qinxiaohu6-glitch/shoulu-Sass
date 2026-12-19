@@ -521,7 +521,7 @@ export async function directoryToolFacts(db: Db): Promise<DirectoryToolFact[]> {
  * losing. The tally uses `directoryToolFacts`, so a page that only needs the
  * badge numbers does not parse listing translations.
  */
-async function listingCounts(db: Db): Promise<TaxonomyCounts> {
+export async function listingCounts(db: Db): Promise<TaxonomyCounts> {
   const byCategory = new Map<string, number>()
   const byTag = new Map<string, number>()
   const [seed, submitted, removed] = await Promise.all([
@@ -531,16 +531,15 @@ async function listingCounts(db: Db): Promise<TaxonomyCounts> {
     db.prepare("SELECT slug FROM tool_overrides WHERE hidden = 1 OR removed = 1").all<{ slug: string }>(),
   ])
   const hidden = new Set(removed.results.map(row => row.slug))
-  const facts = new Map(submitted.results.map(row => [row.slug, { ...row, tags: parseArray(row.tags) }]))
-  for (const tool of seed) facts.set(tool.slug, tool)
+  const facts = new Map(seed.map(tool => [tool.slug, tool]))
+  for (const row of submitted.results) facts.set(row.slug, { ...row, tags: parseArray(row.tags) })
   for (const tool of facts.values()) {
     if (hidden.has(tool.slug)) continue
     byCategory.set(tool.category, (byCategory.get(tool.category) ?? 0) + 1)
     // Tags are stored as English labels; the tag rows are keyed by slug, so the
     // count has to go through the same `slugify` the tag pages use or "AI" and
     // "ai" become two entries with one listing each.
-    for (const label of tool.tags) {
-      const slug = slugify(label)
+    for (const slug of new Set(tool.tags.map(label => slugify(label)))) {
       byTag.set(slug, (byTag.get(slug) ?? 0) + 1)
     }
   }
@@ -558,9 +557,11 @@ function buildCategory(
     const own = byLocale.get(locale)?.[field]?.trim()
     // Video chat is a tag within the broader video category. Preserve custom names.
     if (head.slug === 'video' && field === 'name' && /^(?:video chat|视频\s*聊天)$/i.test(own || '')) {
-      return locale === 'zh' ? '视频' : 'Video'
+      return locale === 'zh' ? fallback?.name_zh || '视频' : fallback?.name_en || 'Video'
     }
-    if (field === 'description' && own) return publicCategoryDescription(head.slug, locale, own)
+    if (field === 'description' && fallback) {
+      return publicCategoryDescription(head.slug, own || '', locale === 'zh' ? fallback.desc_zh : fallback.desc_en)
+    }
     if (own) return own
     if (!fallback) return ''
     if (field === 'name') return locale === 'zh' ? fallback.name_zh : fallback.name_en
@@ -603,7 +604,6 @@ export async function listDirectoryCategories(
   } catch {
     return catalogCategories
   }
-  if (!heads.length) return catalogCategories
 
   const { byCategory } = counts ?? (await listingCounts(db))
   const grouped = groupBySlug(trs)
@@ -669,7 +669,6 @@ export async function listDirectoryTags(db: Db, counts?: TaxonomyCounts): Promis
   } catch {
     return catalogTags
   }
-  if (!heads.length) return catalogTags
 
   const { byTag } = counts ?? (await listingCounts(db))
   const grouped = groupBySlug(trs)

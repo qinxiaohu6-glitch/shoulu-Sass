@@ -14,7 +14,7 @@
  */
 
 import type { Db } from './db'
-import { deleteDirectoryTool, hideCategory, listDirectoryTools, saveCategory, saveCollection, saveTag, saveToolHead, saveToolTranslation, tombstoneDirectoryTool } from './directory'
+import { deleteDirectoryTool, hideCategory, listingCounts, listDirectoryTools, saveCategory, saveCollection, saveTag, saveToolHead, saveToolTranslation, tombstoneDirectoryTool } from './directory'
 import { getAd, listAds, stopAd, today } from './ads'
 import { categories, slugify, tags as catalogTags, tools as catalogTools } from '../../shared/utils/catalog'
 import { deleteListingBlockReason } from '../../shared/utils/listing-desk'
@@ -76,25 +76,6 @@ interface TagTrRow {
   description?: string
 }
 
-/**
- * Listing counts per tag slug.
- *
- * Tags live on the listing as English labels (`dir_tool.tags` is a JSON array),
- * not as a join table, so the count has to run through the same `slugify` the
- * public tag pages use — otherwise "AI" and "ai" become two entries with one
- * listing each. `directory.ts` does the identical thing for the public counts.
- */
-async function tagToolCounts(db: Db): Promise<Map<string, number>> {
-  const counts = new Map<string, number>()
-  for (const tool of await listDirectoryTools(db)) {
-    for (const label of tool.tags) {
-      const slug = slugify(label)
-      counts.set(slug, (counts.get(slug) ?? 0) + 1)
-    }
-  }
-  return counts
-}
-
 export async function listAdminTags(
   db: Db,
   params: { page?: number; pageSize?: number; search?: string },
@@ -107,7 +88,7 @@ export async function listAdminTags(
   const heads = (await db.prepare('SELECT slug, sort, updated_at FROM dir_tag').all<TagHeadRow>()).results
   const trs = (await db.prepare('SELECT slug, locale, name, description FROM dir_tag_tr').all<TagTrRow>())
     .results
-  const counts = await tagToolCounts(db)
+  const { byTag: counts } = await listingCounts(db)
 
   const bySlug = new Map<string, { en?: TagTrRow; zh?: TagTrRow }>()
   for (const tr of trs) {
@@ -203,7 +184,7 @@ export interface AdminTagInput {
 export async function createAdminTag(db: Db, input: AdminTagInput): Promise<{ slug: string }> {
   await ensureTagDescriptionColumn(db)
   if (!input.name) throw new Error('name is required')
-  if (await tagExists(db, input.slug)) throw new Error('Slug already exists')
+  if (catalogTags.some(tag => tag.slug === input.slug) || await tagExists(db, input.slug)) throw new Error('Slug already exists')
 
   // New tags land at the end of the manual order rather than at 0, where they
   // would jump ahead of the curated list.
@@ -299,11 +280,7 @@ export async function listAdminCategories(
   const trs = (await db.prepare('SELECT slug, locale, name, description FROM dir_category_tr').all<CategoryTrRow>())
     .results
 
-  const counts = new Map<string, number>()
-  for (const tool of await listDirectoryTools(db)) {
-    if (!tool.category) continue
-    counts.set(tool.category, (counts.get(tool.category) ?? 0) + 1)
-  }
+  const { byCategory: counts } = await listingCounts(db)
 
   const bySlug = new Map<string, { en?: CategoryTrRow; zh?: CategoryTrRow }>()
   for (const tr of trs) {
@@ -332,7 +309,7 @@ export async function listAdminCategories(
   const tombstoned = (
     await db.prepare("SELECT slug FROM dir_category WHERE status = 'deleted'").all<{ slug: string }>()
   ).results.map((row) => row.slug)
-  // Same eight categories the public nav falls back to when the table is empty.
+  // Same categories the public nav falls back to when the table is empty.
   const seeds: AdminCategory[] = categories.map((category, index) => ({
     id: category.slug,
     slug: category.slug,
@@ -420,7 +397,7 @@ async function categoryExists(db: Db, slug: string): Promise<boolean> {
 
 export async function createAdminCategory(db: Db, input: AdminCategoryInput) {
   if (!input.name) throw new Error('name is required')
-  if (await categoryExists(db, input.slug)) throw new Error('Slug already exists')
+  if (categories.some(c => c.slug === input.slug) || await categoryExists(db, input.slug)) throw new Error('Slug already exists')
   await saveCategory(db, {
     slug: input.slug,
     icon: input.icon,
@@ -460,8 +437,8 @@ export async function deleteAdminCategory(db: Db, slug: string) {
     throw new Error('Built-in categories stay in the catalogue — edit them instead of deleting')
   }
   const row = await db
-    .prepare('SELECT COUNT(*) AS n FROM dir_tool WHERE category = ?')
-    .bind(slug)
+    .prepare('SELECT (SELECT COUNT(*) FROM dir_tool WHERE category = ?) + (SELECT COUNT(*) FROM submissions WHERE category = ?) AS n')
+    .bind(slug, slug)
     .first<{ n: number }>()
   if (Number(row?.n ?? 0) > 0) throw new Error('Category still has tools — reassign them first')
   await hideCategory(db, slug)

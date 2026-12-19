@@ -374,7 +374,7 @@ export function tagBySlug(slug: string, list: Tag[] = tags) {
  * Tools leads, and Productivity/Research come before Writing. Keeping the same
  * sequence so the row reads identically on every page that shows it.
  */
-export const PILL_ORDER = [
+const featuredCategories = [
   'coding',
   'chatbots',
   'image',
@@ -384,6 +384,8 @@ export const PILL_ORDER = [
   'research',
   'writing',
 ]
+
+export const PILL_ORDER = [...featuredCategories, ...categories.map(c => c.slug).filter(slug => !featuredCategories.includes(slug))]
 
 export function pillCategories(locale: Locale, list: Category[] = categories) {
   return PILL_ORDER

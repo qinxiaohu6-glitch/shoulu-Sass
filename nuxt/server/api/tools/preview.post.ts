@@ -15,7 +15,7 @@
  * only, `no-store`.
  */
 
-import catalogJson from '~~/shared/content/catalog.json'
+import { listingTopics } from '../../utils/listing-topics'
 import { publicProductName } from '~~/shared/utils/public-name'
 import { cleanUrl, SubmissionError } from '../../utils/submissions'
 
@@ -24,54 +24,6 @@ const MAX_BYTES = 600_000
 const MAX_NAME = 60
 const MAX_SHORT = 200
 const MAX_LONG = 2000
-const MAX_TAGS = 4
-
-const CATALOG = catalogJson as unknown as {
-  categories: { slug: string }[]
-  tags: { name_en: string }[]
-}
-
-const CATEGORY_SLUGS = new Set(CATALOG.categories.map((c) => c.slug))
-const TAG_NAMES = new Set(CATALOG.tags.map((t) => t.name_en))
-
-/**
- * Deliberately phrase-only, and deliberately narrow.
- *
- * The first version searched the whole visible page text, and a single word
- * like "video" or "music" in a footer was enough to file python.org under
- * Audio. Guessing wrong is worse than not guessing: the submitter sees a
- * confident-looking category and does not check it. These rules are matched
- * against metadata only (title / og:description / keywords), so an unmatched
- * page leaves the field empty and the submitter picks one.
- */
-const CATEGORY_RULES: { slug: string; words: string[] }[] = [
-  { slug: 'video', words: ['video call', 'video chat', 'video generation', 'text to video', 'video editor', 'webcam', 'webinar', 'video conferencing'] },
-  { slug: 'audio', words: ['text to speech', 'speech to text', 'voice generator', 'voiceover', 'music generation', 'audio editor', 'transcription', 'text-to-speech'] },
-  { slug: 'image', words: ['image generation', 'text to image', 'ai image', 'image editor', 'logo maker', 'photo editor', 'graphic design', 'text-to-image'] },
-  { slug: 'chatbots', words: ['ai assistant', 'chatbot', 'chat with ai', 'conversational ai', 'large language model', 'llm', 'gpt'] },
-  { slug: 'coding', words: ['developer tools', 'code assistant', 'code editor', 'programming', 'software development', 'api platform', 'sdk', 'github'] },
-  { slug: 'writing', words: ['copywriting', 'ai writing', 'paraphrase', 'grammar checker', 'blog writer', 'content generator'] },
-  { slug: 'productivity', words: ['project management', 'productivity app', 'workflow automation', 'task management', 'note taking'] },
-  { slug: 'research', words: ['research tool', 'search engine', 'knowledge base', 'academic search', 'citation', 'paper summary'] },
-]
-
-const TAG_RULES: { name: string; words: string[] }[] = [
-  { name: 'Text to Speech', words: ['text to speech', 'text-to-speech', 'voiceover'] },
-  { name: 'Video Generation', words: ['video generation', 'text-to-video', 'generate video'] },
-  { name: 'Image Generation', words: ['image generation', 'text-to-image', 'generate image'] },
-  { name: 'App Builder', words: ['app builder', 'no-code', 'low-code'] },
-  { name: 'Code Assistant', words: ['code assistant', 'copilot', 'coding assistant'] },
-  { name: 'Open Source', words: ['open source', 'open-source'] },
-  { name: 'Presentation', words: ['presentation maker', 'slides generator'] },
-  { name: 'Meeting', words: ['video meeting', 'video conferencing'] },
-  { name: 'Chatbot', words: ['chatbot', 'ai chat', 'chat with ai'] },
-  { name: 'Agent', words: ['ai agent', 'autonomous agent', 'agentic'] },
-  { name: 'Search', words: ['search engine', 'semantic search'] },
-  { name: 'Writing', words: ['copywriting', 'ai writing'] },
-  { name: 'Music', words: ['music generation', 'compose music'] },
-  { name: 'Avatar', words: ['ai avatar', 'avatar generator'] },
-  { name: 'API', words: ['api platform', 'developer api', 'rest api'] },
-]
 
 function tidy(value: string): string {
   return value.replace(/\s+/g, ' ').trim()
@@ -188,24 +140,6 @@ function blockedHost(hostname: string): boolean {
   if (host.endsWith('.local') || host.endsWith('.internal')) return true
   if (host === '::1' || host === '[::1]' || host === '0.0.0.0') return true
   return /^(?:127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(host)
-}
-
-function guessCategory(haystack: string): string {
-  for (const rule of CATEGORY_RULES) {
-    if (!CATEGORY_SLUGS.has(rule.slug)) continue
-    if (rule.words.some((word) => haystack.includes(word))) return rule.slug
-  }
-  return ''
-}
-
-function guessTags(haystack: string): string[] {
-  const tags: string[] = []
-  for (const rule of TAG_RULES) {
-    if (tags.length >= MAX_TAGS) break
-    if (!TAG_NAMES.has(rule.name)) continue
-    if (rule.words.some((word) => haystack.includes(word))) tags.push(rule.name)
-  }
-  return tags
 }
 
 export default defineEventHandler(async (event) => {
@@ -326,7 +260,6 @@ export default defineEventHandler(async (event) => {
     long,
     logo,
     maker,
-    category: guessCategory(haystack),
-    tags: guessTags(haystack),
+    ...listingTopics(haystack),
   }
 })

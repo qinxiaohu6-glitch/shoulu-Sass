@@ -18,6 +18,7 @@
 import { featureLine, productBullets } from '~~/shared/utils/product-profile'
 import catalogJson from '~~/shared/content/catalog.json'
 import { submissionTagError } from '~~/shared/utils/batch2'
+import { appCategory } from './listing-topics'
 import { categories, categoryBySlug, isoWeekId, slugify as slugifyText } from '~~/shared/utils/catalog'
 import { listingLiveAtMs } from '~~/shared/utils/board-listing'
 import {
@@ -290,7 +291,7 @@ export function validate(payload: unknown): CleanSubmission {
 
   const importedCategory = app_stores.find((store) => store.category)?.category ?? ''
   const category = listing_type === 'app'
-    ? cleanText(importedCategory, 'category', 0, 100, false)
+    ? appCategory(cleanText(importedCategory, 'category', 0, 100, false))
     : String(body.category ?? '').trim().toLowerCase()
   if (listing_type === 'website' && !cat.cats.has(category)) throw new SubmissionError('bad_category', 'category')
 
@@ -301,7 +302,10 @@ export function validate(payload: unknown): CleanSubmission {
   // unknown value silently is right: tags are decoration, not a gate.
   const bySlug = new Map<string, string>()
   for (const t of (catalogJson as unknown as { tags: { slug: string; name_en: string }[] }).tags) {
-    if (t.slug && t.name_en) bySlug.set(t.slug, t.name_en)
+    if (t.slug && t.name_en) {
+      bySlug.set(t.slug, t.name_en)
+      bySlug.set(t.name_en.toLowerCase(), t.name_en)
+    }
   }
   const tags: string[] = []
   for (const t of Array.isArray(rawTags) ? rawTags : []) {
@@ -897,7 +901,7 @@ export function publicTool(row: PublicToolRow, votesWeek = 0): Tool {
     long_zh: row.long_desc ?? '',
     url: row.url,
     logo: row.logo,
-    category: categoryOf(row.category),
+    category: categoryOf(row.category) || (row.listing_type === 'app' ? appCategory(row.category) : ''),
     tags: safeTags(row.tags),
     status: row.status,
     is_featured: false,

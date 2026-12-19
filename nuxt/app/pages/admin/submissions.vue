@@ -336,6 +336,7 @@ function badgeVariant(row: Row): 'default' | 'secondary' | 'outline' {
   return 'outline'
 }
 
+const { categories: directoryCategories } = useDirectoryMeta()
 const detailFields = computed<{ label: string; value: string; wide?: boolean }[]>(() => {
   const row = detail.value
   if (!row) return []
@@ -350,7 +351,7 @@ const detailFields = computed<{ label: string; value: string; wide?: boolean }[]
         }]
       : [{ label: c('field_website'), value: row.url, wide: true }]),
     ...(row.listing_type === 'website' ? [{ label: c('field_domain'), value: row.domain }] : []),
-    { label: c('field_category'), value: row.category },
+    { label: c('field_category'), value: categoryBySlug(row.category, directoryCategories.value)?.name_zh || row.category },
     { label: c('field_tags'), value: (row.tags ?? []).join(', ') },
     { label: c('field_plan'), value: row.plan },
     { label: c('field_slot'), value: row.slot },

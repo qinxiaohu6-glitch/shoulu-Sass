@@ -32,7 +32,6 @@ const t = useDirectoryCopy()
 const { categories } = useDirectoryMeta()
 
 const categoryName = computed(() => {
-  if (props.tool.listing_type === 'app') return ''
   const hit = categoryBySlug(props.tool.category, categories.value)
   return hit ? localizeCategory(hit, lang.value).name : ''
 })
@@ -43,7 +42,7 @@ const appStoreSummary = computed(() => {
   const rating = stores.find((store) => store.rating !== null)
   return {
     platforms: stores.map((store) => ({ ios: 'iOS', android: 'Android', macos: 'Mac' })[store.platform]),
-    category: stores.find((store) => store.category)?.category ?? '',
+    category: categoryName.value || stores.find((store) => store.category)?.category || '',
     rating: rating?.rating ?? null,
     ratingCount: rating?.ratingCount ?? null,
   }
@@ -104,7 +103,7 @@ const appStoreSummary = computed(() => {
         {{ t('directory.pricing_paid') }}
       </span>
       <span
-        v-if="categoryName"
+        v-if="categoryName && !appStoreSummary"
         class="ml-auto min-w-0 truncate rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground"
       >
         {{ categoryName }}

@@ -12,6 +12,9 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 import { isoWeekId } from '../../shared/utils/iso-week.ts'
+import { listAdminCategories, listAdminTags } from './admin-directory.ts'
+import { directoryMeta } from './directory.ts'
+import { appCategory, listingTopics } from './listing-topics.ts'
 import { productPicks } from './product-picks.ts'
 import { activateAdBooking, bookingWindow, createAdBooking, getAdBooking, setAdBookingStatus, slotConflict, stopAdBooking, upcomingMondays, weekAvailability } from './ad-bookings.ts'
 import { emptyStoreInfo, parseAppStoreUrl } from '../../shared/utils/store-link.ts'
@@ -116,6 +119,8 @@ test('a short store blurb can be a free app submission and stays pending', async
   })
   assert.equal(clean.plan, 'free')
   assert.equal(clean.listing_type, 'app')
+  assert.equal(clean.category, 'social')
+  assert.equal(clean.app_stores[0]?.category, 'SOCIAL')
 
   const { db, sqlite } = openDb()
   sqlite.prepare(
@@ -422,4 +427,56 @@ test('bundle and sidebar compete for one hold, with retry, release and refund', 
   } finally {
     sqlite.close()
   }
+})
+
+test('metadata suggestions survive validation and ambiguous copy stays unclassified', () => {
+  for (const [text, category, tag] of [
+    ['1-to-1 video chat', 'social', 'Video chat'],
+    ['AI video editor', 'video', 'Video editing'],
+    ['Image-to-video generator', 'video', 'Video generation'],
+    ['Photo editor', 'image', 'Photo editing'],
+    ['营销 SEO audit', 'marketing', 'SEO'],
+    ['Loan calculator', 'finance', 'Calculators'],
+    ['Carpet calculator', 'utilities', 'Calculators'],
+    ['Homework planner', 'education', 'Learning'],
+    ['Calorie counter', 'lifestyle', 'Health'],
+    ['Word game', 'games', 'Games'],
+    ['Shopify platform', 'business', 'Ecommerce'],
+  ] as const) {
+    const guess = listingTopics(text)
+    assert.equal(guess.category, category)
+    assert.deepEqual(guess.tags, [tag])
+    const clean = validate({
+      listing_type: 'website', url: 'https://example.com', name: 'Product', logo: 'https://example.com/logo.svg',
+      short: 'A tagline long enough for the free floor.', long: 'B'.repeat(140),
+      category, tags: [tag.toUpperCase(), tag], email: 'maker@example.com', plan: 'free',
+    })
+    assert.deepEqual(clean.tags, [tag])
+  }
+  assert.deepEqual(listingTopics('Open the video on GitHub'), { category: '', tags: [] })
+  assert.equal(appCategory('HEALTH_AND_FITNESS'), 'lifestyle')
+  assert.equal(appCategory('Health & Fitness'), 'lifestyle')
+  assert.equal(appCategory('GAME_PUZZLE'), 'games')
+})
+
+test('public and admin counts include accepted sites once and exclude apps and hidden listings', async () => {
+  const { sqlite, db } = openDb()
+  sqlite.exec(`UPDATE dir_tool SET category='video' WHERE slug='peachchat'`)
+  const insert = sqlite.prepare(`INSERT INTO submissions
+    (id, slug, url, domain, name, short, category, tags, status, listing_type, created_at, updated_at)
+    VALUES (?, ?, 'https://example.com', 'example.com', 'Example', 'Demo', 'social',
+            '["Video chat","video-chat"]', ?, ?, 1, 1)`)
+  for (const slug of ['peachchat', 'second', 'hidden', 'pending', 'rejected', 'app']) {
+    insert.run(slug, slug, ['pending', 'rejected'].includes(slug) ? slug : 'approved', slug === 'app' ? 'app' : 'website')
+  }
+  sqlite.exec("INSERT INTO tool_overrides (slug,hidden,updated_at) VALUES ('hidden',1,1)")
+  const meta = await directoryMeta(db)
+  const cats = await listAdminCategories(db, { pageSize: 100 })
+  const tags = await listAdminTags(db, { pageSize: 100 })
+  assert.equal(meta.categories.find(c => c.slug === 'social')?.count, 2)
+  assert.equal(meta.categories.find(c => c.slug === 'video')?.count, 0)
+  assert.equal(meta.tags.find(t => t.slug === 'video-chat')?.count, 2)
+  assert.equal(cats.items.find(c => c.slug === 'social')?.toolCount, 2)
+  assert.equal(tags.items.find(t => t.slug === 'video-chat')?.toolCount, 2)
+  sqlite.close()
 })

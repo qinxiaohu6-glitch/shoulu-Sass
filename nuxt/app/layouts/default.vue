@@ -173,21 +173,13 @@ function onDrawerKeydown(event: KeyboardEvent) {
 
 const isDark = computed(() => colorMode.value === 'dark')
 
-/**
- * The footer's category column.
- *
- * The eight slugs are an editorial choice and stay fixed — this is not "list
- * every category". What changes is where the *labels* come from: they used to
- * be eight hard-coded `pick()` pairs, which meant a renamed category left a
- * stale name here and a tombstoned one left a link to a 404. Reading the live
- * list fixes both, and a slug the operator removed simply drops out instead of
- * pointing at a page that no longer exists.
- */
+// Keep the footer compact and follow the distribution of public listings.
 const { categories: liveCategories } = useDirectoryMeta()
-const FOOTER_CATS = ['chatbots', 'coding', 'image', 'video', 'audio', 'writing', 'productivity', 'research']
 const footerCats = computed(() =>
-  FOOTER_CATS.map((slug) => categoryBySlug(slug, liveCategories.value))
-    .filter((c): c is NonNullable<typeof c> => Boolean(c && c.count >= 3))
+  liveCategories.value
+    .filter(c => c.status !== 'deleted' && c.count >= 3)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 8)
     .map((c) => ({
       label: localizeCategory(c, locale.value).name,
       to: `/categories/${c.slug}`,

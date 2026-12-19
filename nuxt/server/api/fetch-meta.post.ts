@@ -15,6 +15,7 @@
  * where this runs in production; the checks here are the belt to that braces.
  */
 
+import { listingTopics } from '../utils/listing-topics'
 import { publicProductName } from '~~/shared/utils/public-name'
 
 /** Hosts that must never be fetched, whatever the URL says. */
@@ -164,7 +165,7 @@ export default defineEventHandler(async (event) => {
       logo = ''
     }
 
-    return { ok: true, name, short, logo }
+    return { ok: true, name, short, logo, ...listingTopics(`${name} ${titleTag} ${short}`) }
   } catch (err) {
     // A timeout and a dead host look the same to the form: it falls back to
     // manual entry either way, so no need to distinguish.

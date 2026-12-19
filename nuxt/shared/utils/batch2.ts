@@ -30,7 +30,6 @@ export const REFUND_FAQ =
   'We refund incorrect charges and undelivered placements. Once a listing or ad is live, a change of mind or lower traffic than expected does not qualify for a refund. See our billing terms for details.'
 export const BILLBOARD_PAY_AGAIN =
   'New Billboard bids are closed. Placements already paid for stay on the board.'
-export const CATEGORIES_INTRO_EIGHT = 'Every listing sits in one of these eight categories.'
 export const PRODUCTS_H1 = 'All products'
 export const GUEST_POST_TITLE = 'Written review · DirTool'
 
@@ -41,6 +40,7 @@ export const HOW_BADGE_NOT_REQUIRED = 'A badge is not required.'
 export const VIDEO_CATEGORY = 'video'
 export const VIDEO_REQUIRED_TAGS = [
   { slug: 'video-generation', name: 'Video generation' },
+  { slug: 'video-editing', name: 'Video editing' },
   { slug: 'video-chat', name: 'Video chat' },
   { slug: 'transcripts', name: 'Transcripts' },
 ] as const
@@ -68,8 +68,7 @@ export function submissionTagError(category: string, tags: string[]): 'tags_requ
 }
 
 export function categoriesIntro(count: number): string {
-  if (count === 8) return CATEGORIES_INTRO_EIGHT
-  return `Every listing sits in one of these ${count} categories.`
+  return `Explore ${count} categories to find software for the task you have in mind.`
 }
 
 export function freeQueueLine(count: number): string {
@@ -101,37 +100,6 @@ export function currentPeriodLabel(now = new Date()): string {
   return `${start}–${end}, ${sunday.getFullYear()} (W${week})`
 }
 
-/**
- * Category blurbs the 11-14 table approved. Developer Tools and Writing are
- * absent on purpose: their current descriptions stay.
- */
-export const CATEGORY_AFTER: Record<string, { en: string; zh: string }> = {
-  chatbots: {
-    en: 'Assistants and other products currently listed in this category.',
-    zh: '当前列在这一分类里的助手和其他产品。',
-  },
-  image: {
-    en: 'Images, design utilities, and visual production tools.',
-    zh: '图像、设计工具和视觉生产工具。',
-  },
-  video: {
-    en: 'Video generation, editing, transcripts, and live video chat.',
-    zh: '视频生成、剪辑、转录和实时视频聊天。',
-  },
-  audio: {
-    en: 'Audio tools, music utilities, and generated or edited sound.',
-    zh: '音频工具、音乐工具，以及生成或编辑过的声音。',
-  },
-  productivity: {
-    en: 'Everyday work tools, from documents and timers to utilities.',
-    zh: '日常工作工具，从文档和计时器到实用小工具。',
-  },
-  research: {
-    en: 'Data, lookup tools, and research products.',
-    zh: '数据、查询工具和研究产品。',
-  },
-}
-
 /** Previous public blurbs. A stored row that still has one of these is replaced. */
 export const CATEGORY_BEFORE: Record<string, { en: string; zh: string }> = {
   chatbots: {
@@ -160,12 +128,10 @@ export const CATEGORY_BEFORE: Record<string, { en: string; zh: string }> = {
   },
 }
 
-export function publicCategoryDescription(slug: string, locale: 'en' | 'zh', stored: string): string {
-  const after = CATEGORY_AFTER[slug]
-  if (!after) return stored
-  const trimmed = stored.trim()
-  if (!trimmed) return after[locale]
+/** Only replace descriptions shipped by older versions. Preserve editorial copy. */
+export function publicCategoryDescription(slug: string, stored: string, fallback: string): string {
   const before = CATEGORY_BEFORE[slug]
-  if (before && (trimmed === before.en || trimmed === before.zh)) return after[locale]
+  const trimmed = stored.trim()
+  if (!trimmed || (before && (trimmed === before.en || trimmed === before.zh))) return fallback || stored
   return stored
 }

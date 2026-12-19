@@ -61,7 +61,7 @@ function withQuery(patch: Record<string, string | number | undefined>) {
     else next[key] = String(value)
   }
   if (next.page === '1') delete next.page
-  return { path: `/categories/${slug.value}`, query: next }
+  return { path: route.path, query: next }
 }
 
 function chooseSort(next: string) {

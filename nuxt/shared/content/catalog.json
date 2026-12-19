@@ -4,7 +4,7 @@
     "base": "https://dirtool.com",
     "dr_verified": false
   },
-  "generated": "2026-10-29",
+  "generated": "2026-12-19",
   "categories": [
     {
       "slug": "chatbots",
@@ -12,8 +12,8 @@
       "count": 0,
       "name_en": "AI Assistants",
       "name_zh": "AI 助手",
-      "desc_en": "Assistants and other products currently listed in this category.",
-      "desc_zh": "当前列在这一分类里的助手和其他产品。"
+      "desc_en": "Chat with an assistant, answer calls or give AI agents access to team knowledge.",
+      "desc_zh": "对话问答、智能接听和团队知识助手。"
     },
     {
       "slug": "coding",
@@ -28,19 +28,19 @@
       "slug": "image",
       "icon": "image",
       "count": 0,
-      "name_en": "Design Tools",
-      "name_zh": "设计工具",
-      "desc_en": "Images, design utilities, and visual production tools.",
-      "desc_zh": "图像、设计工具和视觉生产工具。"
+      "name_en": "Image & Design",
+      "name_zh": "图像与设计",
+      "desc_en": "Edit photos, generate illustrations and build 3D models or floor plans.",
+      "desc_zh": "照片编辑、图像生成、三维建模与空间设计。"
     },
     {
       "slug": "video",
       "icon": "video",
       "count": 0,
-      "name_en": "Video",
-      "name_zh": "视频",
-      "desc_en": "Video generation, editing, transcripts, and live video chat.",
-      "desc_zh": "视频生成、剪辑、转录和实时视频聊天。"
+      "name_en": "Video Creation",
+      "name_zh": "视频创作",
+      "desc_en": "Generate clips, edit footage, remove backgrounds and create captions.",
+      "desc_zh": "生成短片、剪辑视频、去除背景和制作字幕。"
     },
     {
       "slug": "audio",
@@ -48,35 +48,107 @@
       "count": 0,
       "name_en": "Audio & Music",
       "name_zh": "音频与音乐",
-      "desc_en": "Audio tools, music utilities, and generated or edited sound.",
-      "desc_zh": "音频工具、音乐工具，以及生成或编辑过的声音。"
+      "desc_en": "Record voice, clean up audio, compose music and convert text to speech.",
+      "desc_zh": "录音降噪、音乐创作、语音生成和有声读物。"
     },
     {
       "slug": "writing",
       "icon": "pen-line",
       "count": 0,
-      "name_en": "Writing",
-      "name_zh": "写作",
-      "desc_en": "Draft, rewrite and polish text.",
-      "desc_zh": "起草、改写与润色文字。"
+      "name_en": "Writing & Translation",
+      "name_zh": "写作与翻译",
+      "desc_en": "Draft, rewrite and translate text, documents and images.",
+      "desc_zh": "文本写作、润色、文档翻译与图片翻译。"
     },
     {
       "slug": "productivity",
       "icon": "layout-dashboard",
       "count": 0,
       "name_en": "Productivity",
-      "name_zh": "效率工具",
-      "desc_en": "Everyday work tools, from documents and timers to utilities.",
-      "desc_zh": "日常工作工具，从文档和计时器到实用小工具。"
+      "name_zh": "办公与效率",
+      "desc_en": "Organize tasks, capture notes and coordinate projects and meetings.",
+      "desc_zh": "任务管理、笔记整理、项目协作与会议记录。"
     },
     {
       "slug": "research",
       "icon": "search",
       "count": 0,
-      "name_en": "Research",
+      "name_en": "Research & Search",
       "name_zh": "研究与搜索",
-      "desc_en": "Data, lookup tools, and research products.",
-      "desc_zh": "数据、查询工具和研究产品。"
+      "desc_en": "Find sources, explore datasets, verify references and compare software.",
+      "desc_zh": "检索资料、分析数据、核对文献和比较软件。"
+    },
+    {
+      "slug": "business",
+      "icon": "receipt",
+      "count": 0,
+      "name_en": "Business & E-commerce",
+      "name_zh": "企业与电商",
+      "desc_en": "Manage teams, run a store, create product listings and coordinate operations.",
+      "desc_zh": "团队管理、店铺运营、商品上架与企业服务。"
+    },
+    {
+      "slug": "marketing",
+      "icon": "gauge",
+      "count": 0,
+      "name_en": "Marketing & SEO",
+      "name_zh": "营销与 SEO",
+      "desc_en": "Check backlinks, research keywords, find leads and measure campaign performance.",
+      "desc_zh": "外链检查、关键词研究、客户开发与广告分析。"
+    },
+    {
+      "slug": "finance",
+      "icon": "credit-card",
+      "count": 0,
+      "name_en": "Finance & Accounting",
+      "name_zh": "财务与会计",
+      "desc_en": "Track spending, compare investments, reconcile invoices and manage payroll.",
+      "desc_zh": "收支记账、投资分析、发票处理与薪资计算。"
+    },
+    {
+      "slug": "utilities",
+      "icon": "layout-grid",
+      "count": 0,
+      "name_en": "Calculators & Utilities",
+      "name_zh": "计算器与实用工具",
+      "desc_en": "Calculate materials, convert units and manage files and devices.",
+      "desc_zh": "用量估算、单位换算、文件处理与设备管理。"
+    },
+    {
+      "slug": "education",
+      "icon": "compass",
+      "count": 0,
+      "name_en": "Education & Learning",
+      "name_zh": "教育与学习",
+      "desc_en": "Practice languages, prepare for exams and track learning progress.",
+      "desc_zh": "语言学习、考试练习和学习进度管理。"
+    },
+    {
+      "slug": "games",
+      "icon": "trophy",
+      "count": 0,
+      "name_en": "Games & Puzzles",
+      "name_zh": "游戏与益智",
+      "desc_en": "Play browser games, solve daily puzzles and find guides and scorekeepers.",
+      "desc_zh": "在线游戏、每日解谜、攻略与计分工具。"
+    },
+    {
+      "slug": "social",
+      "icon": "globe",
+      "count": 0,
+      "name_en": "Social & Communication",
+      "name_zh": "社交与沟通",
+      "desc_en": "Make video calls, meet people and share greetings with friends and family.",
+      "desc_zh": "视频通话、在线交友与亲友互动。"
+    },
+    {
+      "slug": "lifestyle",
+      "icon": "activity",
+      "count": 0,
+      "name_en": "Health & Lifestyle",
+      "name_zh": "健康与生活",
+      "desc_en": "Track fitness and meals, care for pets and plan daily activities.",
+      "desc_zh": "运动与饮食记录、宠物照护和日常生活规划。"
     }
   ],
   "tags": [
@@ -211,6 +283,84 @@
       "count": 0,
       "name_en": "Face swap",
       "name_zh": "换脸"
+    },
+    {
+      "slug": "video-editing",
+      "count": 0,
+      "name_en": "Video editing",
+      "name_zh": "视频剪辑"
+    },
+    {
+      "slug": "photo-editing",
+      "count": 0,
+      "name_en": "Photo editing",
+      "name_zh": "照片编辑"
+    },
+    {
+      "slug": "3d-design",
+      "count": 0,
+      "name_en": "3D design",
+      "name_zh": "三维设计"
+    },
+    {
+      "slug": "translation",
+      "count": 0,
+      "name_en": "Translation",
+      "name_zh": "翻译"
+    },
+    {
+      "slug": "automation",
+      "count": 0,
+      "name_en": "Automation",
+      "name_zh": "自动化"
+    },
+    {
+      "slug": "seo",
+      "count": 0,
+      "name_en": "SEO",
+      "name_zh": "搜索优化"
+    },
+    {
+      "slug": "lead-generation",
+      "count": 0,
+      "name_en": "Lead generation",
+      "name_zh": "客户开发"
+    },
+    {
+      "slug": "accounting",
+      "count": 0,
+      "name_en": "Accounting",
+      "name_zh": "财务记账"
+    },
+    {
+      "slug": "calculators",
+      "count": 0,
+      "name_en": "Calculators",
+      "name_zh": "计算器"
+    },
+    {
+      "slug": "file-tools",
+      "count": 0,
+      "name_en": "File tools",
+      "name_zh": "文件工具"
+    },
+    {
+      "slug": "learning",
+      "count": 0,
+      "name_en": "Learning",
+      "name_zh": "学习"
+    },
+    {
+      "slug": "health",
+      "count": 0,
+      "name_en": "Health",
+      "name_zh": "健康"
+    },
+    {
+      "slug": "sharing",
+      "count": 0,
+      "name_en": "Sharing",
+      "name_zh": "分享"
     }
   ],
   "tools": [],

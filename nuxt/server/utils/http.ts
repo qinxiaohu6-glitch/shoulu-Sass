@@ -28,8 +28,8 @@ export const SUBMIT_ERRORS: Record<string, ErrorCopy> = {
   tags_required: { status: 400, zh: '至少选一个标签。', en: 'Pick at least one tag.' },
   video_tag_required: {
     status: 400,
-    zh: '视频分类必须包含「视频生成」「视频聊天」或「转录」之一。',
-    en: 'Video listings must include Video generation, Video chat, or Transcripts.',
+    zh: '视频分类必须包含「视频生成」「视频剪辑」「视频聊天」或「转录」之一。',
+    en: 'Video listings must include Video generation, Video editing, Video chat, or Transcripts.',
   },
   bad_email: { status: 400, zh: '邮箱格式不对。', en: 'That email address is not valid.' },
   email_required: {

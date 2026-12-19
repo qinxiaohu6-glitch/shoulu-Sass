@@ -57,9 +57,7 @@ const cards = computed(() =>
 const title = computed(() => pick('按分类浏览 AI 工具与软件', 'Explore AI Tools & Software by Category'))
 const lead = computed(() =>
   isZh.value
-    ? cards.value.length === 8
-      ? '每条收录都属于这八个分类之一。'
-      : `每条收录都属于这 ${cards.value.length} 个分类之一。`
+    ? `按用途浏览 ${cards.value.length} 个分类，找到适合你的软件和工具。`
     : categoriesIntro(cards.value.length),
 )
 

@@ -52,7 +52,7 @@ function patchQuery(patch: Record<string, string | number | undefined>) {
     else next[key] = String(value)
   }
   if (next.page === '1') delete next.page
-  return { path: '/apps', query: next }
+  return { path: route.path, query: next }
 }
 function choosePlatform(value: AppPlatform | '') {
   router.push(patchQuery({ platform: value || undefined, page: undefined }))

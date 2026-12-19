@@ -9,8 +9,6 @@ import { fileURLToPath } from 'node:url'
 import {
   BADGE_OPTIONAL,
   BILLBOARD_PAY_AGAIN,
-  CATEGORIES_INTRO_EIGHT,
-  CATEGORY_AFTER,
   CHECKED_BLOCK,
   FOOTER_BACKLINK,
   L2,
@@ -131,25 +129,23 @@ test('homepage no longer carries the live stats strip and pricing uses the new s
   assert.equal(read('../../public/badge.svg').includes('Listed on DirTool'), true)
 })
 
-test('category and tag rules keep eight slugs and require a video tag', () => {
+test('the original category URLs stay valid and video editing is a valid submission tag', () => {
   const catalog = JSON.parse(read('../../shared/content/catalog.json'))
   const slugs = catalog.categories.map((category: { slug: string }) => category.slug)
-  assert.deepEqual(slugs, ['chatbots', 'coding', 'image', 'video', 'audio', 'writing', 'productivity', 'research'])
+  assert.deepEqual(slugs.slice(0, 8), ['chatbots', 'coding', 'image', 'video', 'audio', 'writing', 'productivity', 'research'])
   assert.equal(catalog.categories.some((category: { name_en: string; slug: string }) => /video chat/i.test(category.name_en) && category.slug !== 'video'), false)
-  for (const [slug, copy] of Object.entries(CATEGORY_AFTER)) {
-    const row = catalog.categories.find((category: { slug: string }) => category.slug === slug)
-    assert.equal(row.desc_en, copy.en)
-  }
+  assert.equal(slugs.length, new Set(slugs).size)
+  for (const c of catalog.categories) assert.ok(c.name_en && c.name_zh && c.desc_en && c.desc_zh)
   assert.equal(
     catalog.categories.find((category: { slug: string }) => category.slug === 'coding').desc_en,
     'Editors, coding agents and app builders.',
   )
-  assert.ok(CATEGORY_AFTER.chatbots)
+  const fallback = catalog.categories[0].desc_en
   assert.equal(
-    publicCategoryDescription('chatbots', 'en', 'General-purpose assistants you can talk to.'),
-    CATEGORY_AFTER.chatbots.en,
+    publicCategoryDescription('chatbots', 'General-purpose assistants you can talk to.', fallback),
+    fallback,
   )
-  assert.equal(publicCategoryDescription('chatbots', 'en', 'An operator wrote this.'), 'An operator wrote this.')
+  assert.equal(publicCategoryDescription('chatbots', 'An operator wrote this.', fallback), 'An operator wrote this.')
   const names = catalog.tags.map((tag: { name_en: string }) => tag.name_en)
   for (const tag of VIDEO_REQUIRED_TAGS) assert.equal(names.includes(tag.name), true)
   for (const name of ['Utilities', 'Games', 'Data lookup', 'Ecommerce', 'Face swap']) {
@@ -161,6 +157,7 @@ test('category and tag rules keep eight slugs and require a video tag', () => {
   assert.equal(submissionTagError('video', ['Video generation']), null)
   assert.equal(submissionTagError('video', ['Video chat']), null)
   assert.equal(submissionTagError('video', ['Transcripts']), null)
+  assert.equal(submissionTagError('video', ['Video editing']), null)
   assert.equal(videoTagSatisfied(['Video Generation']), true)
   const tagsPage = read('../../app/pages/just-added.vue')
   const categoriesPage = read('../../app/pages/categories/index.vue')
@@ -170,13 +167,13 @@ test('category and tag rules keep eight slugs and require a video tag', () => {
   assert.deepEqual(catalog.tools, [])
   assert.deepEqual(catalog.weeks, [])
   assert.doesNotMatch(read('../../scripts/seed-directory.mjs'), /INSERT INTO dir_tool/)
-  assert.equal(categoriesPage.includes(CATEGORIES_INTRO_EIGHT) || categoriesPage.includes('categoriesIntro'), true)
-  assert.equal(categoriesIntro(8), CATEGORIES_INTRO_EIGHT)
+  assert.equal(categoriesPage.includes('categoriesIntro'), true)
+  assert.match(categoriesIntro(16), /16 categories/)
   assert.equal(categoryPage.includes('Best'), false)
   assert.equal(categoryPage.includes('| DirTool'), true)
   const form = read('../../app/components/directory/SubmitForm.vue')
   assert.equal(form.includes('submissionTagError'), true)
-  assert.equal(form.includes('Video generation, Video chat, or Transcripts.'), true)
+  assert.equal(form.includes('Video generation, Video editing, Video chat, or Transcripts.'), true)
   const migration = read('../../server/database/migrations/2026-11-16-taxonomy.sql')
   assert.equal(migration.includes('UPDATE dir_tool'), false)
   assert.equal(migration.includes('DELETE FROM dir_tag'), false)
