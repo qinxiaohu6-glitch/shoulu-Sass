@@ -1,318 +1,88 @@
 <script setup lang="ts">
-/**
- * Source `shipany-dir/src/routes/admin/-conversion-funnel.tsx`.
- *
- * Signup → checkout → paid, sliced by one of seven traffic dimensions. The
- * layout, the range switcher, the seven filter selects, the "clear filters"
- * escape hatch and the breakdown table are all the source's.
- *
- * The data side is honest about what this build records: `analytics_event`
- * does not exist here, so `/api/admin/analytics/funnel` answers an empty
- * report and the section renders the source's own `admin.analytics.empty`
- * row. Nothing is faked — the cards read zero because no event was ever
- * written, which is what the source shows before its first visit.
- */
-import { CreditCard, RefreshCw, ShoppingCart, UserPlus, X } from 'lucide-vue-next'
-import { cn } from '~/utils/ui'
-
-const RANGES = ['24h', '7d', '30d'] as const
-type Range = (typeof RANGES)[number]
-
-const DIMENSIONS = [
-  'utm_source',
-  'utm_medium',
-  'utm_campaign',
-  'utm_term',
-  'utm_content',
-  'referrer',
-  'country',
-] as const
-type Dimension = (typeof DIMENSIONS)[number]
-
-interface Counts {
-  signups: number
-  checkouts: number
-  paid: number
-}
-interface FunnelReport {
-  since: string
-  totals: Counts
-  groupBy: Dimension
-  rows: (Counts & { value: string })[]
-  options: Record<Dimension, string[]>
-}
-
-/** Select values cannot be `''` — sentinels for "no filter" and "untagged". */
-const ANY = '__any__'
-const NONE = '__none__'
-
-const { t } = useSettingsI18n()
-
-const range = ref<Range>('7d')
-const groupBy = ref<Dimension>('utm_source')
-const filters = ref<Partial<Record<Dimension, string>>>({})
-
+import type { funnel } from '~~/server/utils/metrics'
+type Report = Awaited<ReturnType<typeof funnel>>
 const api = useAdminApi()
-
-const params = computed(() => {
-  const search = new URLSearchParams({ range: range.value, groupBy: groupBy.value })
-  for (const [dim, value] of Object.entries(filters.value)) {
-    if (value !== undefined) search.set(dim, value)
-  }
-  return search.toString()
-})
-
-// A fresh key per query, so switching range or dimension re-fetches the same
-// way the source's `queryKey` does. `useAsyncData` keeps the previous payload
-// on screen while the new one is in flight — the source's `keepPreviousData`.
-const { data, refresh, status } = await useAsyncData<FunnelReport | null>(
-  'admin-funnel',
-  () => api.get<FunnelReport>(`/api/admin/analytics/funnel?${params.value}`),
-  { watch: [params], default: () => null },
+const range = ref('7d')
+const { data, refresh, status, error } = await useAsyncData<Report>(
+  'admin-conversions',
+  () => api.get<Report>('/api/admin/analytics/funnel?range=' + range.value),
+  { watch: [range] },
 )
-
-const report = computed(() => data.value)
-const totals = computed(() => report.value?.totals ?? { signups: 0, checkouts: 0, paid: 0 })
-const hasFilters = computed(() => Object.keys(filters.value).length > 0)
-const untagged = computed(() => t('admin.analytics.untagged'))
-const pending = computed(() => status.value === 'pending')
-const fetching = computed(() => status.value === 'pending')
-
-function rate(part: number, whole: number) {
-  if (!whole) return '—'
-  return `${((part / whole) * 100).toFixed(1)}%`
-}
-
-function dimLabel(dim: Dimension) {
-  return dim === 'referrer'
-    ? t('admin.analytics.dim_referrer')
-    : dim === 'country'
-      ? t('admin.analytics.dim_country')
-      : dim
-}
-
-function setFilter(dim: Dimension, value: string | undefined) {
-  const next = { ...filters.value }
-  if (value === undefined) delete next[dim]
-  else next[dim] = value
-  filters.value = next
-}
-
-function clearFilters() {
-  filters.value = {}
-}
-
-function rangeLabel(r: Range) {
-  return r === '24h'
-    ? t('admin.analytics.range_24h')
-    : r === '7d'
-      ? t('admin.analytics.range_7d')
-      : t('admin.analytics.range_30d')
-}
-
-/** The options for one dimension, keeping an active value that fell out of the list. */
-function dimensionOptions(dim: Dimension) {
-  const options = report.value?.options?.[dim] ?? []
-  const current = filters.value[dim]
-  return current !== undefined && !options.includes(current) ? [current, ...options] : options
-}
-
-function selectItems(dim: Dimension) {
-  return [
-    { value: ANY, label: `${dimLabel(dim)}: ${t('admin.analytics.any')}` },
-    ...dimensionOptions(dim).map((v) => ({
-      value: v || NONE,
-      label: `${dimLabel(dim)}: ${v || untagged.value}`,
-    })),
-  ]
-}
-
-function selectValue(dim: Dimension) {
-  const current = filters.value[dim]
-  return current === undefined ? ANY : current || NONE
-}
-
-function selectText(dim: Dimension) {
-  const current = filters.value[dim]
-  return current === undefined
-    ? `${dimLabel(dim)}: ${t('admin.analytics.any')}`
-    : `${dimLabel(dim)}: ${current || untagged.value}`
-}
-
-function onSelect(dim: Dimension, value: string) {
-  setFilter(dim, !value || value === ANY ? undefined : value === NONE ? '' : String(value))
-}
-
-const steps = computed(() => [
-  {
-    label: t('admin.analytics.signups'),
-    value: totals.value.signups,
-    hint: '',
-    icon: UserPlus,
-  },
-  {
-    label: t('admin.analytics.checkouts'),
-    value: totals.value.checkouts,
-    hint: t('admin.analytics.of_signups', { rate: rate(totals.value.checkouts, totals.value.signups) }),
-    icon: ShoppingCart,
-  },
-  {
-    label: t('admin.analytics.paid'),
-    value: totals.value.paid,
-    hint: `${t('admin.analytics.of_checkouts', { rate: rate(totals.value.paid, totals.value.checkouts) })} · ${t(
-      'admin.analytics.of_signups',
-      { rate: rate(totals.value.paid, totals.value.signups) },
-    )}`,
-    icon: CreditCard,
-  },
+const steps = [
+  ['plans_shown', '方案可见'], ['plan_selected', '主动选择'], ['checkout_start', '发起支付'],
+  ['checkout_redirect', '发起跳转'], ['checkout_error', '打开失败'],
+] as const
+const segments = [
+  ['free', '免费'], ['boost', '极速'], ['bundle', '组合'], ['sidebar', '右栏'], ['board', '发布榜'], ['app', 'App 广告'],
+] as const
+const totals = computed(() => [
+  ['页面浏览', data.value?.views],
+  ['产品提交', data.value?.submissions.reduce((sum, row) => sum + row.n, 0)],
+  ['创建订单', data.value?.orders],
+  ['已生成付款链接', data.value?.issued],
+  ['确认付款', data.value?.paid.reduce((sum, row) => sum + row.n, 0)],
+  ['实收金额', data.value?.paid.map(row => row.currency.toUpperCase() + ' ' + (row.cents / 100).toFixed(2)).join(' · ') || '—'],
 ])
+function count(kind: string, segment: string) {
+  return data.value?.events.find(row => row.kind === kind && row.segment === segment)?.n ?? 0
+}
 </script>
 
 <template>
-  <section class="space-y-4">
-    <div class="flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <h2 class="text-lg font-semibold">{{ t('admin.analytics.title') }}</h2>
-        <p class="text-muted-foreground text-sm">{{ t('admin.analytics.description') }}</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <div class="bg-muted inline-flex rounded-lg p-1">
-          <button
-            v-for="r in RANGES"
-            :key="r"
-            type="button"
-            :class="
-              cn(
-                'rounded-md px-3 py-1 text-sm font-medium transition-colors',
-                range === r
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground',
-              )
-            "
-            @click="range = r"
-          >
-            {{ rangeLabel(r) }}
-          </button>
-        </div>
-        <UiButton variant="outline" size="icon" :aria-label="t('admin.analytics.refresh')" @click="refresh()">
-          <RefreshCw :class="cn('size-4', fetching && 'animate-spin')" />
-        </UiButton>
+  <section class="min-w-0 space-y-4 rounded-xl border bg-card p-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-lg font-semibold">流量与付费转化</h2>
+      <div class="flex items-center gap-2 text-sm">
+        <select v-model="range" aria-label="统计周期" class="rounded border bg-background p-2">
+          <option value="24h">近 24 小时</option>
+          <option value="7d">近 7 天</option>
+          <option value="30d">近 30 天</option>
+        </select>
+        <button type="button" class="rounded border px-3 py-2" :disabled="status === 'pending'" @click="refresh()">刷新</button>
       </div>
     </div>
-
-    <div class="flex flex-wrap items-center gap-2">
-      <UiSelect
-        v-for="dim in DIMENSIONS"
-        :key="dim"
-        :model-value="selectValue(dim)"
-        @update:model-value="(v: string) => onSelect(dim, v)"
-      >
-        <UiSelectTrigger :class="cn('max-w-60', filters[dim] !== undefined && 'border-primary')">
-          <UiSelectValue :text="selectText(dim)" />
-        </UiSelectTrigger>
-        <UiSelectContent>
-          <UiSelectItem v-for="item in selectItems(dim)" :key="item.value" :value="item.value">
-            {{ item.label }}
-          </UiSelectItem>
-        </UiSelectContent>
-      </UiSelect>
-      <UiButton v-if="hasFilters" variant="ghost" size="sm" @click="clearFilters">
-        <X class="size-4" />
-        {{ t('admin.analytics.clear_filters') }}
-      </UiButton>
-    </div>
-
-    <div class="grid gap-4 md:grid-cols-3">
-      <template v-if="pending && !report">
-        <UiCard v-for="i in 3" :key="i" aria-hidden="true">
-          <UiCardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
-            <UiSkeleton class="h-3.5 w-16" />
-            <UiSkeleton class="size-4 rounded" />
-          </UiCardHeader>
-          <UiCardContent class="space-y-2">
-            <UiSkeleton class="h-7 w-20" />
-            <UiSkeleton class="h-3 w-28" />
-          </UiCardContent>
-        </UiCard>
-      </template>
-      <template v-else>
-        <UiCard v-for="step in steps" :key="step.label">
-          <UiCardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
-            <UiCardTitle class="text-sm font-medium">{{ step.label }}</UiCardTitle>
-            <component :is="step.icon" class="text-muted-foreground size-4" />
-          </UiCardHeader>
-          <UiCardContent>
-            <div class="text-2xl font-bold tabular-nums">{{ step.value.toLocaleString() }}</div>
-            <p v-if="step.hint" class="text-muted-foreground mt-1 text-xs">{{ step.hint }}</p>
-          </UiCardContent>
-        </UiCard>
-      </template>
-    </div>
-
-    <UiCard>
-      <UiCardHeader class="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-        <UiCardTitle class="text-base">{{ t('admin.analytics.breakdown') }}</UiCardTitle>
-        <UiSelect
-          :model-value="groupBy"
-          @update:model-value="(v: string) => v && (groupBy = v as Dimension)"
-        >
-          <UiSelectTrigger>
-            <UiSelectValue :text="`${t('admin.analytics.group_by')}: ${dimLabel(groupBy)}`" />
-          </UiSelectTrigger>
-          <UiSelectContent>
-            <UiSelectItem v-for="d in DIMENSIONS" :key="d" :value="d">
-              {{ `${t('admin.analytics.group_by')}: ${dimLabel(d)}` }}
-            </UiSelectItem>
-          </UiSelectContent>
-        </UiSelect>
-      </UiCardHeader>
-      <UiCardContent>
-        <div class="overflow-x-auto">
-          <UiTable>
-            <UiTableHeader>
-              <UiTableRow>
-                <UiTableHead>{{ dimLabel(groupBy) }}</UiTableHead>
-                <UiTableHead class="text-right">{{ t('admin.analytics.signups') }}</UiTableHead>
-                <UiTableHead class="text-right">{{ t('admin.analytics.checkouts') }}</UiTableHead>
-                <UiTableHead class="text-right">{{ t('admin.analytics.checkout_rate') }}</UiTableHead>
-                <UiTableHead class="text-right">{{ t('admin.analytics.paid') }}</UiTableHead>
-                <UiTableHead class="text-right">{{ t('admin.analytics.paid_rate') }}</UiTableHead>
-              </UiTableRow>
-            </UiTableHeader>
-            <UiTableBody :class="cn(fetching && 'opacity-60 transition-opacity')">
-              <UiTableRow v-for="row in report?.rows ?? []" :key="row.value">
-                <UiTableCell class="max-w-80">
-                  <button
-                    type="button"
-                    class="hover:text-primary truncate text-left underline-offset-4 hover:underline"
-                    :title="t('admin.analytics.filter_by_value')"
-                    @click="setFilter(groupBy, row.value)"
-                  >
-                    {{ row.value || '' }}
-                    <span v-if="!row.value" class="text-muted-foreground">{{ untagged }}</span>
-                  </button>
-                </UiTableCell>
-                <UiTableCell class="text-right tabular-nums">{{ row.signups }}</UiTableCell>
-                <UiTableCell class="text-right tabular-nums">{{ row.checkouts }}</UiTableCell>
-                <UiTableCell class="text-muted-foreground text-right tabular-nums">
-                  {{ rate(row.checkouts, row.signups) }}
-                </UiTableCell>
-                <UiTableCell class="text-right tabular-nums">{{ row.paid }}</UiTableCell>
-                <UiTableCell class="text-muted-foreground text-right tabular-nums">
-                  {{ rate(row.paid, row.signups) }}
-                </UiTableCell>
-              </UiTableRow>
-              <UiTableRow v-if="report && report.rows.length === 0">
-                <UiTableCell colspan="6" class="text-muted-foreground h-24 text-center">
-                  <p>{{ t('admin.analytics.empty') }}</p>
-                  <p class="mt-1 text-xs">{{ t('admin.analytics.empty_hint') }}</p>
-                </UiTableCell>
-              </UiTableRow>
-            </UiTableBody>
-          </UiTable>
+    <p v-if="error" role="alert">统计读取失败，请稍后刷新。</p>
+    <p v-else-if="!data">正在加载统计…</p>
+    <template v-else>
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <div v-for="[label, value] in totals" :key="label" class="rounded-lg bg-muted/50 p-3">
+          <p class="text-xs text-muted-foreground">{{ label }}</p>
+          <p class="mt-1 text-lg font-semibold tabular-nums">{{ value }}</p>
         </div>
-        <p class="text-muted-foreground mt-4 text-xs">{{ t('admin.analytics.footnote') }}</p>
-      </UiCardContent>
-    </UiCard>
+      </div>
+      <div class="flex flex-wrap gap-3 text-sm">
+        <span v-for="row in data.submissions" :key="row.listing_type + row.plan">
+          {{ row.listing_type === 'app' ? 'App' : '网站' }} · {{ row.plan }} 提交 {{ row.n }}
+        </span>
+      </div>
+      <div class="max-w-full overflow-x-auto">
+        <table class="w-full whitespace-nowrap text-right text-sm tabular-nums">
+          <thead>
+            <tr class="text-muted-foreground">
+              <th class="p-2 text-left">方案</th>
+              <th v-for="[key, label] in steps" :key="key" class="p-2">{{ label }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="[id, name] in segments" :key="id" class="border-t">
+              <th class="p-2 text-left">{{ name }}</th>
+              <td v-for="[key] in steps" :key="key" class="p-2">
+                {{ (key === 'plans_shown' && id !== 'free' && id !== 'boost') || (key === 'plan_selected' && !['boost','free','bundle'].includes(id)) || (key.startsWith('checkout') && id === 'free') ? '—' : count(key, id) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3 class="font-medium">广告效果</h3>
+      <p v-if="!data.ads.length" class="text-sm text-muted-foreground">本期暂无广告展示或点击记录。</p>
+      <div v-for="ad in data.ads" :key="ad.segment" class="flex flex-wrap justify-between gap-2 border-t py-2 text-sm">
+        <span>{{ ad.name || ad.segment }} · {{ ad.slot }}</span>
+        <span>{{ ad.views }} 次可见展示 · {{ ad.clicks }} 次点击 · {{ ad.views ? (100 * ad.clicks / ad.views).toFixed(1) + '%' : '—' }}</span>
+      </div>
+      <p class="text-xs leading-5 text-muted-foreground">
+        按小时统计，包含当前小时。12 月 22 日改版前的浏览量含部分爬虫，改版后按可见页面计数。方案可见按当时选中项归类，跳转表示已尝试打开付款页。
+        提交、订单和实收分别按入库、创建和支付确认时间统计。广告至少一半进入视口才算展示，同页同广告只记一次。
+      </p>
+    </template>
   </section>
 </template>

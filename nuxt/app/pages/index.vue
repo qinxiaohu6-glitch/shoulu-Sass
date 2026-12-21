@@ -557,7 +557,7 @@ useHead({ script: schemaScripts })
                 <a
                   v-if="bookedBoard"
                   class="pb-row__link"
-                  :href="bookedBoard.url"
+                  :data-dirtool-ad="bookedBoard.id" :href="bookedBoard.url"
                   target="_blank"
                   rel="sponsored nofollow noopener"
                 >
@@ -616,7 +616,7 @@ useHead({ script: schemaScripts })
         <h2>{{ pick('广告位', 'Advertise') }}</h2>
         <NuxtLink :to="adsTo">{{ pick('全部广告位', 'All placements') }} ↗</NuxtLink>
       </div>
-      <a v-if="bookedSidebar" class="rail-ad rail-ad--booked" :href="bookedSidebar.url" target="_blank" rel="sponsored nofollow noopener">
+      <a v-if="bookedSidebar" class="rail-ad rail-ad--booked" :data-dirtool-ad="bookedSidebar.id" :href="bookedSidebar.url" target="_blank" rel="sponsored nofollow noopener">
         <span class="rail-label">{{ pick('赞助', 'Sponsored') }}</span>
         <ToolLogo :logo="bookedSidebar.logo" :name="bookedSidebar.name" :size="44" decorative />
         <strong>{{ bookedSidebar.name }} ↗</strong>

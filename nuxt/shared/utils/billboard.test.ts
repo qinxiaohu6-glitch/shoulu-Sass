@@ -39,7 +39,7 @@ function row(partial: Partial<BillboardRow> & Pick<BillboardRow, 'id' | 'tier' |
 test('listing prices are the regular list charges; Billboard tiers stay storage labels', () => {
   assert.deepEqual(
     tiers.map((tier) => `${tier.id}:${tier.price}:${tier.amountCents}`),
-    ['free:$0:0', 'boost:$6.99:699', 'standard:$19:1900', 'featured:$39:3900', 'pro:$69:6900'],
+    ['free:$0:0', 'boost:$4.99:499', 'standard:$19:1900', 'featured:$39:3900', 'pro:$69:6900'],
   )
   assert.deepEqual(
     BILLBOARD_TIERS.map((tier) => `${tier.id}:${tier.price}:${tier.amountCents}`),
@@ -47,13 +47,13 @@ test('listing prices are the regular list charges; Billboard tiers stay storage 
   )
   assert.deepEqual(
     adPlans.map((plan) => `${plan.id}:${plan.price}:${plan.weeklyCents}:${plan.bundleCents}`),
-    ['board:$19.99:1999:7996', 'sidebar:$9.99:999:3996', 'app:$19.99:1999:7996'],
+    ['board:$19.99:1999:7996', 'sidebar:$6.99:699:2796', 'app:$19.99:1999:7996'],
   )
   assert.equal(billboardStandardCents(), 2900)
   assert.equal(planAmountCents('ad'), 2900)
   assert.equal(planAmountCents('standard'), 1900)
-  assert.equal(adPriceCents('sidebar', 1), 999)
-  assert.equal(adPriceCents('sidebar', 4), 3996)
+  assert.equal(adPriceCents('sidebar', 1), 699)
+  assert.equal(adPriceCents('sidebar', 4), 2796)
   assert.equal(adPriceCents('sidebar', 2), 0)
   assert.equal(adPriceCents('board', 1), 1999)
   assert.equal(adPriceCents('board', 4), 7996)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { recordMetric } from '~/utils/recordMetric'
 import { bundleActive } from '~~/shared/content/pricing'
 import { launchOffer, offerCountdown, offerDeadline, sidebarPeriod } from '~~/shared/utils/launch-offer'
 import { openAdWeeks, type AdAvailability } from '~/composables/useAds'
@@ -41,6 +42,7 @@ function show() {
 function choose() {
   if (!bundleActive() || !options.value.includes(candidate.value)) return
   selected.value = candidate.value
+  recordMetric('plan_selected', 'bundle')
   modal.value?.close()
 }
 </script>

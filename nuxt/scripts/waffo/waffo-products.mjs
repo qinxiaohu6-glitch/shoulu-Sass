@@ -81,7 +81,13 @@ const written = JSON.parse(readFileSync(IDS_FILE, 'utf8').match(/WAFFO_PRODUCT_I
 let failed = 0
 
 for (const entry of catalogue) {
-  const named = before.find((product) => product.name === entry.name)
+  // The original $4.99 Boost product predates the current Submission label.
+  // An existing active ID for this exact SKU takes precedence over its display name.
+  const mapped = before.find(p => p.id === written[entry.key])
+  const named = mapped && mapped.status === 'active' && usdOf(mapped) === entry.amount
+    ? mapped
+    : before.find(product => product.name === entry.name)
+  if (named && named.status !== 'active') throw new Error('Inactive product for ' + entry.key)
   if (named && LEGACY_IDS.has(named.id)) {
     console.log(`  REFUSE  ${entry.key}  name collides with legacy ${named.id}`)
     failed += 1
@@ -138,7 +144,7 @@ for (const entry of catalogue) {
   const id = written[entry.key]
   const product = after.find((row) => row.id === id)
   const amount = product ? usdOf(product) : null
-  const ok = amount === entry.amount && !LEGACY_IDS.has(id)
+  const ok = product?.status === 'active' && amount === entry.amount && !LEGACY_IDS.has(id)
   if (!ok) failed += 1
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${entry.key.padEnd(16)} stored $${amount ?? '?'} expected $${entry.amount}  ${id ?? 'missing'}`)
 }

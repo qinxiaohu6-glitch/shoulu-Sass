@@ -183,3 +183,39 @@ test('old visitor rows are pruned so the table cannot grow forever', async () =>
     ['2026-11-20'],
   )
 })
+
+test('hourly analytics accepts live ads only and uses confirmed payments, never a client paid event', async () => {
+  const { countMetric, funnel } = await import('./metrics.ts')
+  const db = memoryDb()
+  await db.exec(readFileSync(join(here, '../database/schema.sql'), 'utf8'))
+  const migrate = readFileSync(join(here, '../database/migrations/2026-12-22-metrics.sql'), 'utf8')
+  await db.exec(migrate)
+  await db.exec(migrate)
+  const now = at('2026-12-22T03:45')
+  const t = now.getTime() / 1000
+  await db.exec(`
+    INSERT INTO ads (id,slot,name,headline,url,start,end,active,created_at) VALUES
+      ('ad1','sidebar','Alpha','','','2026-12-22','2026-12-22',1,${t}),
+      ('ad2','sidebar','Expired','','','2026-12-02','2026-12-12',1,${t}),
+      ('ad3','sidebar','Stopped','','','2026-12-12','2026-12-22',0,${t});
+    INSERT INTO payment_order (id,submission_id,plan,amount_cents,status,checkout_url,created_at,updated_at,paid_at) VALUES
+      ('a','','boost',499,'paid','url',${t},${t},${t}),
+      ('b','','bundle',999,'pending','',${t},${t},NULL);
+  `)
+  for (const id of ['ad1', 'ad1', 'ad2', 'ad3', 'none']) await countMetric(db, 'ad_view', id, now)
+  await countMetric(db, 'ad_click', 'ad1', now)
+  await countMetric(db, 'paid', 'boost', now)
+  await countMetric(db, 'checkout_start', 'unknown', now)
+  await countMetric(db, 'plan_selected', 'bundle', now)
+  await countMetric(db, 'checkout_redirect', 'boost', at('2026-11-01T10:00'))
+  const result = await funnel(db, 24, now)
+  assert.equal(result.ads.length, 1)
+  assert.equal(result.ads[0]?.views, 2)
+  assert.equal(result.ads[0]?.clicks, 1)
+  assert.equal(result.events.length, 1)
+  assert.equal(result.events[0]?.segment, 'bundle')
+  assert.equal(result.orders, 2)
+  assert.equal(result.issued, 1)
+  assert.equal(result.paid[0]?.n, 1)
+  assert.equal(result.paid[0]?.cents, 499)
+})

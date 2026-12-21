@@ -1011,14 +1011,15 @@ export async function listPublishedTools(
   limit = 500,
   listingType: 'website' | 'app' = 'website',
   cardsOnly = false,
+  category?: string,
 ): Promise<Tool[]> {
   // Public directory cards need neither full reviews nor private submission columns.
   const columns = cardsOnly
     ? 'slug, name, short, url, logo, category, tags, plan, paid_at, created_at, reviewed_at, maker, status, listing_type, link_follow, shots'
     : '*'
   const { results } = await db
-    .prepare(`SELECT ${columns} FROM submissions WHERE ${PUBLIC_SQL} AND listing_type = ? ORDER BY created_at DESC LIMIT ?`)
-    .bind(listingType, Math.max(1, Math.min(2000, limit)))
+    .prepare(`SELECT ${columns} FROM submissions WHERE ${PUBLIC_SQL} AND listing_type = ?${category ? ' AND category = ?' : ''} ORDER BY created_at DESC LIMIT ?`)
+    .bind(listingType, ...(category ? [category] : []), Math.max(1, Math.min(2000, limit)))
     .all<SubmissionRow>()
 
   if (!results.length) return []

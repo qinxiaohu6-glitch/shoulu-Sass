@@ -24,15 +24,15 @@ test('each charge has its own product key and the page amount', () => {
   assert.equal(products.some((entry) => entry.plan === 'billboard'), false)
 
   const byKey = Object.fromEntries(products.map((entry) => [entry.key, entry.amount]))
-  assert.equal(byKey['boost:699'], '6.99')
-  assert.equal(byKey['bundle:1299'], '12.99')
+  assert.equal(byKey['boost:499'], '4.99')
+  assert.equal(byKey['bundle:999'], '9.99')
   for (const slot of ['board', 'app']) {
     assert.equal(byKey[`ad_${slot}:1999`], '19.99')
     assert.equal(byKey[`ad_${slot}:7996`], '79.96')
   }
   assert.equal(byKey['boost:1000'], undefined)
-  assert.equal(byKey['ad_sidebar:999'], '9.99')
-  assert.equal(byKey['ad_sidebar:3996'], '39.96')
+  assert.equal(byKey['ad_sidebar:699'], '6.99')
+  assert.equal(byKey['ad_sidebar:2796'], '27.96')
   assert.equal(byKey['ad:900'], undefined)
   assert.equal(byKey['ad:1900'], undefined)
   assert.equal(byKey['ad:2900'], undefined)

@@ -56,7 +56,7 @@ const ads = computed<AdPublic[]>(() => {
     <a
       v-for="ad in ads"
       :key="ad.id"
-      :href="ad.url"
+      :data-dirtool-ad="ad.id" :href="ad.url"
       target="_blank"
       rel="noopener noreferrer sponsored"
       class="group relative flex items-start gap-3 rounded-xl border p-3 transition"

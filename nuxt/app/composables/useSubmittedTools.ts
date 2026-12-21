@@ -14,7 +14,7 @@ import type { LocalizedTool, Tool } from '~~/shared/types/catalog'
  * the search dialog uses it so the header costs nothing until it is opened.
  */
 export async function useSubmittedTools(
-  opts: { key?: string; server?: boolean; immediate?: boolean } = {},
+  opts: { category?: ComputedRef<string>; key?: string; server?: boolean; immediate?: boolean } = {},
 ): Promise<ComputedRef<LocalizedTool[]>> {
   const { lang } = useLang()
 
@@ -24,10 +24,11 @@ export async function useSubmittedTools(
   const requestFetch = useRequestFetch()
 
   const { data, error } = await useAsyncData<Tool[]>(
-    opts.key ?? 'submitted-tools',
+    opts.category ? computed(() => 'category-cards:' + opts.category!.value) : opts.key ?? 'submitted-tools',
     async () => {
       try {
-        const res = await requestFetch<{ ok: boolean; tools?: Tool[] }>('/api/tools?view=cards')
+        const filter = opts.category ? '&category=' + encodeURIComponent(opts.category.value) : ''
+        const res = await requestFetch<{ ok: boolean; tools?: Tool[] }>('/api/tools?view=cards' + filter)
         return res?.tools ?? []
       } catch {
         // Do not let crawlers index an empty directory during a database outage.

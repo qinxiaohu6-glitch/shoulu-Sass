@@ -70,8 +70,8 @@ export const tiers: PriceTier[] = [
     name: { en: 'Fast-Track Dofollow Listing', zh: '极速 Dofollow 收录' },
     badge: { en: 'Recommended', zh: '推荐' },
     tagline: { en: 'Launch immediately with a lasting link to your product.', zh: '发布当日即刻上线，永久保留外链。' },
-    price: '$6.99',
-    amountCents: 699,
+    price: '$4.99',
+    amountCents: 499,
     unit: { en: 'One-time payment', zh: '一次性付款' },
     features: {
       en: [
@@ -228,10 +228,10 @@ export const adPlans: AdPlan[] = [
   {
     id: 'sidebar',
     name: { en: 'Right sidebar ad', zh: '右栏广告' },
-    price: '$9.99',
-    weeklyCents: 999,
+    price: '$6.99',
+    weeklyCents: 699,
     bundleWeeks: 4,
-    bundleCents: 3996,
+    bundleCents: 2796,
     unit: { en: '/ week', zh: '/ 周' },
     where: {
       en: 'The rail on the homepage and the just-added feed',
@@ -509,7 +509,7 @@ export function formatAdPrice(cents: number): string {
 
 /** A single checkout for a Boost listing and one reserved sidebar week. */
 export const LAUNCH_BUNDLE = {
-  cents: 1299,
+  cents: 999,
   endsAt: Date.parse('2027-01-01T00:00:00+08:00'),
   startsAt: Date.parse('2026-12-15T00:00:00+08:00'),
 } as const

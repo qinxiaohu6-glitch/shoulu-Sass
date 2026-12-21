@@ -39,7 +39,7 @@ const bookTo = computed(() => `${localePath('/book-ad')}?slot=app&weeks=1`)
   <a
     v-if="ad && variant === 'hero'"
     class="feat-card feat-card--app"
-    :href="ad.url"
+    :data-dirtool-ad="ad.id" :href="ad.url"
     target="_blank"
     rel="sponsored nofollow noopener"
   >
@@ -65,7 +65,7 @@ const bookTo = computed(() => `${localePath('/book-ad')}?slot=app&weeks=1`)
   <a
     v-else-if="ad"
     class="app-rail-ad app-rail-ad--live"
-    :href="ad.url"
+    :data-dirtool-ad="ad.id" :href="ad.url"
     target="_blank"
     rel="sponsored nofollow noopener"
   >

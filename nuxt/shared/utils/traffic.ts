@@ -65,6 +65,12 @@ const SKIP_PREFIXES = [
   '/assets',
   '/admin',
   '/settings',
+  '/payment',
+  '/auth-callback',
+  '/reset-password',
+  '/verify-email',
+  '/sign-in',
+  '/sign-up',
   '/cdn-cgi',
 ]
 
@@ -72,7 +78,8 @@ const FILE_RE =
   /\.(?:js|mjs|css|map|png|jpe?g|gif|webp|avif|svg|ico|bmp|woff2?|ttf|otf|eot|txt|xml|json|webmanifest|rss|atom|pdf)$/i
 
 export function isCountablePath(rawPath: string): boolean {
-  const path = (rawPath.split('?')[0] ?? '').split('#')[0] ?? ''
+  const clean = (rawPath.split('?')[0] ?? '').split('#')[0] ?? ''
+  const path = clean.startsWith('/zh/') ? clean.slice(3) : clean
   if (!path.startsWith('/')) return false
   for (const prefix of SKIP_PREFIXES) {
     if (path === prefix || path.startsWith(`${prefix}/`)) return false
@@ -88,7 +95,7 @@ export function isCountablePath(rawPath: string): boolean {
  * figure is the product.
  */
 const BOT_RE =
-  /bot|crawler|spider|crawling|slurp|preview|facebookexternalhit|embedly|pinterest|vkshare|validator|monitor|uptime|pingdom|ahrefs|semrush|mj12|dotbot|petalbot|bytespider|gptbot|chatgpt|claude|anthropic|perplexity|ccbot|inspectiontool|lighthouse|headless|phantomjs|puppeteer|playwright/i
+  /curl\/|wget\/|httpie|go-http-client|python-requests|python-httpx|libwww-perl|node-fetch|axios\/|bot|crawler|spider|crawling|slurp|preview|facebookexternalhit|embedly|pinterest|vkshare|validator|monitor|uptime|pingdom|ahrefs|semrush|mj12|dotbot|petalbot|bytespider|gptbot|chatgpt|claude|anthropic|perplexity|ccbot|inspectiontool|lighthouse|headless|phantomjs|puppeteer|playwright/i
 
 export function isBotUserAgent(userAgent: string | undefined | null): boolean {
   const ua = (userAgent ?? '').trim()

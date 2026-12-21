@@ -1,3 +1,4 @@
+import { recordMetric } from '~/utils/recordMetric'
 /**
  * Starting a card payment, from anywhere that shows a "Pay" button.
  *
@@ -64,6 +65,8 @@ export async function usePayment() {
 
   async function pay(submissionId: string, quotedCents: number, bundleStart?: string): Promise<boolean> {
     if (busy.value) return false
+    const segment = bundleStart ? 'bundle' : 'boost'
+    recordMetric('checkout_start', segment)
     busy.value = submissionId
     try {
       const res = await $fetch<{ ok: boolean; url?: string }>('/api/payments/checkout', {
@@ -71,11 +74,13 @@ export async function usePayment() {
         body: { submission_id: submissionId, quoted_cents: quotedCents, bundle_start: bundleStart },
       })
       if (res?.url) {
+        recordMetric('checkout_redirect', segment)
         window.location.href = res.url
         return true
       }
-      return false
+      throw new Error('Missing checkout URL')
     } catch (err) {
+      recordMetric('checkout_error', segment)
       type Failure = { reason?: string; message_zh?: string; message_en?: string }
       const payload = (err as { data?: Failure & { data?: Failure } })?.data
       const message = payload?.data ?? payload

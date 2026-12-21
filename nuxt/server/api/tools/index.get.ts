@@ -9,14 +9,17 @@ import { listPublishedTools } from '../../utils/submissions'
 export default defineEventHandler(async (event) => {
   try {
     const db = await useDb(event)
-    const cards = getQuery(event).view === 'cards'
+    const query = getQuery(event)
+    const cards = query.view === 'cards'
+    const category = cards && typeof query.category === 'string' && /^[a-z0-9-]{1,96}$/.test(query.category)
+      ? query.category : undefined
     const [tools, overrides, editorial] = await Promise.all([
-      listPublishedTools(db, 500, 'website', cards),
+      listPublishedTools(db, 500, 'website', cards, category),
       loadOverrides(db),
       cards ? standaloneDirectoryCards(db) : [],
     ])
     if (editorial.length) {
-      tools.push(...editorial)
+      tools.push(...editorial.filter(tool => !category || tool.category === category))
       tools.sort((a, b) => b.created_at.localeCompare(a.created_at))
     }
     // A pulled listing is still a row — it is the page that is gone. Dropping it

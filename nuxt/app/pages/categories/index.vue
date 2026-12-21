@@ -12,9 +12,7 @@
  *    sprite, so the same idea is already implemented in `collectionIcon()` — same
  *    keyword rules, only the glyphs that exist. Reusing it keeps one mapping
  *    rather than two that drift.
- *  - **The count.** `category.projectCount` on the server is a live count. Here it
- *    is counted off the same merged list `/tools` renders, so a category can never
- *    advertise a number its own page would not show.
+ *  - Counts come from the public taxonomy snapshot used throughout the site.
  */
 import { itemListSchema, schemaJson } from '~~/shared/utils/schema'
 import { categoriesIntro } from '~~/shared/utils/batch2'
@@ -24,24 +22,11 @@ const { lang, pick, isZh } = useLang()
 const localePath = useLocalePath()
 const t = useDirectoryCopy()
 
-const submitted = await useSubmittedTools()
-const overrides = useOverrides()
 const { categories: liveCategories } = useDirectoryMeta()
-
-const counts = computed(() => {
-  const merged = mergeDirectory(
-    orderedTools(lang.value, overrides.value),
-    submitted.value,
-    overrides.value,
-  )
-  const map = new Map<string, number>()
-  for (const tool of merged) map.set(tool.category, (map.get(tool.category) ?? 0) + 1)
-  return map
-})
 
 const cards = computed(() =>
   liveCategories.value
-    .filter((entry) => entry.status !== 'deleted' && (counts.value.get(entry.slug) ?? 0) >= 3)
+    .filter((entry) => entry.status !== 'deleted' && (entry.count ?? 0) >= 3)
     .map((entry) => {
       const localized = localizeCategory(entry, lang.value)
       return {
@@ -49,7 +34,7 @@ const cards = computed(() =>
         icon: collectionIcon(entry.icon, entry.slug),
         name: localized.name,
         description: localized.desc,
-        count: counts.value.get(entry.slug) ?? 0,
+        count: entry.count ?? 0,
       }
     }),
 )

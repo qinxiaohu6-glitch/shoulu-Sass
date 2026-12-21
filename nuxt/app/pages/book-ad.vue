@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { recordMetric } from '~/utils/recordMetric'
 /**
  * /book-ad — self-serve booking for the two weekly ad placements on /pricing.
  *
@@ -183,7 +184,9 @@ const canSubmit = computed(() =>
 
 async function submit() {
   if (slot.value !== 'board' && slot.value !== 'sidebar' && slot.value !== 'app') return
-  if (!canSubmit.value) return
+  if (!canSubmit.value || busy.value) return
+  const segment = slot.value
+  recordMetric('checkout_start', segment)
   busy.value = true
   error.value = ''
   try {
@@ -202,8 +205,10 @@ async function submit() {
       },
     })
     if (!res?.url) throw new Error('no checkout url')
+    recordMetric('checkout_redirect', segment)
     window.location.href = res.url
   } catch (err) {
+    recordMetric('checkout_error', segment)
     const info = (err as { data?: { message_zh?: string; message_en?: string } })?.data
     error.value =
       (isZh.value ? info?.message_zh : info?.message_en) ||

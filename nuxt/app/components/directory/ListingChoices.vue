@@ -1,20 +1,37 @@
 <script setup lang="ts">
+import { recordMetric } from '~/utils/recordMetric'
 import type { listingOffer } from '~~/shared/utils/listing-offers'
 
 const plan = defineModel<string>({ required: true })
 defineProps<{ options: ReturnType<typeof listingOffer>[] }>()
 const { pick } = useLang()
+const group = ref<HTMLElement>()
+let observer: IntersectionObserver | undefined
+onMounted(() => {
+  if (!group.value || !('IntersectionObserver' in window)) return
+  observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return
+    recordMetric('plans_shown', plan.value)
+    observer?.disconnect()
+  })
+  observer.observe(group.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
+function select(id: string) {
+  plan.value = id
+  recordMetric('plan_selected', id)
+}
 </script>
 
 <template>
-  <div id="listing-choices" class="grid gap-4 md:grid-cols-2" role="group" :aria-label="pick('选择收录方案', 'Choose a listing plan')">
+  <div id="listing-choices" ref="group" class="grid gap-4 md:grid-cols-2" role="group" :aria-label="pick('选择收录方案', 'Choose a listing plan')">
     <button
       v-for="option in options"
       :key="option.id"
       type="button"
       :aria-pressed="plan === option.id"
       class="choice"
-      @click="plan = option.id"
+      @click="select(option.id)"
     >
       <span class="choice-title">
         <span>{{ option.name }}</span>

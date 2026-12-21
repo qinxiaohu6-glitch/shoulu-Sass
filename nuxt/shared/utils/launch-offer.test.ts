@@ -4,7 +4,7 @@ import { LAUNCH_BUNDLE, bundleActive } from '../content/pricing.ts'
 import { claimLaunchOffer, launchOffer, offerCountdown, offerDeadline, sidebarPeriod } from './launch-offer.ts'
 
 test('homepage and submission quote the same one-time bundle against real individual prices', () => {
-  assert.deepEqual(launchOffer(LAUNCH_BUNDLE.startsAt), { total: '$12.99', separate: '$16.98', saving: '$3.99' })
+  assert.deepEqual(launchOffer(LAUNCH_BUNDLE.startsAt), { total: '$9.99', separate: '$11.98', saving: '$1.99' })
   assert.equal(bundleActive(LAUNCH_BUNDLE.startsAt - 1), false)
   assert.equal(bundleActive(LAUNCH_BUNDLE.startsAt), true)
   assert.equal(bundleActive(LAUNCH_BUNDLE.endsAt), false)

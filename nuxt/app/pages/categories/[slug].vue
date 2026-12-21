@@ -36,7 +36,7 @@ if (!raw.value) {
 
 const category = computed(() => localizeCategory(raw.value!, lang.value))
 
-const submitted = await useSubmittedTools()
+const submitted = await useSubmittedTools({ category: slug })
 const overrides = useOverrides()
 
 const list = computed(() =>
