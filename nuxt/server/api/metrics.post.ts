@@ -11,7 +11,10 @@ export default defineEventHandler(async event => {
   const ua = getRequestHeader(event, 'user-agent') ?? ''
   const origin = getRequestHeader(event, 'origin')
   const length = Number(getRequestHeader(event, 'content-length'))
-  if (origin !== getRequestURL(event).origin || !origin
+  // Nitro may rebuild an internal HTTP URL behind a Worker. Check the
+  // original edge URL, keeping the normal h3 fallback for the Node server.
+  const expectedOrigin = event.context.cloudflare?.url?.origin ?? getRequestURL(event).origin
+  if (origin !== expectedOrigin || !origin
     || getRequestHeader(event, 'x-dirtool-metric') !== '1'
     || !getRequestHeader(event, 'content-type')?.startsWith('application/json')
     || !(length > 0 && length <= 768)

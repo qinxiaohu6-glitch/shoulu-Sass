@@ -1,3 +1,4 @@
+import { checkoutUrl, type CheckoutLink } from '~~/shared/utils/checkout-quote'
 import { recordMetric } from '~/utils/recordMetric'
 /**
  * Starting a card payment, from anywhere that shows a "Pay" button.
@@ -69,16 +70,14 @@ export async function usePayment() {
     recordMetric('checkout_start', segment)
     busy.value = submissionId
     try {
-      const res = await $fetch<{ ok: boolean; url?: string }>('/api/payments/checkout', {
+      const res = await $fetch<CheckoutLink>('/api/payments/checkout', {
         method: 'POST',
         body: { submission_id: submissionId, quoted_cents: quotedCents, bundle_start: bundleStart },
       })
-      if (res?.url) {
-        recordMetric('checkout_redirect', segment)
-        window.location.href = res.url
-        return true
-      }
-      throw new Error('Missing checkout URL')
+      const url = checkoutUrl(res, quotedCents, isZh.value)
+      recordMetric('checkout_redirect', segment)
+      window.location.href = url
+      return true
     } catch (err) {
       recordMetric('checkout_error', segment)
       type Failure = { reason?: string; message_zh?: string; message_en?: string }

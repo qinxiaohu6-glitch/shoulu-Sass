@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { checkoutUrl, type CheckoutLink } from '~~/shared/utils/checkout-quote'
 import { recordMetric } from '~/utils/recordMetric'
 /**
  * /book-ad — self-serve booking for the two weekly ad placements on /pricing.
@@ -186,14 +187,15 @@ async function submit() {
   if (slot.value !== 'board' && slot.value !== 'sidebar' && slot.value !== 'app') return
   if (!canSubmit.value || busy.value) return
   const segment = slot.value
+  const accepted = priceCents.value
   recordMetric('checkout_start', segment)
   busy.value = true
   error.value = ''
   try {
-    const res = await $fetch<{ ok: boolean; url?: string }>('/api/payments/ad-checkout', {
+    const res = await $fetch<CheckoutLink>('/api/payments/ad-checkout', {
       method: 'POST',
       body: {
-        quoted_cents: priceCents.value,
+        quoted_cents: accepted,
         slot: slot.value,
         weeks: weeks.value,
         start: start.value,
@@ -204,12 +206,14 @@ async function submit() {
         email: form.email,
       },
     })
-    if (!res?.url) throw new Error('no checkout url')
+    const url = checkoutUrl(res, accepted, isZh.value)
     recordMetric('checkout_redirect', segment)
-    window.location.href = res.url
+    window.location.href = url
   } catch (err) {
     recordMetric('checkout_error', segment)
-    const info = (err as { data?: { message_zh?: string; message_en?: string } })?.data
+    type Failure = { message_zh?: string; message_en?: string }
+    const payload = (err as { data?: Failure & { data?: Failure } })?.data
+    const info = payload?.data ?? payload
     error.value =
       (isZh.value ? info?.message_zh : info?.message_en) ||
       pick('暂时打不开付款页面，请稍后再试。', 'Could not open the payment page — try again in a moment.')
