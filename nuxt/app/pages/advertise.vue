@@ -1,9 +1,6 @@
 <script setup lang="ts">
 /**
- * /advertise — four real placements, each with a drawn preview and a checkout
- * path that already exists. Prices come from effectiveQuote, the same function
- * checkout uses. Written review has no self-serve price in the pricing table,
- * so this page does not invent one.
+ * Weekly placements and one-time product submissions use the checkout pricing table.
  */
 import { centsLabel } from '~~/shared/content/campaign'
 import { adPriceCents } from '~~/shared/content/pricing'
@@ -46,20 +43,6 @@ const cards = computed(() => {
       preview: 'sidebar' as const,
     },
     {
-      id: 'review',
-      kicker: 'REVIEW',
-      title: pick('撰稿评测', 'Written review'),
-      price: pick('编辑确认后报价', 'Quoted after editorial review'),
-      when: pick('邮件交付。未发布可退。', 'Delivered by email. Refunded if it is not published.'),
-      body: pick(
-        '一篇站内评测。这里没有自助标价，避免写一个结账收不到的数字。',
-        'An on-site review. There is no self-serve price here, so this page does not invent a charge.',
-      ),
-      to: localePath('/guest-post'),
-      cta: pick('看说明', 'Read how it works'),
-      preview: 'review' as const,
-    },
-    {
       id: 'boost',
       kicker: 'BOOST',
       title: pick('提交', 'Submission'),
@@ -80,8 +63,8 @@ useSeo({
   title: computed(() => pick('投放 · DirTool', 'Advertise · DirTool')),
   description: computed(() =>
     pick(
-      '发布榜广告、右栏、评测和一次提交。价格与结账实付相同。不承诺排名或流量。',
-      'A launch-board ad, a sidebar ad, a written review, and a one-time submission. The price matches checkout. No promise of rank or traffic.',
+      '比较发布榜和右栏广告，或选择一次付费的极速收录。',
+      'Compare weekly launch board and sidebar ads with a one-time Fast-Track listing.',
     ),
   ),
 })
@@ -91,7 +74,7 @@ useSeo({
   <div class="container adv">
     <section class="mk-hero mk-hero--compact">
       <p class="mk-eyebrow">{{ pick('买完长什么样', 'What you are buying') }}</p>
-      <h1 class="mk-h1">{{ pick('四种露出方式。有标价的写出价格；书面评论由编辑报价。', 'Four ways to show up. Listed prices where we have them; a written review is quoted by an editor.') }}</h1>
+      <h1 class="mk-h1">{{ pick('选择推广产品的方式', 'Choose how to promote your product.') }}</h1>
       <p class="mk-sub">
         {{ pick('预览是画出来的，不是真实客户。一次付款，安全结账。不承诺排名、流量或权重。', 'The previews are drawn, not a real customer. One-time payment, secure checkout. No promise of rankings, traffic, or authority.') }}
       </p>
@@ -116,10 +99,6 @@ useSeo({
         <div v-else-if="card.preview === 'sidebar'" class="mock mock-side">
           <b>SIDEBAR</b>
           <span>Logo · one line</span>
-        </div>
-        <div v-else-if="card.preview === 'review'" class="mock mock-review">
-          <b>/blog/sample-review</b>
-          <span>{{ pick('评测页地址示意', 'A sample review URL') }}</span>
         </div>
         <div v-else class="mock mock-feature">
           <b>FEATURED</b>

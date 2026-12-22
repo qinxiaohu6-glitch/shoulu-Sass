@@ -1281,7 +1281,7 @@ export async function deleteAdminTool(db: Db, slug: string) {
   if (submitted) {
     // Remember the address before the row goes. Re-adding this domain later
     // then reuses this slug instead of minting one from the new name — which
-    // is what silently retired the old URL (and the Spotlight pointing at it)
+    // previously broke links to the original URL
     // every time an operator deleted and re-added a listing. The write side is
     // here; the read side is `uniqueSlug()` in submissions.ts.
     if (submitted.domain) {

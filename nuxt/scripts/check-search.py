@@ -22,7 +22,7 @@ assert not data["mismatch"], str(data["mismatch"][:10])
 maps = data["maps"]
 assert set(maps["/sitemap.xml"]) == {
     origin + "/sitemap-" + x + ".xml"
-    for x in ["core", "products", "categories", "alternatives"]
+    for x in ["core", "products", "categories"]
 }
 urls = [v for p, sub in maps.items() if p != "/sitemap.xml" for v in sub]
 assert len(urls) == len(set(urls))
@@ -71,9 +71,6 @@ for p in set(links) | set(data["tests"]):
         count["software"] += 1
         if doc.get("offer"):
             count["offers"] += 1
-    if re.fullmatch(r"/(zh/)?alternatives/[a-z0-9_-]+", p):
-        assert {"ItemList", "FAQPage", "BreadcrumbList"} <= set(doc["types"]), p
-        count["alternatives"] += 1
 robots = request("/robots.txt")
 for agent in [
     "GPTBot",
@@ -94,7 +91,7 @@ for rule in [
 for p in ["/llms.txt", "/llms-full.txt"]:
     body = request(p)
     assert body.startswith("# DirTool") and not re.search(r"<[^>]+>", body)
-    assert "## Comparisons" in body and "/alternatives/" in body
+    assert "/tools/seo-check" in body and "/alternatives" not in body and "/spotlights" not in body
     if p == "/llms-full.txt":
         refs = re.findall("^- Directory: (.*)$", body, re.M)
         assert refs and len(refs) == len(set(refs))

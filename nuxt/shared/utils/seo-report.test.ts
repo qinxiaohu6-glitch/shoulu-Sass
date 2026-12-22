@@ -61,7 +61,7 @@ test('the report names DirTool and only the three live dirtool.com paths', () =>
   assert.deepEqual(
     report.next.map((item) => item.url.split('?')[0]),
     [
-      'https://dirtool.com/seo-check',
+      'https://dirtool.com/tools/seo-check',
       'https://dirtool.com/submit',
       'https://dirtool.com/pricing',
       'https://dirtool.com/tools',
@@ -97,7 +97,7 @@ test('a real PDF carries https://dirtool.com on the cover, section 6, and every 
     assert.ok(pageUris.some((uri) => uri.includes('https://dirtool.com')), pageUris.join(','))
   }
   const flat = uris.flat().join('\n')
-  assert.match(flat, /https:\/\/dirtool\.com\/seo-check/)
+  assert.match(flat, /https:\/\/dirtool\.com\/tools\/seo-check/)
   assert.match(flat, /https:\/\/dirtool\.com\/submit/)
   assert.match(flat, /https:\/\/dirtool\.com\/pricing/)
   assert.match(flat, /https:\/\/dirtool\.com\/tools\/dr-checker/)
@@ -109,7 +109,7 @@ test('the pdf route re-runs the audit and does not invent a file when that fails
   const route = readFileSync(join(here, '../../server/api/audit/pdf.post.ts'), 'utf8')
   const deal = readFileSync(join(here, '../../app/components/BlackFridayDeal.vue'), 'utf8')
   const pricing = readFileSync(join(here, '../../app/pages/pricing.vue'), 'utf8')
-  const page = readFileSync(join(here, '../../app/pages/seo-check.vue'), 'utf8')
+  const page = readFileSync(join(here, '../../app/pages/tools/seo-check.vue'), 'utf8')
   assert.ok(route.indexOf('await auditForRequest(') < route.indexOf('await renderSeoPdf'))
   assert.ok(route.indexOf('instanceof AuditError') > route.indexOf('await auditForRequest('))
   assert.equal(route.includes('INSERT'), false)

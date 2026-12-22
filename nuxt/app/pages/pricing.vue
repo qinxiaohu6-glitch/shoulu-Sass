@@ -277,10 +277,9 @@ useHead({
         <nav class="pb-rail__nav">
           <NuxtLink :to="localePath('/')">{{ pick('发布周', 'Launch weeks') }}</NuxtLink>
           <NuxtLink :to="localePath('/weekly')">{{ pick('周榜', 'Weekly board') }}</NuxtLink>
-          <NuxtLink :to="localePath('/alternatives')">{{ pick('替代品', 'Alternatives') }}</NuxtLink>
           <NuxtLink class="is-active" :to="localePath('/pricing')">{{ pick('定价', 'Pricing') }}</NuxtLink>
           <NuxtLink :to="localePath('/sponsor')">{{ pick('投放', 'Advertise') }}</NuxtLink>
-          <NuxtLink :to="localePath('/seo-check')">{{ pick('SEO 诊断', 'SEO check') }}</NuxtLink>
+          <NuxtLink :to="localePath('/tools')">{{ pick('工具', 'Tools') }}</NuxtLink>
         </nav>
         <p class="pb-rail__label pb-rail__label--gap">{{ pick('资源', 'RESOURCES') }}</p>
         <nav class="pb-rail__nav">

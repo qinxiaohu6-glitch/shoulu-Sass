@@ -454,11 +454,7 @@ function randomId(): string {
 /**
  * The slug this domain had the last time its listing was deleted.
  *
- * A listing's URL is part of what the buyer paid for — the sitemap, the
- * Spotlight and every indexed link point at it. Minting a fresh slug from the
- * name typed on the second attempt retired all of them, which is exactly how
- * `/products/peachchat-private-1v1-video-call-with-verified-g` died and took a
- * published Spotlight's product card with it.
+ * Preserve indexed links when a domain is removed and later submitted again.
  *
  * The row is written by `deleteAdminTool()`. Empty means "never listed before".
  */

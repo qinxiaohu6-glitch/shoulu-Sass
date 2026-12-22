@@ -25,3 +25,30 @@ test('public URLs normalize in one hop without touching private or static paths'
   })) assert.equal(canonicalHtmlPath(old), target)
   assert.equal(localizedPublicPath('/zh/products/abc?x=y#faq'), '/products/abc?x=y#faq')
 })
+
+import { retiredPath } from './retired.ts'
+import { sections, sitemapNames, sitemapEntry } from './seo-index.ts'
+
+test('old SEO checker links land directly on the localized utility, never a product', () => {
+  for (const lang of ['', '/zh']) {
+    const current = lang + '/tools/seo-check'
+    for (const suffix of ['', '/', '.html']) assert.equal(canonicalHtmlPath(lang + '/seo-check' + suffix), current)
+    assert.equal(canonicalHtmlPath(current), current)
+    assert.equal(productRedirect(current), null)
+    assert.equal(sitemapEntry(current, true, current), true)
+  }
+  assert.ok(sections.includes('/tools/seo-check'))
+})
+
+test('retired pages, templates, and APIs are gone without losing the one published product', () => {
+  assert.deepEqual(sitemapNames, ['core', 'products', 'categories'])
+  assert.ok(sections.every(path => !retiredPath(path)))
+  for (const path of ['/alternatives', '/zh/alternatives/example', '/spotlights/submit', '/en/spotlights.html',
+    '/sitemap-alternatives.xml', '/spotlight-template.md', '/guest-post', '/api/spotlights/submit', '/api/comparisons']) {
+    assert.equal(retiredPath(path), true, path)
+    assert.equal(sitemapEntry(path, true, path), false)
+  }
+  assert.equal(canonicalHtmlPath('/zh/spotlights/peachchat.html'), '/products/peachchat')
+  assert.equal(retiredPath('/products/spotlights'), false)
+  assert.equal(retiredPath('/products/peachchat'), false)
+})

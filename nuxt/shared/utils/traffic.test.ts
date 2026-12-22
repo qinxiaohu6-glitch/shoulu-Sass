@@ -42,7 +42,7 @@ test('a week range covers exactly seven days, end exclusive', () => {
 })
 
 test('pages count, plumbing does not', () => {
-  for (const path of ['/', '/zh', '/weekly', '/zh/products/peachchat', '/pricing', '/submit', '/spotlights/x']) {
+  for (const path of ['/', '/zh', '/weekly', '/zh/products/peachchat', '/pricing', '/submit', '/tools/seo-check']) {
     assert.equal(isCountablePath(path), true, path)
   }
   for (const path of [
@@ -56,7 +56,7 @@ test('pages count, plumbing does not', () => {
     '/llms.txt',
     '/favicon.ico',
     '/admin',
-    '/admin/spotlights',
+    '/admin/tickets',
     '/settings/ads',
     '/cdn-cgi/trace',
     'not-a-path',

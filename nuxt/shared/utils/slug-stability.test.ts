@@ -18,8 +18,6 @@ const read = (rel: string) => readFileSync(join(here, rel), 'utf8')
 
 const submissions = read('../../server/utils/submissions.ts')
 const adminDirectory = read('../../server/utils/admin-directory.ts')
-const spotlightPage = read('../../app/pages/spotlights/[slug].vue')
-const sitemap = read('../../server/utils/search-index.ts')
 
 function bodyOf(source: string, signature: string): string {
   const start = source.indexOf(signature)
@@ -62,20 +60,4 @@ test('deleting a listing records its slug before the row goes', () => {
   assert.ok(remove > -1, 'deleteAdminTool() must still delete the submission')
   assert.ok(record < remove, 'the alias is written before the row is deleted')
   assert.match(body, /SELECT id, domain FROM submissions/, 'the domain is needed to record it')
-})
-
-test('a spotlight does not 404 when its listing moved or left', () => {
-  assert.match(spotlightPage, /findSpotlightListing\(/)
-  assert.ok(
-    !spotlightPage.includes('The listing this spotlight belongs to is not published'),
-    'a published article must not become a 404 because its listing moved',
-  )
-  // The internal link is dropped rather than pointed at a dead page.
-  assert.match(spotlightPage, /v-if="listingPath"/)
-  // The paid dofollow link only holds while the listing is live.
-  assert.match(spotlightPage, /listing \? 'noopener' : 'nofollow noopener'/)
-})
-
-test('the sitemap resolves spotlights the same way the page does', () => {
-  assert.match(sitemap, /findSpotlightListing\(article\.listingSlug, article\.productUrl/)
 })

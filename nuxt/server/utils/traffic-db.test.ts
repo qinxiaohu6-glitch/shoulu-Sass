@@ -219,3 +219,29 @@ test('hourly analytics accepts live ads only and uses confirmed payments, never 
   assert.equal(result.paid[0]?.n, 1)
   assert.equal(result.paid[0]?.cents, 499)
 })
+
+test('public cache revision tracks publishing and removals, ignores analytics and pending drafts', async () => {
+  const db = memoryDb()
+  const schema = readFileSync(join(here, '../database/schema.sql'), 'utf8')
+  const migration = readFileSync(join(here, '../database/migrations/2026-12-22-public-revision.sql'), 'utf8')
+  assert.ok(schema.endsWith(migration))
+  await db.exec(schema)
+  await db.exec(migration)
+  async function revision() {
+    return (await db.prepare('SELECT revision FROM directory_revision WHERE id=1').first<{ revision: number }>())?.revision
+  }
+  await db.exec(`INSERT INTO submissions (id,slug,url,domain,name,short,category,created_at,updated_at)
+    VALUES ('1','fixture','https://example.com','example.com','Test','Test','coding',1,1)`)
+  await db.exec("INSERT INTO traffic_hour VALUES ('2026-12-22T07',1)")
+  assert.equal(await revision(), 0)
+  await db.exec("UPDATE submissions SET status='approved' WHERE id='1'")
+  assert.equal(await revision(), 1)
+  await db.exec("INSERT INTO tool_overrides (slug,hidden,updated_at) VALUES ('fixture',1,1)")
+  assert.equal(await revision(), 2)
+  await db.exec("DELETE FROM tool_overrides WHERE slug='fixture'")
+  assert.equal(await revision(), 3)
+  await db.exec("UPDATE submissions SET status='rejected' WHERE id='1'")
+  assert.equal(await revision(), 4)
+  await db.exec("DELETE FROM submissions WHERE id='1'")
+  assert.equal(await revision(), 4)
+})

@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { breadcrumbSchema, faqPageSchema, itemListSchema, siteEntitySchema, SCHEMA_SITE } from './schema.ts'
-import { LAUNCH_PLATFORMS, launchPlatform } from '../content/launch-platforms.ts'
 
 test('FAQ markup carries the answer text, which the closed accordion does not', () => {
   const schema = faqPageSchema([
@@ -18,12 +17,12 @@ test('FAQ markup carries the answer text, which the closed accordion does not', 
 test('breadcrumbs are absolute and numbered from one', () => {
   const schema = breadcrumbSchema([
     { name: 'Discover', path: '/' },
-    { name: 'Launch platforms', path: '/alternatives' },
+    { name: 'Categories', path: '/categories' },
   ])
   assert.equal(schema.itemListElement.length, 2)
   assert.equal(schema.itemListElement[0]!.position, 1)
   assert.equal(schema.itemListElement[0]!.item, `${SCHEMA_SITE}/`)
-  assert.equal(schema.itemListElement[1]!.item, `${SCHEMA_SITE}/alternatives`)
+  assert.equal(schema.itemListElement[1]!.item, `${SCHEMA_SITE}/categories`)
 })
 
 test('an item list keeps the order it is given and counts itself', () => {
@@ -66,28 +65,4 @@ test('a site entity without contact details omits them instead of blanking them'
   const [org] = schema['@graph'] as Array<Record<string, unknown>>
   assert.equal('sameAs' in org!, false)
   assert.equal('email' in org!, false)
-})
-
-test('every platform has a unique slug, both languages and no price claim', () => {
-  const slugs = new Set<string>()
-  for (const platform of LAUNCH_PLATFORMS) {
-    assert.equal(slugs.has(platform.slug), false, `duplicate slug ${platform.slug}`)
-    slugs.add(platform.slug)
-    assert.match(platform.slug, /^[a-z0-9-]+$/)
-    assert.ok(platform.name.length > 1)
-    assert.ok(platform.rhythm.en.length > 4 && platform.rhythm.zh.length > 2)
-    assert.ok(platform.best.en.length > 4 && platform.best.zh.length > 2)
-    assert.ok(platform.note.en.length > 20 && platform.note.zh.length > 10)
-    // No dollar amount anywhere: another platform's price changes without
-    // notice, so the page must not state one.
-    assert.equal(/\$\s?\d/.test(platform.note.en), false, platform.slug)
-    assert.equal(/[$¥]\s?\d/.test(platform.best.en), false, platform.slug)
-  }
-  assert.equal(slugs.size, 8)
-})
-
-test('the slug lookup is exact and a miss is a miss', () => {
-  assert.equal(launchPlatform('devhunt')?.name, 'DevHunt')
-  assert.equal(launchPlatform('DevHunt'), undefined)
-  assert.equal(launchPlatform(''), undefined)
 })

@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
     '[identity]',
     'name: DirTool',
     `url: ${SITE}/`,
-    'description: DirTool is a curated AI and software directory for SaaS products, developer tools and mobile apps. Compare features, use cases, pricing and alternatives.',
+    'description: DirTool is a curated AI and software directory for SaaS products, developer tools and mobile apps. Compare features, use cases and pricing.',
     `counts: ${sizeLine}`,
     `contact: ${CONTACT_EMAIL}`,
     `llms-txt: ${SITE}/llms.txt`,

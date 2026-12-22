@@ -37,6 +37,11 @@ export function useSession() {
 
   /** Resolve once, then answer from cache. */
   async function ensure(): Promise<SessionUser | null> {
+    // The session is cookie-only. Anonymous SSR never needs the /api/me subrequest.
+    if (import.meta.server && !useRequestHeader('cookie')) {
+      state.value = { user: null, loaded: true }
+      return null
+    }
     return state.value.loaded ? state.value.user : refresh()
   }
 

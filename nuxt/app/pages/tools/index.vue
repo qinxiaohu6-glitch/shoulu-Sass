@@ -10,8 +10,8 @@ useSeo({
   title: computed(() => pick('工具 · DirTool', 'Tools · DirTool')),
   description: computed(() =>
     pick(
-      '免费工具：Ahrefs DR4 查询，以及 28 项页内 SEO 诊断。没有假分数。',
-      'Free tools: an Ahrefs DR4 lookup and a 28-point on-page SEO check. No invented scores.',
+      '使用免费工具查询 Ahrefs 域名评分，或检查网页的 28 项 SEO 指标。',
+      'Check your Ahrefs Domain Rating and run a free 28-point on-page SEO audit.',
     ),
   ),
 })
@@ -25,8 +25,8 @@ useSeo({
       <p class="page-sub">
         {{
           pick(
-            '这里只放已经接通真实接口的检查。查不到就说查不到。',
-            'Only checks that call a real API. If we cannot get a number, we say so.',
+            '查看域名评分，或检查页面能否被搜索引擎抓取和理解。',
+            'Check your domain’s backlink profile or find issues that affect how search engines read your page.',
           )
         }}
       </p>
@@ -39,21 +39,21 @@ useSeo({
         <p>
           {{
             pick(
-              '官方免费接口返回的 0–100。不是 Google 排名，也不是估出来的数。',
-              'A 0–100 score from the official free endpoint. Not a Google rank, and not an estimate.',
+              '输入域名，查看 Ahrefs 评估的外链强度，评分范围为 0–100。',
+              'See how Ahrefs rates the strength of a domain’s backlink profile on a scale of 0–100.',
             )
           }}
         </p>
         <span>{{ pick('打开 DR 查询', 'Open DR checker') }} →</span>
       </NuxtLink>
-      <NuxtLink class="hub-card" :to="localePath('/seo-check')">
+      <NuxtLink class="hub-card" :to="localePath('/tools/seo-check')">
         <p class="hub-card__kicker">ON-PAGE</p>
         <h2>{{ pick('SEO 诊断', 'SEO check') }}</h2>
         <p>
           {{
             pick(
-              '28 项页内检查，五个维度。成功后可以下载当次 PDF。',
-              '28 on-page checks across five areas. A successful check can be downloaded as a PDF.',
+              '检查网页的 28 项 SEO 指标，查看修复建议并下载 PDF 报告。',
+              'Run 28 on-page checks, see what to fix first and download your report as a PDF.',
             )
           }}
         </p>
@@ -61,14 +61,6 @@ useSeo({
       </NuxtLink>
     </div>
 
-    <p class="hub-note">
-      {{
-        pick(
-          '我们不做 AI 起名、交换链打分，也不编造搜索量。产品目录在「产品」里。',
-          'We do not ship AI name generators, link-exchange scorers, or invented keyword scores. The product directory is under Products.',
-        )
-      }}
-    </p>
   </div>
 </template>
 
@@ -105,7 +97,6 @@ useSeo({
   letter-spacing: 0.08em;
   color: var(--muted-foreground);
 }
-.hub-note { margin-top: 18px; color: var(--muted-foreground); font-size: 13px; }
 @media (max-width: 720px) {
   .hub-grid { grid-template-columns: 1fr; }
 }

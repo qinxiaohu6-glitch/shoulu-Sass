@@ -456,52 +456,6 @@ CREATE TABLE IF NOT EXISTS ticket_message (
 CREATE INDEX IF NOT EXISTS idx_ticket_message_ticket
   ON ticket_message (ticket_id, created_at);
 
--- Product Spotlights: the long-form article sold with a Featured or Pro
--- listing. Written by the maker from a fixed template, reviewed here, then
--- published at /spotlights/<slug>.
---
--- `listing_slug` is required rather than optional: an article whose product is
--- not on the site is a page that links to nothing, and the whole point is the
--- internal link between the article and the listing.
---
--- `status` is the editorial decision only. `published_at` is set on approval and
--- cleared on unpublish, so "is it live" is one nullable column rather than a
--- second boolean that can disagree with the status.
-CREATE TABLE IF NOT EXISTS spotlight (
-  id              TEXT    PRIMARY KEY,
-  slug            TEXT    NOT NULL UNIQUE,
-  listing_slug    TEXT    NOT NULL,
-  product_name    TEXT    NOT NULL,
-  product_url     TEXT    NOT NULL,
-  tagline         TEXT    NOT NULL,
-  body            TEXT    NOT NULL,
-  author          TEXT    NOT NULL DEFAULT '',
-  author_bio      TEXT    NOT NULL DEFAULT '',
-  best_for        TEXT    NOT NULL DEFAULT '',
-  pricing_summary TEXT    NOT NULL DEFAULT '',
-  -- Submitter's address. Display only; nothing grants access by it.
-  email           TEXT    NOT NULL DEFAULT '',
-  -- Salted IP hash, never the address. Quota and abuse review only — the same
-  -- deal `submissions.ip_hash` gets. An address-only limit is trivial to walk
-  -- around with a plus-address, so the quota is counted per source as well.
-  ip_hash         TEXT    NOT NULL DEFAULT '',
-  -- pending | approved | rejected
-  status          TEXT    NOT NULL DEFAULT 'pending',
-  -- Why a draft was turned down. Shown to the owner, never on the public page.
-  review_notes    TEXT    NOT NULL DEFAULT '',
-  created_at      INTEGER NOT NULL,
-  updated_at      INTEGER NOT NULL,
-  reviewed_at     INTEGER,
-  published_at    INTEGER
-);
-
--- The queue sorts by status then recency; the public list filters on
--- `published_at IS NOT NULL` and sorts by it.
-CREATE INDEX IF NOT EXISTS idx_spotlight_status  ON spotlight (status, updated_at);
-CREATE INDEX IF NOT EXISTS idx_spotlight_live    ON spotlight (published_at);
-CREATE INDEX IF NOT EXISTS idx_spotlight_listing ON spotlight (listing_slug);
-CREATE INDEX IF NOT EXISTS idx_spotlight_ip      ON spotlight (ip_hash, created_at);
-
 -- Uploaded images (product icons, ticket attachments).
 --
 -- The bytes live in the row on purpose. This build binds no object storage and
@@ -527,7 +481,7 @@ CREATE INDEX IF NOT EXISTS idx_upload_asset_created ON upload_asset (created_at)
 -- The slug a domain had the last time its listing was deleted.
 --
 -- A listing's URL is part of what the buyer paid for: the sitemap, the
--- Spotlight and anything a search engine indexed all point at it. Deleting and
+-- Indexed links still point at the previous slug. Deleting and
 -- re-adding a product used to mint a new slug from the new name, silently
 -- retiring every one of those links. `uniqueSlug()` now reads this table first,
 -- so the address belongs to the product rather than to the last form
@@ -582,3 +536,143 @@ CREATE TABLE IF NOT EXISTS directory_metrics (
 );
 CREATE INDEX IF NOT EXISTS idx_submissions_category_cards
   ON submissions (category, status, listing_type, created_at DESC);
+
+-- One small revision for the anonymous directory. Moderation and payments can
+-- also be performed outside the Worker, so invalidate at the write, atomically.
+CREATE TABLE IF NOT EXISTS directory_revision (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  revision INTEGER NOT NULL DEFAULT 0
+);
+INSERT OR IGNORE INTO directory_revision(id, revision) VALUES (1, 0);
+CREATE TRIGGER IF NOT EXISTS rev_submissions_insert AFTER INSERT ON submissions WHEN NEW.status = 'approved'
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_submissions_update AFTER UPDATE ON submissions WHEN OLD.status = 'approved' OR NEW.status = 'approved'
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_submissions_delete AFTER DELETE ON submissions WHEN OLD.status = 'approved'
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_tool_insert AFTER INSERT ON dir_tool
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_tool_update AFTER UPDATE ON dir_tool
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_tool_delete AFTER DELETE ON dir_tool
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_tool_tr_insert AFTER INSERT ON dir_tool_tr
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_tool_tr_update AFTER UPDATE ON dir_tool_tr
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_tool_tr_delete AFTER DELETE ON dir_tool_tr
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_tool_overrides_insert AFTER INSERT ON tool_overrides
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_tool_overrides_update AFTER UPDATE ON tool_overrides
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_tool_overrides_delete AFTER DELETE ON tool_overrides
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_category_insert AFTER INSERT ON dir_category
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_category_update AFTER UPDATE ON dir_category
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_category_delete AFTER DELETE ON dir_category
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_category_tr_insert AFTER INSERT ON dir_category_tr
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_category_tr_update AFTER UPDATE ON dir_category_tr
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_category_tr_delete AFTER DELETE ON dir_category_tr
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_tag_insert AFTER INSERT ON dir_tag
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_tag_update AFTER UPDATE ON dir_tag
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_tag_delete AFTER DELETE ON dir_tag
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_tag_tr_insert AFTER INSERT ON dir_tag_tr
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_tag_tr_update AFTER UPDATE ON dir_tag_tr
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_dir_tag_tr_delete AFTER DELETE ON dir_tag_tr
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_ads_insert AFTER INSERT ON ads
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_ads_update AFTER UPDATE ON ads
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_ads_delete AFTER DELETE ON ads
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_votes_insert AFTER INSERT ON votes
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_votes_update AFTER UPDATE ON votes
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_votes_delete AFTER DELETE ON votes
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_product_slug_alias_insert AFTER INSERT ON product_slug_alias
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_product_slug_alias_update AFTER UPDATE ON product_slug_alias
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;
+CREATE TRIGGER IF NOT EXISTS rev_product_slug_alias_delete AFTER DELETE ON product_slug_alias
+BEGIN
+  UPDATE directory_revision SET revision = revision + 1 WHERE id = 1;
+END;

@@ -270,8 +270,8 @@ const openFaq = ref(-1)
 useSeo({
   title: computed(() =>
     isZh.value
-      ? 'SEO 诊断 · 粘一个链接，10 秒看完 28 项检查 · DirTool'
-      : 'SEO check · paste a link, get 28 checks in about 10 seconds · DirTool',
+      ? '免费 SEO 诊断工具 · 28 项网页检查 | DirTool'
+      : 'Free SEO Checker with 28 On-Page Checks | DirTool',
   ),
   description: computed(() =>
     isZh.value
@@ -286,6 +286,8 @@ useSeo({
     <nav class="breadcrumb" aria-label="breadcrumb">
       <NuxtLink :to="localePath('/')">{{ pick('发现', 'Discover') }}</NuxtLink>
       <Icon name="chevron-right" />
+      <NuxtLink :to="localePath('/tools')">{{ pick('工具', 'Tools') }}</NuxtLink>
+      <Icon name="chevron-right" />
       <span>{{ pick('SEO 诊断', 'SEO check') }}</span>
     </nav>
 
@@ -295,13 +297,13 @@ useSeo({
       </p>
       <h1 class="page-title page-title--lg">
         {{ isZh
-          ? 'SEO 诊断：粘一个链接，10 秒看完 28 项检查'
-          : 'SEO check: paste a link, get 28 checks in about 10 seconds' }}
+          ? '免费 SEO 诊断'
+          : 'Free on-page SEO check' }}
       </h1>
       <p class="page-sub page-sub--lg">
         {{ isZh
-          ? '不注册、不装插件、不改你的站。我们会像爬虫一样真的抓取你的页面，检查标题、结构化数据、AI 可读性、抓取索引和内容，然后告诉你先改哪几项。'
-          : 'No signup, no plugin, nothing to install. We fetch your page the way a crawler does, check title, structured data, AI readability, crawlability and content — then tell you which few things to fix first.' }}
+          ? '输入公开网址，检查页面标题、结构化数据、AI 可读性、抓取和内容质量。报告会列出优先修复项。'
+          : 'Enter a public URL to check its title, structured data, AI readability, crawlability and content. Get a prioritized list of fixes.' }}
       </p>
     </header>
 
@@ -328,8 +330,8 @@ useSeo({
       <p class="tool-note">
         <Icon name="shield-check" />
         <span>{{ isZh
-          ? '只读取公开页面，不需要登录或授权。抓不到就是抓不到，我们不会编一份结果。'
-          : 'We read the public page only — no login, no access. If we cannot fetch it, we say so instead of inventing a report.' }}</span>
+          ? '仅检查公开网页，不会修改网站内容。'
+          : 'This check reads public pages only and makes no changes to your site.' }}</span>
       </p>
 
       <p class="tool-status" :class="{ 'is-error': statusKind === 'error' }" role="status" aria-live="polite">{{ status }}</p>

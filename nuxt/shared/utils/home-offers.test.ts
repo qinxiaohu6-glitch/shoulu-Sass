@@ -215,7 +215,7 @@ test('homepage shows product discovery and both CTAs without changing configurab
   assert.equal(home.includes('boostQuote'), true)
   assert.equal(home.includes('成为该分类第一个'), false)
   assert.equal(home.includes('赞助这个分类'), false)
-  assert.match(home, /Compare Features, Pricing and Alternatives/)
+  assert.match(home, /Compare features and pricing/)
   assert.match(home, /Submit Product \(\$\{boostQuote.priceLabel\}\)/)
   assert.match(home, /Free Standard Submission/)
   assert.match(home, /launchFromHero\('free'\)/)

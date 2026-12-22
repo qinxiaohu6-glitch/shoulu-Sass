@@ -1,16 +1,16 @@
 import { canonicalHtmlPath, localizedPublicPath } from './product-routes.ts'
 
-export const sitemapNames = ['core', 'products', 'categories', 'alternatives'] as const
+export const sitemapNames = ['core', 'products', 'categories'] as const
 export type MapName = typeof sitemapNames[number]
-export const sections = ['/', '/products', '/apps', '/categories', '/alternatives', '/weekly',
-  '/just-added', '/tools', '/tools/dr-checker', '/seo-check', '/pricing', '/submit', '/apps/submit',
-  '/spotlights', '/spotlights/guidelines', '/spotlights/badge', '/sponsor',
+export const sections = ['/', '/products', '/apps', '/categories', '/weekly',
+  '/just-added', '/tools', '/tools/dr-checker', '/tools/seo-check', '/pricing', '/submit', '/apps/submit',
+  '/sponsor',
   '/rules', '/faq', '/privacy-policy', '/terms-of-service']
 
 export function sitemapEntry(path: string, indexable: boolean, canonical: string) {
   return indexable && path === canonical && /^\/(?:[a-z0-9_-]+(?:\/[a-z0-9_-]+)*)?$/.test(path)
     && canonicalHtmlPath(path) === path && localizedPublicPath(path) === path
-    && !/^\/(?:zh\/)?(?:api|admin|auth|settings|sign-in|sign-up|book-ad|payment|stats|tags|makers|collections)(?:\/|$)/.test(path)
+    && !/^\/(?:zh\/)?(?:api|admin|auth|settings|sign-in|sign-up|book-ad|payment|stats|tags|makers|collections|alternatives|spotlights|guest-post)(?:\/|$)/.test(path)
 }
 
 // A descriptive paragraph or a shorter introduction backed by concrete facts.

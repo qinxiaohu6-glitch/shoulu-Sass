@@ -360,7 +360,7 @@ useHead({
           </section>
           <section v-if="related.length" id="related">
             <div class="section-heading">
-              <h2>{{ pick('同类替代工具', 'Top alternatives to ' + tool.name) }}</h2>
+              <h2>{{ pick('同类产品', 'Related products') }}</h2>
               <NuxtLink v-if="category && category.count >= 3" :to="localePath('/categories/' + category.slug)">
                 {{ t('directory.view_all') }} <Icon name="arrow-right" :size="14" />
               </NuxtLink>

@@ -11,7 +11,7 @@ function clean(text: string = '') {
 export function llmsIndex(full: boolean) {
   return defineEventHandler(async event => {
     const db = await useDb(event)
-    const { items, categories, comparisons } = await searchIndex(db, full)
+    const { items, categories } = await searchIndex(db, full)
     const lines = [
       '# DirTool', '',
       '> An AI and software directory for SaaS and mobile apps. Product information comes from publishers. Check the publisher for current limits and pricing.', '',
@@ -20,8 +20,8 @@ export function llmsIndex(full: boolean) {
       `- [Full listing data](${origin}/llms-full.txt)`, '',
       '## Categories', '',
       ...categories.map(c => `- [${clean(c.name_en)}](${origin}/categories/${c.slug})`),
-      '', '## Comparisons', '', `- [Launch platforms](${origin}/alternatives)`,
-      ...comparisons.map(c => `- [${clean(c.subject.name)} alternatives](${origin}/alternatives/${c.subject.slug})`),
+      '', '## Tools', '',
+      `- [SEO check](${origin}/tools/seo-check)`, `- [Domain Rating](${origin}/tools/dr-checker)`,
     ]
     const sorted = new Map(items.map(t => [t.slug,t]))
     if (!full) {

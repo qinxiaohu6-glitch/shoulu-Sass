@@ -363,7 +363,7 @@ const navigation = computed(() => [
     { path: '/apps', icon: 'shapes', label: pick('应用目录', 'Apps') },
     { path: '/categories', icon: 'compass', label: pick('分类', 'Categories') },
     { path: '/weekly', icon: 'trophy', label: pick('周榜', 'Weekly winners') },
-    { path: '/seo-check', icon: 'gauge', label: pick('SEO 诊断', 'SEO check') },
+    { path: '/tools', icon: 'gauge', label: pick('工具', 'Tools') },
     { path: '/pricing', icon: 'credit-card', label: pick('定价', 'Pricing') },
     { path: '/sponsor', icon: 'megaphone', label: pick('广告投放', 'Advertise') },
   ] },
@@ -378,7 +378,7 @@ useSeo({
   title: computed(() => pick('DirTool | AI 工具与软件产品发布目录', 'DirTool | AI & Software Directory for SaaS and Apps')),
   description: computed(() => pick(
     `在 DirTool 发现新发布的 AI 工具、SaaS 和移动应用，比较核心功能、定价和同类产品。`,
-    `Discover AI tools, SaaS and mobile apps on DirTool. Compare features, pricing and alternatives, and browse this week’s software launches.`,
+    `Discover AI tools, SaaS and mobile apps on DirTool. Compare features and pricing, and browse this week’s software launches.`,
   )),
 })
 
@@ -465,7 +465,7 @@ useHead({ script: schemaScripts })
       <section class="hero-launch" aria-labelledby="launch-heading">
         <h1 id="launch-heading" class="hero-launch__title">
           {{ pick('发现 AI 工具和软件。', 'Discover AI Tools and Software.') }}
-          <span>{{ pick('比较功能、定价和同类产品。', 'Compare Features, Pricing and Alternatives.') }}</span>
+          <span>{{ pick('比较功能和定价。', 'Compare features and pricing.') }}</span>
         </h1>
         <p class="hero-launch__sub">{{ pick('浏览本周新品，或提交你开发的 SaaS、AI 工具和移动应用。', 'Explore this week’s launches or submit your own SaaS, AI tool or mobile app.') }}</p>
         <form class="hero-launch__form" @submit.prevent="launchFromHero()">

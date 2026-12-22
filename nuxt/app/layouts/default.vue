@@ -65,7 +65,6 @@ const navGroups = computed(() => [
       { label: pick('工具', 'Tools'), to: '/tools', icon: 'sparkles' },
       { label: pick('定价', 'Pricing'), to: '/pricing', icon: 'credit-card' },
       { label: 'Billboard', to: '/billboard', icon: 'megaphone' },
-      { label: pick('SEO 诊断', 'SEO check'), to: '/seo-check', icon: 'gauge' },
       { label: pick('周榜', 'Weekly'), to: '/weekly', icon: 'trophy' },
       { label: pick('最新收录', 'Just added'), to: '/just-added', icon: 'activity' },
     ],
@@ -73,16 +72,8 @@ const navGroups = computed(() => [
   {
     label: pick('更多', 'More'),
     items: [
-      // Blog is deliberately not linked: the source's two posts are demo
-      // content, not this site's writing. The page still exists at /blog so it
-      // can be switched on once there is something real to publish.
       { label: pick('提交产品', 'Submit a product'), to: '/submit', icon: 'plus' },
       { label: pick('提交应用', 'Submit an app'), to: '/apps/submit', icon: 'plus' },
-      { label: pick('深度文章', 'Spotlights'), to: '/spotlights', icon: 'file-text' },
-      // `git-compare` is not in the sprite, so this rendered an empty glyph for
-      // as long as the item has existed. `arrow-up-right` is what the item
-      // means anyway: the other platforms, seen from here.
-      { label: pick('发布平台对比', 'Alternatives'), to: '/alternatives', icon: 'arrow-up-right' },
       { label: pick('我的提交', 'My submissions'), to: '/settings/submissions', icon: 'inbox' },
     ],
   },
@@ -196,7 +187,6 @@ const footerCols = computed<{ title: string; links: FooterLink[] }[]>(() => [
       { label: pick('应用', 'Apps'), to: '/apps' },
       { label: pick('分类', 'Categories'), to: '/categories' },
       { label: pick('工具', 'Tools'), to: '/tools' },
-      { label: pick('SEO 诊断', 'SEO check'), to: '/seo-check' },
       { label: pick('周榜', 'Weekly'), to: '/weekly' },
       { label: pick('最新收录', 'Just added'), to: '/just-added' },
     ],
@@ -205,8 +195,6 @@ const footerCols = computed<{ title: string; links: FooterLink[] }[]>(() => [
     title: pick('资源', 'Resources'),
     links: [
       { label: pick('定价', 'Pricing'), to: '/pricing' },
-      { label: pick('发布平台对比', 'Alternatives'), to: '/alternatives' },
-      { label: pick('深度文章', 'Spotlights'), to: '/spotlights' },
       { label: 'Billboard', to: '/billboard' },
       { label: pick('投放', 'Advertise'), to: '/advertise' },
       { label: pick('目录数字', 'Directory numbers'), to: '/stats' },
@@ -409,9 +397,6 @@ watch(() => route.fullPath, () => {
             <NuxtLink class="topbar__link" :to="localePath('/apps')">{{ pick('应用', 'Apps') }}</NuxtLink>
             <NuxtLink class="topbar__link" :to="localePath('/tools')">{{ pick('工具', 'Tools') }}</NuxtLink>
             <NuxtLink class="topbar__link" :to="localePath('/weekly')">{{ pick('周榜', 'Weekly') }}</NuxtLink>
-            <NuxtLink class="topbar__link" :to="localePath('/seo-check')">{{ pick('SEO 诊断', 'SEO check') }}</NuxtLink>
-            <NuxtLink class="topbar__link" :to="localePath('/alternatives')">{{ pick('替代品', 'Alternatives') }}</NuxtLink>
-            <NuxtLink class="topbar__link topbar__link--spotlight" :to="localePath('/spotlights')">{{ pick('深度文章', 'Spotlights') }}</NuxtLink>
             <NuxtLink class="topbar__link topbar__link--billboard" :to="localePath('/billboard')">Billboard</NuxtLink>
             <NuxtLink class="topbar__link" :to="localePath('/pricing')">{{ pick('定价', 'Pricing') }}</NuxtLink>
           </nav>
@@ -541,10 +526,9 @@ watch(() => route.fullPath, () => {
           </div>
           <nav class="footer__quick" :aria-label="pick('快捷链接', 'Quick links')">
             <NuxtLink :to="localePath('/weekly')">{{ pick('归档', 'Archive') }}</NuxtLink>
-            <NuxtLink :to="localePath('/seo-check')">{{ pick('SEO 诊断', 'SEO check') }}</NuxtLink>
+            <NuxtLink :to="localePath('/tools')">{{ pick('工具', 'Tools') }}</NuxtLink>
             <NuxtLink :to="localePath('/pricing')">{{ pick('定价', 'Pricing') }}</NuxtLink>
             <NuxtLink :to="localePath('/apps')">{{ pick('应用', 'Apps') }}</NuxtLink>
-            <NuxtLink :to="localePath('/alternatives')">{{ pick('替代品', 'Alternatives') }}</NuxtLink>
             <NuxtLink :to="localePath('/submit')">{{ pick('提交', 'Submit') }}</NuxtLink>
             <NuxtLink :to="localePath('/sponsor')">{{ pick('投放', 'Sponsor') }}</NuxtLink>
             <NuxtLink :to="localePath('/privacy-policy')">{{ pick('隐私', 'Privacy') }}</NuxtLink>
@@ -625,6 +609,11 @@ watch(() => route.fullPath, () => {
 </template>
 
 <style scoped>
+@media (max-width: 480px) {
+  .topbar__search-wrap { flex: 0 0 36px; margin-left: auto; }
+  .search-trigger { justify-content: center; padding: 0; }
+  .search-trigger span { display: none; }
+}
 .home-shell {
   background: var(--background);
   --home-width: 1460px;

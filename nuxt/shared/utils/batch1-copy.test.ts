@@ -118,7 +118,8 @@ test('llms.txt and ai.txt describe the live directory and do not hard-code 0 or 
   assert.equal(llms.includes('lists 49'), false)
   assert.equal(llms.includes('AI products'), false)
   assert.equal(llms.includes('webhook'), false)
-  assert.equal(llms.includes('${origin}/alternatives'), true)
+  assert.equal(llms.includes('${origin}/alternatives'), false)
+  assert.equal(llms.includes('${origin}/tools/seo-check'), true)
   assert.equal(ai.includes('and its pricing'), false)
   assert.equal(read('../../server/routes/zh/llms.txt.ts').includes("sendRedirect(event, '/llms.txt', 301)"), true)
 })
@@ -169,7 +170,7 @@ test('english counters use the singular only for 1', () => {
 test('retired public sections return Gone before a redirect or page render', () => {
   const handler = read('../../server/middleware/00-canonical-host.ts')
   const paths = read('../../server/utils/retired-routes.ts')
-  assert.match(paths, /makers\|blog\|collections\|tags/)
+  assert.match(read('./retired.ts'), /makers\|blog\|collections\|tags/)
   assert.match(paths, /setResponseStatus\(event, 410\)/)
   assert.match(handler, /if \(retiredPath\(page\)\) return gone\(event\)/)
 })

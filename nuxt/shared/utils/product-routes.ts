@@ -1,11 +1,9 @@
-import { toolTopics } from '../content/tool-comparisons.ts'
-
 /**
  * Product pages live under `/products`. `/tools` is the utility hub.
  * `dr-checker` is that hub's Domain Rating page, so it can never be a product slug.
  */
 
-export const RESERVED_PRODUCT_SLUGS = new Set(['dr-checker'])
+export const RESERVED_PRODUCT_SLUGS = new Set(['dr-checker', 'seo-check'])
 
 export function isReservedProductSlug(slug: string): boolean {
   return RESERVED_PRODUCT_SLUGS.has(slug.trim().toLowerCase())
@@ -36,12 +34,11 @@ export function productRedirect(pathname: string): string | null {
 export const translatedProducts = new Set(['unionuser'])
 export function localizedPublicPath(path: string): string {
   const [bare = ''] = path.split(/[?#]/)
-  const match = bare.match(/^\/zh\/(products|apps|spotlights|alternatives)\/([^/]+)$/)
+  const match = bare.match(/^\/zh\/(products|apps)\/([^/]+)$/)
   if (!match) return path
   const slug = match[2]!
   if (match[1] === 'products' && translatedProducts.has(slug)) return path
-  if (match[1] === 'alternatives' && !toolTopics.has(slug)) return path
-  if (['apps','spotlights'].includes(match[1]!) && ['submit','guidelines','badge'].includes(slug)) return path
+  if (match[1] === 'apps' && slug === 'submit') return path
   return path.slice(3)
 }
 
@@ -51,6 +48,9 @@ export function canonicalHtmlPath(raw: string) {
   const lower = raw.toLowerCase()
   let p = lower.replace(/\/+$/, '').replace(/\.html$/, '').replace(/\/index$/, '') || '/'
   p = p.replace(/^\/en(?=\/|$)/,'') || '/'
+  // The single former article has a live product with the same subject.
+  if (/^\/(?:zh\/)?spotlights\/peachchat$/.test(p)) return '/products/peachchat'
+  p = p.replace(/^((?:\/zh)?)\/seo-check$/, '$1/tools/seo-check')
   p = p.replace(/^((?:\/zh)?)\/leaderboard$/, '$1/weekly')
   p = p.replace(/^((?:\/zh)?)\/dashboard$/, '$1/settings/submissions')
   if (/^\/(zh\/)?tools\.html\/?$/i.test(raw)) p = p.replace(/tools$/, 'products')

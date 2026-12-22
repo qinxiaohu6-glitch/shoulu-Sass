@@ -8,7 +8,7 @@
  * belongs (`peachchat-private-1v1-vide…`) and a link to a 404.
  *
  * A row whose listing is gone cannot be repaired — the archive has no domain to
- * fall back on, unlike a Spotlight. So it is dropped, and the podium takes the
+ * fall back on. So it is dropped, and the podium takes the
  * next listing that does exist.
  */
 

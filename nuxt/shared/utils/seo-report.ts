@@ -167,7 +167,7 @@ export function seoReportLinks(finalUrl: string, lang: SeoReportLang): SeoReport
   const copy = COPY[lang]
   const submit = `${BRAND_URL}/submit?url=${encodeURIComponent(finalUrl)}`
   return [
-    { label: copy.rerun, url: `${BRAND_URL}/seo-check` },
+    { label: copy.rerun, url: `${BRAND_URL}/tools/seo-check` },
     { label: copy.submit, url: submit },
     { label: copy.pricing, url: `${BRAND_URL}/pricing` },
     { label: copy.tools, url: `${BRAND_URL}/tools` },

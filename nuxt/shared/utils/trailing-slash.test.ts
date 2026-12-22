@@ -15,5 +15,5 @@ test('a clean path is not redirected to itself', () => {
   assert.equal(withoutTrailingSlash('/products'), null)
   assert.equal(withoutTrailingSlash('/'), null)
   assert.equal(withoutTrailingSlash('/zh'), null)
-  assert.equal(withoutTrailingSlash('/spotlights/peachchat'), null)
+  assert.equal(withoutTrailingSlash('/products/peachchat'), null)
 })

@@ -9,10 +9,6 @@
  * API. There is no admin config endpoint here to change them, so the defaults
  * are the only state — which is also what the source renders on a fresh install.
  *
- * `Guest posts` only appears when the site accepts submissions; `useGuestPostInfo`
- * has no endpoint in this build, so it stays hidden exactly as the source hides
- * it when `/api/guest-posts/info` reports `enabled: false`.
- *
  * Not ported yet: `blocks/support-widget.tsx`, the floating support button the
  * source mounts next to `<Outlet/>`. It opens a ticket-creation dialog and this
  * build has no endpoint to create one from, so mounting it would only produce a
@@ -27,7 +23,6 @@ import {
   LayoutDashboard,
   LifeBuoy,
   Megaphone,
-  PenLine,
   Presentation,
   Receipt,
   User,
@@ -65,7 +60,6 @@ const CONTENT = computed(() => pick('内容', 'Content'))
 /** Source `config/user-features.ts` defaults, via the shared composable so the
  *  nav and `SettingsFeatureGate` cannot disagree. */
 const FEATURES = useUserFeatures()
-const GUEST_POSTS_ENABLED = false
 
 const navItems = computed<NavItem[]>(() => {
   const items: NavItem[] = [
@@ -106,14 +100,6 @@ const navItems = computed<NavItem[]>(() => {
       href: '/settings/tickets',
       label: pick('工单支持', 'Support Tickets'),
       icon: LifeBuoy,
-      group: CONTENT.value,
-    })
-  }
-  if (GUEST_POSTS_ENABLED) {
-    items.push({
-      href: '/settings/guest-posts',
-      label: pick('文章投稿', 'Guest Posts'),
-      icon: PenLine,
       group: CONTENT.value,
     })
   }

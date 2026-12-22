@@ -18,7 +18,6 @@ import {
   LOGIN_GO_LIVE,
   REFUND_FAQ,
   VIDEO_REQUIRED_TAGS,
-  WRITTEN_REVIEW_HONEST,
   categoriesIntro,
   currentPeriodLabel,
   freeQueueLine,
@@ -62,7 +61,7 @@ test('a product title carries the listing, never the page furniture', () => {
   assert.match(page, /if \(hasPricing\.value\) tabs\.push/)
   assert.match(CHECKED_BLOCK, /independent verification or endorsement/)
   assert.equal(page.includes('Information provided by the publisher.'), true)
-  assert.equal(page.includes('Top alternatives to '), true)
+  assert.equal(page.includes('Related products'), true)
   assert.equal(page.includes('Alternatives'), false)
   const form = read('../../app/components/directory/SubmitForm.vue')
   assert.equal(form.includes('Alternatives'), false)
@@ -182,7 +181,6 @@ test('the original category URLs stay valid and video editing is a valid submiss
 
 test('approved P1 sentences replace the old public lines', () => {
   const advertise = read('../../app/pages/advertise.vue')
-  const guest = read('../../app/pages/guest-post.vue')
   const auth = read('../../app/components/AuthShell.vue')
   const billboard = read('../../app/pages/billboard.vue')
   const pricing = read('../../shared/content/pricing.ts')
@@ -190,9 +188,6 @@ test('approved P1 sentences replace the old public lines', () => {
   const weekly = read('../../app/pages/weekly.vue')
   const home = read('../../app/pages/index.vue')
   assert.equal(advertise.includes(L5), true)
-  assert.equal(guest.includes(WRITTEN_REVIEW_HONEST), true)
-  assert.equal(guest.includes('Written review · DirTool'), true)
-  assert.equal(guest.includes('Share your expertise with our readers.'), false)
   assert.equal(auth.includes(LOGIN_GO_LIVE), true)
   assert.equal(billboard.includes(BILLBOARD_PAY_AGAIN), true)
   assert.equal(billboard.includes('Name your price. Keep the spot.'), false)

@@ -11,7 +11,7 @@ export default {
       const section = new URL(request.url).pathname.replace(/^\/zh\//, '/').split('/')[1] || 'home'
       console.error('dirtool.response', {
         status: response.status, method: request.method, build: manifest.id,
-        section: /^(home|products|categories|apps|submit|api|alternatives|tools)$/.test(section) ? section : 'other',
+        section: /^(home|products|categories|apps|submit|api|tools|privacy-policy|terms-of-service)$/.test(section) ? section : 'other',
         ray: request.headers.get('cf-ray'),
       })
     }

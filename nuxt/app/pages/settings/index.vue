@@ -29,7 +29,6 @@ const { user } = useSession()
 const localePath = useLocalePath()
 
 const FEATURES = { credits: true, billing: true, payments: true, apikeys: false, tickets: true }
-const GUEST_POSTS_ENABLED = false
 
 const requestFetch = useRequestFetch()
 
@@ -59,7 +58,7 @@ const planHint = t('settings.overview.plan_free_description')
 
 const statCards = computed(
   () =>
-    [FEATURES.billing, FEATURES.credits, FEATURES.apikeys, FEATURES.tickets, GUEST_POSTS_ENABLED].filter(
+    [FEATURES.billing, FEATURES.credits, FEATURES.apikeys, FEATURES.tickets].filter(
       Boolean,
     ).length,
 )

@@ -110,13 +110,6 @@ export function getSettingGroups(): SettingGroup[] {
       description: 'Optional pages in the user center',
       tab: 'user',
     },
-    {
-      name: 'guest_post',
-      title: 'Guest Posts',
-      description: 'Paid articles from outside authors',
-      tab: 'user',
-    },
-
     // Auth
     {
       name: 'email_auth',
@@ -455,23 +448,6 @@ export function getSettings(): Setting[] {
       defaultValue: String(USER_FEATURES.tickets_enabled),
     },
 
-    // ─── Users / Guest posts ─────────────────────────────────────────
-    {
-      name: 'guest_post_enabled',
-      title: 'Accept guest posts',
-      type: 'switch',
-      group: 'guest_post',
-      tab: 'user',
-    },
-    {
-      name: 'guest_post_min_words',
-      title: 'Minimum words',
-      type: 'number',
-      placeholder: '300',
-      group: 'guest_post',
-      tab: 'user',
-    },
-
     // ─── Users / User Roles ──────────────────────────────────────────
     {
       name: 'initial_role_enabled',
@@ -713,8 +689,8 @@ export function getSettings(): Setting[] {
       title: 'Product IDs Mapping',
       type: 'textarea',
       placeholder:
-        '{"directory_submit_premium":"prod_xxx","directory_sponsor_gold":"prod_xxx","guest_post_standard":"prod_xxx"}',
-      tip: 'Map guest post / directory submit / sponsor product_id to Creem product IDs. Must be valid JSON.',
+        '{"directory_submit_premium":"prod_xxx","directory_sponsor_gold":"prod_xxx"}',
+      tip: 'Map directory submit / sponsor product_id to Creem product IDs. Must be valid JSON.',
       group: 'creem',
       tab: 'payment',
     },
@@ -768,8 +744,8 @@ export function getSettings(): Setting[] {
       title: 'Product IDs Mapping',
       type: 'textarea',
       placeholder:
-        '{"directory_submit_premium":"PROD_xxx","directory_sponsor_gold":"PROD_xxx","guest_post_standard":"PROD_xxx"}',
-      tip: 'Map guest post / directory submit / sponsor product_id to Waffo product IDs. Must be valid JSON.',
+        '{"directory_submit_premium":"PROD_xxx","directory_sponsor_gold":"PROD_xxx"}',
+      tip: 'Map directory submit / sponsor product_id to Waffo product IDs. Must be valid JSON.',
       group: 'waffo',
       tab: 'payment',
     },
@@ -815,8 +791,8 @@ export function getSettings(): Setting[] {
       title: 'Product IDs Mapping',
       type: 'textarea',
       placeholder:
-        '{"directory_submit_premium":"pdt_xxx","directory_sponsor_gold":"pdt_xxx","guest_post_standard":"pdt_xxx"}',
-      tip: 'Map guest post / directory submit / sponsor product_id to Dodo Payments product IDs. Must be valid JSON.',
+        '{"directory_submit_premium":"pdt_xxx","directory_sponsor_gold":"pdt_xxx"}',
+      tip: 'Map directory submit / sponsor product_id to Dodo Payments product IDs. Must be valid JSON.',
       group: 'dodo',
       tab: 'payment',
     },
@@ -1271,15 +1247,6 @@ export function getSettings(): Setting[] {
       group: 'notify_settings',
       tab: 'notify',
       defaultValue: 'false',
-    },
-    {
-      name: 'notify_guest_post_enabled',
-      title: 'Guest posts',
-      type: 'switch',
-      group: 'notify_settings',
-      tab: 'notify',
-      // On by default: a new submission is money waiting for review.
-      defaultValue: 'true',
     },
     {
       name: 'notify_language',

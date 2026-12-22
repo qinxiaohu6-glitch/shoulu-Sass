@@ -73,3 +73,56 @@ test('metrics skip scripted and internal routes including localized ones', async
   }
   assert.equal(isCountablePath('/zh/products/unionuser'), true)
 })
+
+test('article and SEO moves preserve queries, removed sections never run SSR', async () => {
+  const { run, requests, entries } = fixture()
+  for (const path of ['/alternatives', '/zh/alternatives/peerlist', '/spotlights/submit', '/sitemap-alternatives.xml', '/zh/guest-post']) {
+    assert.equal((await run(path)).status, 410)
+  }
+  for (const [from, to] of [
+    ['/spotlights/peachchat', '/products/peachchat'],
+    ['/zh/seo-check?url=example.com', '/zh/tools/seo-check?url=example.com'],
+  ] as const) {
+    const result = await run(from)
+    assert.equal(result.status, 301)
+    assert.equal(result.headers.get('location'), 'https://dirtool.com' + to)
+  }
+  assert.equal(requests.length, 0)
+  assert.equal(entries.size, 0)
+})
+
+test('stable public listings survive repeat crawls and a new revision immediately selects new content', async () => {
+  const entries = new Map<string, Response>()
+  const cache = {
+    async match(key: Request) { return entries.get(key.url)?.clone() },
+    async put(key: Request, res: Response) { entries.set(key.url, res) },
+  }
+  const ttl = () => Array.from(entries.values(), res => res.headers.get('cache-control'))
+  const db = (revision: number) => ({ prepare: () => ({ async first() { return { revision } } }) })
+  const ctx = { waitUntil(work: Promise<unknown>) { void work } }
+  const render = async () => new Response('public', { headers: { 'content-type': 'text/html' } })
+  const req = new Request('https://dirtool.com/products/unionuser')
+  const run = (DB?: ReturnType<typeof db>) => serve(req, { DB }, ctx, cache, 'release', render)
+  assert.equal((await run(db(0))).headers.get('x-dirtool-cache'), 'MISS')
+  assert.equal((await run(db(0))).headers.get('x-dirtool-cache'), 'HIT')
+  assert.equal((await run(db(1))).headers.get('x-dirtool-cache'), 'MISS')
+  assert.equal((await run()).headers.get('x-dirtool-cache'), 'MISS')
+  assert.deepEqual(ttl(), ['public, max-age=7200', 'public, max-age=7200', 'public, max-age=60'])
+})
+
+test('script bursts cost no SSR after the budget, a cache hit or verified crawler remains available', async () => {
+  const { run } = fixture()
+  await run('/tools/seo-check')
+  const head = await run('/tools/seo-check', { method: 'HEAD' })
+  assert.equal(head.headers.get('x-dirtool-cache'), 'HIT')
+  assert.equal(await head.text(), '')
+  let renders = 0
+  const req = new Request('https://dirtool.com/categories', { headers: { 'cf-connecting-ip': '192.0.2.2', 'user-agent': 'curl/8.0' } })
+  const main = () => serve(req, { SCRIPT_LIMIT: { async limit() { return { success: false } } } },
+    { waitUntil() {} }, { async match() { return undefined }, async put() {} }, 'test',
+    async () => { renders++; return new Response('OK') })
+  assert.equal((await main()).status, 429)
+  assert.equal(renders, 0)
+  Object.assign(req, { cf: { verifiedBotCategory: 'Search Engine Crawler' } })
+  assert.equal((await main()).status, 200)
+})

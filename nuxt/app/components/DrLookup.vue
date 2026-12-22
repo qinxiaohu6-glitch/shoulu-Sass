@@ -169,7 +169,7 @@ async function lookUpDr(withCompare = false) {
           </div>
         </div>
         <p class="dr-note">
-          <NuxtLink :to="localePath('/seo-check')">
+          <NuxtLink :to="localePath('/tools/seo-check')">
             {{ pick('接着做 28 项页内诊断', 'Run the 28-point SEO check') }}
           </NuxtLink>
         </p>

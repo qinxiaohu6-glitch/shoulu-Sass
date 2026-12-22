@@ -14,11 +14,7 @@ export const L2_ZH =
 
 export const L3 =
   'DirTool is an AI and software directory for SaaS products, developer tools and mobile apps. Each listing has a dedicated product page. Fast-Track includes a permanent dofollow backlink.'
-export const L5 =
-  'Four ways to show up. Listed prices where we have them; a written review is quoted by an editor.'
-export const WRITTEN_REVIEW_HONEST =
-  'This page has no self-serve price, so it does not open a checkout.'
-
+export const L5 = 'Choose how to promote your product.'
 export const FOOTER_BACKLINK = 'DirTool helps makers launch AI tools, SaaS products and mobile apps.'
 export const LIVE_NUMBERS =
   'Every number on this page comes from the live directory. No estimated visits or authority.'
@@ -31,7 +27,6 @@ export const REFUND_FAQ =
 export const BILLBOARD_PAY_AGAIN =
   'New Billboard bids are closed. Placements already paid for stay on the board.'
 export const PRODUCTS_H1 = 'All products'
-export const GUEST_POST_TITLE = 'Written review · DirTool'
 
 export const HOW_FREE_LINK = 'Free Standard Listings include a nofollow link. Fast-Track includes a permanent dofollow backlink. Existing listings retain their original link attributes.'
 export const HOW_WEEKLY = 'Fast-Track listings appear first on the weekly board. Votes determine the order within each group. Payment adds no votes.'
