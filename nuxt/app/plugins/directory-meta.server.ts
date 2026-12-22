@@ -15,6 +15,9 @@ import { FALLBACK_META } from '../composables/useDirectoryMeta'
  * stays deliberately small — this ships on every page.
  */
 export default defineNuxtPlugin(async () => {
+  // Nuxt renders error.vue in a second context without the original D1 binding.
+  if (useError().value) return
+
   const state = useState('directory-meta', () => FALLBACK_META)
 
   /**

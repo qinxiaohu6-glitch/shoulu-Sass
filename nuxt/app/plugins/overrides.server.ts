@@ -13,6 +13,9 @@ import type { OverrideView } from '~~/shared/utils/catalog'
  * and hydration picks it up without a second request.
  */
 export default defineNuxtPlugin(async () => {
+  // Nuxt renders error.vue in a second context without the original D1 binding.
+  if (useError().value) return
+
   const state = useState<OverrideView>('overrides', () => ({ pinned: {}, hidden: [], sort: {} }))
 
   /**

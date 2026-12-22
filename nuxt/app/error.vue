@@ -22,6 +22,7 @@ const isZh = computed(() => {
 const status = computed(() => Number(props.error?.statusCode) || 500)
 const title = computed(() => (status.value === 404 ? '404' : String(status.value)))
 const message = computed(() => {
+  if (status.value === 410) return isZh.value ? '此页面已下线' : 'This page is no longer available.'
   if (status.value === 404) return isZh.value ? '页面不存在' : 'Page not found'
   return isZh.value ? '出了点问题，请稍后再试。' : 'Something went wrong. Please try again.'
 })
