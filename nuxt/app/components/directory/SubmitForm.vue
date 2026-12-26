@@ -1,33 +1,5 @@
 <script setup lang="ts">
 import { submissionTagError } from '~~/shared/utils/batch2'
-/**
- * Ported from `shipany-dir/src/components/directory/SubmitForm.tsx` and its
- * `SubmitFormParts.tsx`.
- *
- * One page, four blocks: the fields on the left with a live preview card on the
- * right, then the two listing tiers, then the submit button, then the FAQ
- * accordion. The source splits the parts into separate components because React
- * needs props passed down; here they are sections of one file, since the state is
- * shared and nothing else renders them.
- *
- * Payload mapping — the source's server function against this build's
- * `POST /api/submit`:
- *
- *   source          this build
- *   ─────────────   ──────────────────────────────────────────────
- *   `categoryId`    `category`, a **slug** (the API validates against slugs)
- *   `tagline`       `short`
- *   `description`   `long`
- *   `plan`          free or boost. Checkout calculates the price on the server.
- *
- * Payment: the source opens a provider picker after a paid submit. This build
- * configures one provider server-side, so `usePayment().pay(id)` goes straight to
- * it. A missing provider does not store an invoice or show a paid success.
- *
- * Guests can paste a URL and draft a listing. Nothing is written until they
- * sign in and save or pay. The draft sits in sessionStorage across the
- * Google redirect.
- */
 import { campaignActive, campaignDeadlineShanghai } from '~~/shared/content/campaign'
 import { centsLabel } from '~~/shared/content/campaign'
 import { bundleActive, LAUNCH_BUNDLE, tiers } from '~~/shared/content/pricing'
@@ -62,8 +34,48 @@ const { categories: liveCategories, tags: liveTags } = useDirectoryMeta()
 const payment = await usePayment()
 const { data: slots, refresh: refreshSlots } = await useFetch('/api/free-slots')
 const badgeLane = ref(true)
-const badgeInstall = useTemplateRef('badgeInstall')
-const badgeProof = ref('')
+const step = ref(1)
+const steps = computed(() => isZh.value ? ['产品链接','产品详情','媒体与定价','开发者与提交'] : ['Product link','Product details','Media & pricing','Maker & submission'])
+const shots = ref<string[]>([])
+const publisher = reactive({ stage:'', role:'', social:'', companySocial:'', linkedIn:'', openSource:'', sponsorship:'', related:'', deal:'', coupon:'', platformUrl:'' })
+const relatedQuery = ref('')
+const matches = ref<{slug:string;name:string}[]>([])
+watch(relatedQuery, (query, _, cleanup) => {
+  matches.value = []
+  if (query.trim().length < 2 || publisher.related) return
+  const controller = new AbortController()
+  const timer = setTimeout(async () => {
+    try { matches.value = await $fetch('/api/directory/related',{ query:{q:query},signal:controller.signal }) } catch { /* optional */ }
+  },300)
+  cleanup(() => { clearTimeout(timer); controller.abort() })
+})
+function move(target:number) {
+  error.value = ''
+  step.value = target
+  stashDraft()
+  nextTick(() => document.getElementById('submission-steps')?.scrollIntoView({block:'start'}))
+}
+function nextStep() {
+  error.value = ''
+  if (step.value === 2) {
+    const tagError = !isAppListing.value && submissionTagError(form.category,form.tags)
+    if (!form.name.trim() || !form.tagline.trim() || (isAppListing.value && !form.intro.trim())) error.value = t('dir.submit.error_missing_fields')
+    else if (!isAppListing.value && !form.category) error.value = t('dir.submit.error_invalid_category')
+    else if (tagError) error.value = mapError(tagError)
+  }
+  if (step.value === 3 && !legalLogoUrl(form.logo)) error.value = t('dir.submit.error_logo_required')
+  if (!error.value) move(step.value+1)
+}
+const checklist = computed(() => [
+  [pick('产品链接','Product link'), !!form.website],
+  [pick('名称与简介','Name and tagline'), !!form.name.trim() && !!form.tagline.trim()],
+  [pick('分类与标签','Category and tags'), isAppListing.value || !!form.category && !submissionTagError(form.category,form.tags)],
+  [pick('产品图标','Product icon'), !!legalLogoUrl(form.logo)],
+  [pick('详细介绍','Description'), !!form.intro.trim()],
+  [pick('产品图片','Product image'), !!shots.value.length],
+  [pick('开发者信息','Maker details'), !!form.maker.trim()],
+] as [string,boolean][])
+const completion = computed(() => Math.round(100*checklist.value.filter(([,ok]) => ok).length/checklist.value.length))
 
 /**
  * Plans the form will submit. Standard, Featured and Pro stay in the price
@@ -72,8 +84,8 @@ const badgeProof = ref('')
  */
 const SELECTABLE_PLANS = ['free', 'boost'] as const
 
-/** A direct visit starts on Boost. Keep an explicit free choice intact. */
-const DEFAULT_PLAN = 'boost'
+/** Respect plan links. Direct submissions start with the free badge lane. */
+const DEFAULT_PLAN = 'free'
 
 function planFromQuery(raw: unknown): string {
   const value = String(Array.isArray(raw) ? raw[0] ?? '' : raw ?? '').trim().toLowerCase()
@@ -136,15 +148,9 @@ const fetchNote = ref('')
 const error = ref('')
 const savedUnpaid = ref(false)
 const unpaidId = ref('')
-const done = ref<{ id: string; paid: boolean } | null>(null)
+const done = ref<{ id: string; paid: boolean; badgePending?: boolean; created?: number } | null>(null)
 /** A preview icon that 404s falls back to initials instead of a broken image. */
-const logoBroken = ref(false)
-watch(
-  () => form.logo,
-  () => {
-    logoBroken.value = false
-  },
-)
+
 
 type Preview = {
   ok: boolean
@@ -152,6 +158,7 @@ type Preview = {
   name?: string
   short?: string
   long?: string
+  image?: string
   logo?: string
   maker?: string
   category?: string
@@ -217,6 +224,13 @@ async function draftListing(extra = false) {
     error.value = t('dir.submit.error_invalid_url')
     return
   }
+  if (!extra && drafted.value) {
+    if (url === form.website || url === normalizeUrl(form.website)) { move(2); return }
+    const chosenPlan = plan.value
+    reset()
+    plan.value = chosenPlan
+    draftUrl.value = url
+  }
   const store = ['apps.apple.com', 'itunes.apple.com', 'play.google.com'].includes(target.hostname)
   if (extra && !store) {
     error.value = pick('请粘贴另一个应用商店的详情页。', 'Paste another app store listing.')
@@ -257,6 +271,7 @@ async function draftListing(extra = false) {
         form.name = publicProductName(info.name)
         form.tagline = info.description.replace(/https?:\/\/\S+/gi, '').slice(0, 200)
         form.intro = info.description
+        shots.value = info.screenshots.slice(0,8)
         form.logo = info.icon
         form.maker = info.developer
         form.pricingLabel = info.priceLabel
@@ -272,6 +287,7 @@ async function draftListing(extra = false) {
         form.name = publicProductName(preview.name || target.hostname)
         form.tagline = preview.short || ''
         form.intro = preview.long || ''
+        shots.value = preview.image ? [preview.image] : []
         form.logo = preview.logo || ''
         if (categoryOptions.value.some(c => c.value === preview.category)) form.category = preview.category!
         const allowed = new Set(liveTags.value.map(tag => tag.name_en))
@@ -279,6 +295,7 @@ async function draftListing(extra = false) {
       } else fetchNote.value = unreadPage.value
     }
     drafted.value = true
+    if (!extra) step.value = 2
     stashDraft()
   } finally {
     if (revision === current) drafting.value = false
@@ -296,6 +313,7 @@ function stashDraft() {
       category: form.category,
       intro: form.intro,
       tags: form.tags,
+      step: step.value, shots: shots.value, publisher, relatedQuery: relatedQuery.value,
       badgeOptOut: !badgeLane.value,
       features: form.features, pricingLabel: form.pricingLabel, pricingUrl: form.pricingUrl,
       logo: form.logo,
@@ -336,6 +354,10 @@ function restoreDraft() {
     }
     badgeLane.value = storedPlan !== 'free' || !data.badgeOptOut
     fetchNote.value = String(data.fetchNote || '')
+    step.value = [2,3,4].includes(Number(data.step)) ? Number(data.step) : 2
+    shots.value = Array.isArray(data.shots) ? data.shots.slice(0,8).map(String) : []
+    if (typeof data.publisher === 'object' && data.publisher) Object.assign(publisher,data.publisher)
+    relatedQuery.value = String(data.relatedQuery || '')
     draftUrl.value = form.website
     drafted.value = typeof data.drafted === 'boolean' ? data.drafted : true
   } catch {
@@ -363,7 +385,7 @@ onMounted(() => {
   const incoming = urlFromQuery(route.query.url)
   if (incoming) reset()
   if (homeBooking.value) {
-    if (plan.value === 'boost' && bundleActive()) bundleStart.value = homeBooking.value
+    if (bundleActive()) { plan.value = 'boost'; bundleStart.value = homeBooking.value }
     homeBooking.value = ''
   }
   if (!incoming) return
@@ -385,7 +407,11 @@ const currentCategoryLabel = computed(
 const selectedPlan = computed(() => plan.value)
 
 const planOptions = computed(() => SELECTABLE_PLANS.map(id => listingOffer(id, isZh.value)))
-const faq = computed(() => listingFaq(isZh.value))
+const faq = computed(() => [
+  {q:pick('什么时候安装官网徽章？','When do I install the badge?'),
+   a:pick('投稿成功后即可复制代码，7 天内把它发布到产品官网。你可在“我的投稿”查看安装页和验证状态。','Copy your personal code after submission and publish it on your website within seven days. My submissions shows the installation page and verification status.')},
+  ...listingFaq(isZh.value),
+])
 useHead(() => ({
   script: done.value ? [] : [{
     type: 'application/ld+json',
@@ -393,13 +419,23 @@ useHead(() => ({
   }],
 }))
 
-const requestedTier = computed(
-  () => tiers.find((entry) => entry.id === requestedPlan.value) ?? null,
-)
-const requestedName = computed(() =>
-  requestedTier.value ? (isZh.value ? requestedTier.value.name.zh : requestedTier.value.name.en) : '',
-)
-
+const mediaFields = computed(() => [
+  { key:'deal',label:pick('优惠内容（选填）','Offer (optional)') },{ key:'coupon',label:pick('优惠码','Coupon code') },
+  { key:'platformUrl',label:pick('其他下载或商店链接','Additional download or store URL') },
+] as const)
+const founderFields = computed(() => [
+  { key:'role',label:pick('职位','Role') },{ key:'social',label:pick('开发者 X 账号','Maker X handle') },
+  { key:'linkedIn',label:pick('开发者 LinkedIn','Maker LinkedIn') },{ key:'companySocial',label:pick('产品 X 账号','Product X handle') },
+] as const)
+const selectedLane = computed({
+  get: () => plan.value !== 'free' ? 'paid' : badgeLane.value ? 'badge' : 'standard',
+  set: (lane:string) => { plan.value = lane === 'paid' ? 'boost' : 'free'; badgeLane.value = lane === 'badge' },
+})
+const lanes = computed(() => [
+  { id:'standard',name:pick('普通免费审核','Standard free review'),description:pick('进入人工审核队列，每天开放 10 个普通名额。','Join the manual review queue. Ten standard places open each day.') },
+  { id:'badge',name:pick('徽章加速 · 免费推荐','Badge priority · Recommended'),description:pick('先提交，7 天内安装官网徽章。验证后优先审核，逾期未验证将关闭申请。上线后请保留徽章，连续缺失 72 小时后链接改为 nofollow。','Submit now and install the badge within seven days. Verification unlocks priority review. Unverified requests expire. Keep the badge after launch: after 72 hours of confirmed absence the listing link becomes nofollow.') },
+  { id:'paid',name:pick('付费直接发布','Instant publishing')+' · '+effectiveQuote('listing','boost').priceLabel,description:pick('Waffo 确认一次性付款后自动发布，无需安装徽章。','Publish automatically after Waffo confirms your one-time payment. No badge required.') },
+])
 const selectedTier = computed(() => tiers.find((entry) => entry.id === plan.value) ?? tiers[0]!)
 /**
  * What the selected plan costs *today*, not what it lists at.
@@ -413,14 +449,6 @@ const paidPrice = computed(
   () => bundleStart.value ? centsLabel(LAUNCH_BUNDLE.cents) : planOptions.value.find((entry) => entry.id === plan.value)?.price ?? selectedTier.value.price,
 )
 const isFreePlan = computed(() => selectedTier.value.amountCents === 0)
-
-/** Preserve the free choice on a reload from the pricing page. */
-function clearPlan() {
-  requestedPlan.value = 'free'
-  plan.value = 'free'
-  const query = { ...route.query, plan: 'free' }
-  router.replace({ path: route.path, query })
-}
 
 /** The source's `mapSubmitError()`: the API's code is translated, never shown raw. */
 function mapError(code?: string): string {
@@ -521,10 +549,6 @@ async function submit() {
       await draftListing(true)
       if (additionalUrl.value.trim()) return
     }
-    if (isFreePlan.value && badgeLane.value && !await badgeInstall.value?.verify()) {
-      error.value = pick('请将徽章发布到官网后重试，或取消勾选以使用普通免费审核。', 'Publish the badge and try again, or uncheck the badge option for standard free review.')
-      return
-    }
     if (unpaidId.value && !isFreePlan.value) {
       const opened = await startPayment(unpaidId.value)
       if (!opened) {
@@ -542,7 +566,7 @@ async function submit() {
     const stores = appStores.value.map(store => store.name ? store : {
       ...store, name: form.name.trim(), description: form.intro.trim(), icon: form.logo.trim(),
     })
-    const res = await $fetch<{ ok: boolean; id?: string; next?: string }>('/api/submit', {
+    const res = await $fetch<{ ok: boolean; id?: string; next?: string; badgePending?: boolean; created_at?: number }>('/api/submit', {
       method: 'POST',
       body: {
         listing_type: isAppListing.value ? 'app' : 'website',
@@ -554,7 +578,8 @@ async function submit() {
         category: form.category,
         plan: selectedPlan.value,
         email: user.value.email,
-        badge_proof: isFreePlan.value && badgeLane.value ? badgeProof.value : undefined,
+        badge_requested: isFreePlan.value && badgeLane.value,
+        shots: shots.value, publisher,
         locale: isZh.value ? 'zh' : 'en',
         // Filled by the URL preview; the API keeps only tags the catalogue
         // already knows, so an unknown word is dropped rather than invented.
@@ -589,7 +614,7 @@ async function submit() {
         return
       }
     }
-    done.value = { id: res.id, paid }
+    done.value = { id: res.id, paid, badgePending: res.badgePending, created: res.created_at }
   } catch (err) {
     const data = (err as { data?: { message_zh?: string; message_en?: string; code?: string } })?.data
     const existing = (err as { data?: { existing?: string } }).data?.existing
@@ -604,17 +629,6 @@ async function submit() {
   } finally {
     submitting.value = false
   }
-}
-
-function changeLink() {
-  const previous = form.website
-  const selected = plan.value
-  const week = bundleStart.value
-  reset()
-  plan.value = selected
-  bundleStart.value = week
-  draftUrl.value = previous
-  nextTick(() => document.querySelector<HTMLInputElement>('#draft-url')?.select())
 }
 
 function reset() {
@@ -637,7 +651,10 @@ function reset() {
   form.pricingLabel = ''
   form.pricingUrl = ''
   badgeLane.value = true
-  badgeProof.value = ''
+  step.value = 1
+  shots.value = []
+  for (const key of Object.keys(publisher) as (keyof typeof publisher)[]) publisher[key] = ''
+  relatedQuery.value = ''
   form.logo = ''
   form.maker = ''
   appStores.value = []
@@ -649,9 +666,14 @@ function reset() {
 </script>
 
 <template>
+  <ol v-if="!done" id="submission-steps" aria-label="Submission progress" class="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <li v-for="(label,index) in steps" :key="label" :aria-current="step === index+1 ? 'step' : undefined" class="rounded-lg border px-3 py-2 text-sm" :class="step === index+1 ? 'border-primary text-primary font-semibold' : 'text-muted-foreground'">
+      {{ index + 1 }} · {{ label }}
+    </li>
+  </ol>
   <p v-if="slots && !done" class="mb-4 text-sm" role="status">{{ pick(
-    `普通免费名额：今天剩余 ${slots.remaining}/10，每人每天最多 3 款。北京时间零点重置。付费及已验证徽章投稿不限量。`,
-    `Standard submissions: ${slots.remaining} of 10 available today, up to 3 per developer. Resets at midnight Beijing time. Paid and verified-badge submissions are unlimited.`,
+    `普通免费名额：今天剩余 ${slots.remaining}/10，每人每天最多 3 款。北京时间零点重置。徽章加速和付费投稿另行受理。`,
+    `Standard submissions: ${slots.remaining} of 10 available today, up to 3 per developer. Resets at midnight Beijing time. Badge and paid submissions have no daily cap.`,
   ) }}</p>
   <div v-if="!drafted && bundleStart" class="mb-6 max-w-3xl">
     <DirectoryLaunchBundle v-model="bundleStart" />
@@ -660,7 +682,7 @@ function reset() {
     {{ pick('DirTool 已收录这款产品。', 'This product is already listed on DirTool.') }}
     <NuxtLink class="font-semibold text-primary underline" :to="publicPath(existingPath)">{{ pick('查看已有详情页', 'View existing listing') }} →</NuxtLink>
   </p>
-  <form v-if="!drafted" class="max-w-xl space-y-3" @submit.prevent="draftListing()">
+  <form v-if="(!drafted || step === 1) && !done" class="max-w-xl space-y-3" @submit.prevent="draftListing()">
     <label for="draft-url" class="text-sm leading-none font-medium">{{ pick('产品网址', 'Product URL') }}</label>
     <input
       id="draft-url"
@@ -678,14 +700,15 @@ function reset() {
       :disabled="drafting"
       class="launch-submit inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-orange-700 px-5 py-2 text-sm font-semibold transition hover:bg-orange-800 disabled:opacity-50"
     >
-      {{ drafting ? pick('正在读取网页…', 'Reading the page…') : pick('起草收录', 'Draft listing') }}
+      {{ drafting ? pick('正在读取网页…', 'Reading the page…') : pick('检查产品链接', 'Check product link') }}
     </button>
   </form>
 
   <div v-else-if="done" class="flex flex-col items-center gap-3 py-10 text-center">
     <Icon name="circle-check" :size="40" class="text-emerald-500" />
     <h2 class="text-lg font-semibold">{{ t('directory.submit_success_title') }}</h2>
-    <p class="max-w-md text-sm text-muted-foreground">
+    <DirectoryListingBadgeInstall v-if="done.badgePending" :submission-id="done.id" :initial-page="isAppListing ? '' : form.website" :deadline="(done.created || Math.floor(Date.now()/1000)) + 604800" />
+    <p v-else class="max-w-md text-sm text-muted-foreground">
       {{
         done.paid
           ? t('directory.submit_success_desc_fast', { name: form.name, days: 30 })
@@ -717,13 +740,13 @@ function reset() {
   <template v-else>
     <!-- `novalidate`: every rule is enforced in `submit()` so the message is
          ours (bilingual, next to the button) instead of the browser's bubble. -->
-    <form novalidate @submit.prevent="submit">
+    <form novalidate @submit.prevent="step < 4 ? nextStep() : submit()">
       <div class="mb-4 flex flex-wrap items-center gap-3 text-sm">
         <span class="min-w-0 break-all">{{ form.website }}</span>
-        <button type="button" class="shrink-0 underline" @click="changeLink">{{ pick('更换链接', 'Change link') }}</button>
+        <button type="button" class="shrink-0 underline" @click="move(1)">{{ pick('更换链接', 'Change link') }}</button>
       </div>
       <p v-if="fetchNote" class="mb-6 max-w-2xl text-sm text-muted-foreground">{{ fetchNote }}</p>
-      <section v-if="isAppListing" class="mb-8 space-y-3 rounded-xl border border-border bg-card p-4">
+      <section v-if="isAppListing && step === 3" class="mb-8 space-y-3 rounded-xl border border-border bg-card p-4">
         <div>
           <h2 class="text-sm font-semibold">{{ pick('应用商店链接', 'Store listings') }}</h2>
           <p class="mt-1 text-xs text-muted-foreground">
@@ -792,7 +815,9 @@ function reset() {
         </div>
       </section>
       <section class="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(240px,32%)] lg:gap-8">
-        <div class="space-y-5">
+        <div class="min-w-0 space-y-5">
+          <h2 class="text-xl font-semibold">{{ steps[step-1] }}</h2>
+          <template v-if="step === 2">
           <div class="space-y-2">
             <label for="tool-name" class="text-sm leading-none font-medium">
               {{ t('dir.submit.field_name') }}
@@ -895,6 +920,30 @@ function reset() {
             />
           </div>
 
+          <div class="space-y-2">
+            <label for="tool-intro" class="text-sm leading-none font-medium">
+              {{ t('dir.submit.field_intro') }}
+            </label>
+            <textarea
+              id="tool-intro"
+              v-model="form.intro"
+              rows="6"
+              :placeholder="t('dir.submit.field_intro_ph')"
+              class="w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            />
+          </div>
+
+          <label class="grid gap-1">{{ pick('产品阶段（选填）','Product stage (optional)') }}
+            <select v-model="publisher.stage" class="rounded border p-2"><option value="">—</option><option>Beta</option><option>Launched</option><option>Growing</option></select>
+          </label>
+          </template>
+          <template v-if="step === 3">
+          <label class="grid gap-1 text-sm">{{ pick('产品定价模式','Pricing model') }}
+            <select :value="form.pricingLabel" class="rounded border p-2" @change="form.pricingLabel = ($event.target as HTMLSelectElement).value">
+              <option :value="form.pricingLabel">{{ form.pricingLabel || '—' }}</option>
+              <option v-for="v in ['Free','Freemium','Free trial','Paid']" :key="v">{{ v }}</option>
+            </select>
+          </label>
           <div v-if="!isAppListing" class="space-y-2">
             <label for="tool-price" class="text-sm leading-none font-medium">
               {{ pick('公开价格（可选）', 'Public price (optional)') }}
@@ -922,19 +971,6 @@ function reset() {
           </div>
 
           <div class="space-y-2">
-            <label for="tool-intro" class="text-sm leading-none font-medium">
-              {{ t('dir.submit.field_intro') }}
-            </label>
-            <textarea
-              id="tool-intro"
-              v-model="form.intro"
-              rows="6"
-              :placeholder="t('dir.submit.field_intro_ph')"
-              class="w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-            />
-          </div>
-
-          <div class="space-y-2">
             <!-- Uploaded from the browser, not pasted as a URL: the person
                  submitting a product has the icon on their disk, and asking
                  them to host it somewhere first is the kind of step that ends
@@ -947,10 +983,10 @@ function reset() {
               :max-size-m-b="2"
               @change="form.logo = $event"
             />
-            <div v-else-if="isAppListing && form.logo" class="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-3">
+            <div v-else-if="form.logo" class="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-3">
               <img :src="form.logo" alt="" aria-hidden="true" loading="lazy" class="size-10 shrink-0 rounded-lg object-cover">
               <p class="text-xs leading-5 text-muted-foreground">
-                {{ pick('应用图标已从商店导入；提交时登录即可，无需重复上传。', 'The app icon came from the store. Sign in when submitting; no need to upload it again.') }}
+                {{ pick('产品图标已导入；提交时登录即可，无需重复上传。', 'The product icon was imported. Sign in when submitting; no need to upload it again.') }}
               </p>
             </div>
             <template v-else>
@@ -966,114 +1002,65 @@ function reset() {
             <p class="text-xs text-muted-foreground">{{ t('dir.submit.field_logo_hint') }}</p>
           </div>
 
+          <label class="grid gap-1 text-sm">{{ pick('产品截图或预览图（每行一个网址）','Screenshots or preview images (one URL per line)') }}
+            <textarea :value="shots.join('\n')" rows="2" class="rounded border p-2" @change="shots = ($event.target as HTMLTextAreaElement).value.split(/\s+/).filter(Boolean).slice(0,8)" />
+          </label>
+          <DirectoryImageField v-if="user && shots.length < 8" :key="shots.length" :label="pick('上传产品图片','Upload product image')" value="" @change="url => { if (url) shots.push(url) }" />
+          <div v-if="shots.length" class="flex flex-wrap gap-2"><img v-for="src in shots" :key="src" :src="src" alt="" class="h-16 max-w-32 rounded object-contain"></div>
+          <label v-for="field in mediaFields" :key="field.key" class="grid gap-1 text-sm">{{ field.label }}
+            <input v-model="publisher[field.key]" class="rounded border p-2" maxlength="300">
+          </label>
+          </template>
+          <template v-if="step === 4">
+          <label class="grid gap-1 text-sm">{{ pick('开发者姓名（选填）','Maker name (optional)') }}
+            <input v-model="form.maker" maxlength="60" class="rounded border p-2">
+          </label>
+          <label v-for="field in founderFields" :key="field.key" class="grid gap-1 text-sm">{{ field.label }}
+            <input v-model="publisher[field.key]" class="rounded border p-2" maxlength="300">
+          </label>
+          <label class="flex gap-2"><input v-model="publisher.openSource" type="checkbox" true-value="yes" false-value="">{{ pick('开源项目','Open-source project') }}</label>
+          <label class="grid gap-1 text-sm">{{ pick('同类产品（从 DirTool 已收录产品中选择）','Related product from the DirTool directory') }}
+            <input v-model="relatedQuery" @input="publisher.related = ''" class="rounded border p-2" :placeholder="pick('搜索产品名称','Search by product name')">
+          </label>
+          <button v-for="match in matches" :key="match.slug" type="button" class="mr-2 rounded border px-3 py-1" @click="publisher.related = match.slug; relatedQuery = match.name; matches = []">{{ match.name }}</button>
+          <label class="grid gap-1 text-sm">{{ pick('是否接受标注的赞助合作（选填）','Open to disclosed sponsorships? (optional)') }}
+            <select v-model="publisher.sponsorship" class="rounded border p-2"><option value="">—</option><option value="yes">{{ pick('接受','Yes') }}</option><option value="no">{{ pick('不接受','No') }}</option></select>
+          </label>
           <div class="space-y-2">
             <p class="text-sm font-medium">{{ pick('投稿联系邮箱', 'Submission email') }}</p>
             <p class="break-all text-sm">{{ user?.verifiedEmail ? user.email : pick('登录后使用已验证的 Google 邮箱接收回执。', 'Sign in to use your verified Google email for receipts.') }}</p>
           </div>
+          </template>
         </div>
 
-        <div class="space-y-6">
-          <div>
-            <h2 class="mb-4 text-lg font-semibold">{{ t('dir.submit.preview_title') }}</h2>
-            <div class="pointer-events-none" aria-hidden="true">
-              <div class="group relative flex flex-col rounded-xl border border-border bg-card p-4 transition">
-                <div class="flex items-start gap-3">
-                  <div class="size-11 shrink-0 overflow-hidden rounded-lg border border-border/60 bg-secondary/50">
-                    <!-- The square icon the preview endpoint found. A 404 (a
-                         guessed /favicon.ico) falls back to initials. -->
-                    <img
-                      v-if="form.logo && !logoBroken"
-                      :src="form.logo"
-                      alt=""
-                      class="size-full object-cover"
-                      @error="logoBroken = true"
-                    >
-                    <div
-                      v-else
-                      class="grid size-full place-items-center bg-gradient-to-br from-primary/15 to-primary/5 text-primary"
-                    >
-                      <span class="text-sm font-semibold">
-                        {{ form.name ? form.name.slice(0, 2).toUpperCase() : 'EG' }}
-                      </span>
-                    </div>
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5">
-                      <h3 class="min-w-0 truncate text-[15px] leading-tight font-semibold">
-                        <span class="after:absolute after:inset-0 after:rounded-xl">
-                          {{ form.name || t('dir.submit.field_name_ph') }}
-                        </span>
-                      </h3>
-                    </div>
-                    <p class="mt-1 line-clamp-2 min-h-10 text-[13px] leading-5 text-muted-foreground">
-                      {{ form.tagline || t('dir.submit.field_tagline_ph') }}
-                    </p>
-                  </div>
-                </div>
-                <div class="mt-3 flex items-center gap-2" />
-              </div>
-            </div>
-          </div>
-
-          <div class="rounded-2xl border border-border p-5">
-            <h3 class="mb-3 text-sm font-semibold">{{ t('dir.submit.how_it_works') }}</h3>
-            <ol class="space-y-2.5">
-              <li
-                v-for="(key, index) in SUBMIT_STEP_KEYS"
-                :key="key"
-                class="flex items-start gap-2.5 text-sm"
-              >
-                <span
-                  class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary"
-                >
-                  {{ index + 1 }}
-                </span>
-                <span class="leading-relaxed text-muted-foreground">{{ t(key) }}</span>
-              </li>
-            </ol>
-            <p class="mt-4 flex items-start gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-              <Icon name="crown" :size="14" class="mt-0.5 shrink-0 text-amber-500" />
-              <span>{{ t('dir.submit.premium_skips_queue') }}</span>
-            </p>
-          </div>
-        </div>
+        <aside class="self-start rounded-xl border bg-card p-4 lg:sticky lg:top-8">
+          <h2 class="font-semibold">{{ pick('发布清单','Submission checklist') }} · {{ completion }}%</h2>
+          <progress class="my-2 w-full accent-orange-700" :value="completion" max="100" aria-label="Completion" />
+          <ul class="space-y-1 text-sm"><li v-for="([label,ready],index) in checklist" :key="label" class="flex justify-between gap-2">
+            <span>{{ label }}{{ index >= 4 ? pick('（推荐）',' (recommended)') : '' }}</span><span>{{ ready ? '✓' : '—' }}</span>
+          </li></ul>
+        </aside>
       </section>
 
-      <section class="mt-10">
-        <h2 class="mb-2 text-lg font-semibold">{{ pick('何时上线？', 'When should your listing go live?') }}</h2>
-        <div
-          v-if="requestedTier && plan === requestedPlan && !isFreePlan && !bundleStart"
-          class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm"
-        >
-          <span>{{ t('dir.submit.plan_from_pricing', { name: requestedName, price: paidPrice }) }}</span>
-          <button
-            type="button"
-            class="cursor-pointer text-xs underline underline-offset-2"
-            @click="clearPlan"
-          >
-            {{ pick('改为免费审核', 'Switch to free review') }}
-          </button>
-        </div>
-        <DirectoryListingChoices v-model="plan" :options="planOptions" />
-        <div v-if="isFreePlan" class="mt-3">
-          <label class="flex items-start gap-2"><input v-model="badgeLane" type="checkbox" class="mt-1">
-            {{ pick('使用官网徽章，免费优先审核', 'Use a website badge for free priority review') }}
+      <section v-if="step === 4" class="mt-8">
+        <h2 class="mb-3 text-lg font-semibold">{{ pick('选择审核方式','Choose a review option') }}</h2>
+        <fieldset class="grid gap-3"><legend class="sr-only">{{ pick('审核方式','Review options') }}</legend>
+          <label v-for="lane in lanes" :key="lane.id" class="flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-4" :class="selectedLane === lane.id ? 'border-primary ring-1 ring-primary' : ''">
+            <input type="radio" name="review-lane" :value="lane.id" v-model="selectedLane" class="mt-1">
+            <span><strong>{{ lane.name }}</strong><small class="mt-1 block leading-relaxed">{{ lane.description }}</small></span>
           </label>
-          <NuxtLink v-if="badgeLane && !user?.verifiedEmail" :to="signInHref" :external="!!user" class="mt-2 inline-block underline" @click="stashDraft">
-            {{ pick('登录以安装徽章', 'Sign in to install your badge') }}
-          </NuxtLink>
-          <DirectoryListingBadgeInstall v-if="badgeLane" ref="badgeInstall" v-model="badgeProof"
-            :product="isAppListing ? appStores[0]?.storeUrl || '' : form.website" :authenticated="!!user?.verifiedEmail" :app="isAppListing" />
-        </div>
+        </fieldset>
         <DirectoryLaunchBundle v-if="plan === 'boost'" v-model="bundleStart" />
         <p v-if="promoOn" class="mt-3 text-xs text-muted-foreground">
           {{ pick(`黑五优惠截止 ${deadline} Asia/Shanghai。`, `Black Friday pricing ends ${deadline} Asia/Shanghai.`) }}
         </p>
       </section>
 
-      <p class="mt-4 text-sm text-muted-foreground" role="status">
+      <p v-if="step === 4" class="mt-4 text-sm text-muted-foreground" role="status">
         {{ isFreePlan
-          ? pick('免费提交，人工审核通过后上线。', 'No charge. Your listing goes live after approval.')
+          ? badgeLane ? pick('提交后即可复制专属徽章代码。','Your personal badge code will be ready immediately after submission.')
+          : slots?.remaining === 0 ? pick('今天的普通名额已满，北京时间零点重新开放。','Standard places are full for today. They reopen at midnight Beijing time.')
+          : pick('免费提交，人工审核通过后上线。', 'No charge. Your listing goes live after approval.')
           : pick(`一次性支付 ${paidPrice}，付款成功立即上线。不会自动续费。`, `Pay ${paidPrice} once. Go live as soon as payment is confirmed. No renewal.`) }}
       </p>
       <p v-if="error" class="mt-4 text-sm text-destructive">
@@ -1083,7 +1070,9 @@ function reset() {
         </NuxtLink>
       </p>
 
-      <button
+      <button type="button" class="mr-4 mt-6 rounded-full border px-5 py-2" @click="move(step-1)">{{ pick('上一步','Back') }}</button>
+      <button v-if="step < 4" type="submit" class="rounded-full bg-primary px-5 py-2 text-primary-foreground">{{ pick('下一步','Continue') }} →</button>
+      <button v-else
         type="submit"
         :disabled="submitting || drafting"
         class="launch-submit mt-6 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-orange-700 px-6 py-2 text-sm font-semibold transition hover:bg-orange-800 disabled:pointer-events-none disabled:opacity-50 sm:w-auto"
@@ -1096,21 +1085,13 @@ function reset() {
                 ? pick('用 Google 登录以保存这份草稿', 'Sign in with Google to save this draft')
                 : pick(`用 Google 登录后付款 · ${paidPrice}`, `Sign in with Google to pay ${paidPrice}`)
               : isFreePlan
-                ? badgeLane ? pick('验证徽章并提交', 'Verify badge and submit') : t('dir.submit.btn_review')
+                ? t('dir.submit.btn_review')
                 : t('dir.submit.btn_pay', { price: paidPrice })
         }}
       </button>
     </form>
 
   </template>
-
-  <section v-if="!drafted && !done" class="mt-10 max-w-5xl">
-    <h2 class="mb-2 text-xl font-semibold">{{ pick('选择收录方案', 'Choose Your Listing Plan') }}</h2>
-    <p class="mb-5 text-sm text-muted-foreground">
-      {{ pick('最多只需一次付款，无订阅。提交前随时可以更改方案。', 'No subscription. You can change your selection before submitting.') }}
-    </p>
-    <DirectoryListingChoices v-model="plan" :options="planOptions" />
-  </section>
 
   <section v-if="!done" class="mt-12 max-w-5xl pb-4">
     <h2 class="mb-4 text-xl font-semibold">{{ t('dir.submit.faq_title') }}</h2>

@@ -1,3 +1,4 @@
+import { checkBadgeRow } from './badge-review.ts'
 /**
  * Free and paid submission flow against an in-memory database.
  *
@@ -53,6 +54,7 @@ function openDb(includeLinkFollow = true) {
   const sqlite = new DatabaseSync(':memory:')
   sqlite.exec(schemaSql(includeLinkFollow))
   sqlite.exec(readFileSync(join(here, '../database/migrations/2026-12-26-submission-intake.sql'), 'utf8'))
+  sqlite.exec(readFileSync(join(here, '../database/migrations/2026-12-26-badge-review.sql'), 'utf8'))
   sqlite.prepare('INSERT INTO dir_tool (slug, status, is_paid, updated_at) VALUES (?, ?, ?, ?)').run('peachchat', 'approved', 1, 1)
 
   function statement(sql: string, params: unknown[] = []) {
@@ -498,4 +500,32 @@ test('public and admin counts include accepted sites once and exclude apps and h
   assert.equal(cats.items.find(c => c.slug === 'social')?.toolCount, 2)
   assert.equal(tags.items.find(t => t.slug === 'video-chat')?.toolCount, 2)
   sqlite.close()
+})
+
+test('badge requests wait for installation, expire in seven days and recheck published links', async () => {
+  const { db, sqlite } = openDb()
+  try {
+    const create = (domain:string) => createSubmission(db, {
+      url: 'https://' + domain, name: 'Review test', short: 'A product for testing the listing experience',
+      long:'A listing with installation instructions. '.repeat(5), category:'coding',tags:['API'],
+      email:'user@example.com',logo:'https://example.com/icon.png',plan:'free',
+    }, { badgeRequest:{page:'https://' + domain,key:'personal-badge'} })
+    const row = await create('sample.example')
+    const read = () => db.prepare('SELECT * FROM submissions WHERE id=?').bind(row.id).first<typeof row>().then(r => r!)
+    assert.equal(row.intake,'badge_pending')
+    await assert.rejects(reviewSubmission(db,row.id,'approve'))
+    assert.equal(await checkBadgeRow(db,row,row.created_at + 60,async () => false),'missing')
+    assert.equal(await checkBadgeRow(db,await read(),row.created_at + 120,async () => true),'verified')
+    await reviewSubmission(db,row.id,'approve')
+    const missing = row.created_at + 86400
+    await checkBadgeRow(db,await read(),missing,async () => false)
+    await checkBadgeRow(db,await read(),missing+3*86400,async () => { throw Error('offline') })
+    assert.equal((await read()).link_follow,'dofollow')
+    await checkBadgeRow(db,await read(),missing+3*86400+1,async () => false)
+    assert.equal((await read()).link_follow,'nofollow')
+    assert.equal((await read()).status,'approved')
+    const expired = await create('expired.example')
+    assert.equal(await checkBadgeRow(db,expired,expired.created_at+7*86400),'expired')
+    await assert.rejects(reviewSubmission(db,expired.id,'approve'))
+  } finally { sqlite.close() }
 })

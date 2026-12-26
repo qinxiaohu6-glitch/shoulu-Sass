@@ -1,3 +1,4 @@
+import { listedRelated } from './listed-related'
 /**
  * Submission intake — the site's only public write path.
  *
@@ -234,6 +235,7 @@ export type CleanSubmission = {
   plan: string
   slot: string
   features: { title: string; desc: string }[]
+  publisher: Record<string, string>
   pricingLabel: string
   pricingUrl: string
 }
@@ -364,6 +366,10 @@ export function validate(payload: unknown): CleanSubmission {
     plan,
     slot,
     features,
+    publisher: Object.fromEntries(['stage','role','social','companySocial','linkedIn','related','openSource','sponsorship','deal','coupon','platformUrl'].flatMap(key => {
+      const value = String((body.publisher as Record<string, unknown> | undefined)?.[key] ?? '').trim().slice(0, 300)
+      return value ? [[key, value]] : []
+    })),
     pricingLabel,
     pricingUrl,
   }
@@ -433,6 +439,10 @@ export type SubmissionRow = {
   ip_hash: string
   owner_sub: string
   owner_email: string
+  badge_page?: string
+  badge_key?: string
+  badge_missing_since?: number
+  publisher_details?: string
   intake?: string
   /**
    * Owner's link choice for an unpaid row: `dofollow`, `nofollow`, or `''`
@@ -521,6 +531,7 @@ async function curatedDomainSlug(db: Db, domain: string | null) {
 }
 
 export type CreateOptions = {
+  badgeRequest?: { page: string; key: string }
   badge?: boolean
   admin?: boolean
   ipHash?: string
@@ -541,6 +552,9 @@ export async function createSubmission(
 ): Promise<SubmissionRow> {
   const body = validate(payload)
 
+  if (body.publisher.related && !(await listedRelated(db, body.publisher.related, true)).length) {
+    throw new SubmissionError('bad_payload', 'related')
+  }
   if (body.listing_type === 'website') {
     const live = await db
       .prepare(
@@ -558,7 +572,7 @@ export async function createSubmission(
       if (live) throw new SubmissionError('duplicate_app', 'app_stores', live.id)
     }
   }
-  const intake = opts.admin ? 'owner' : isPaidPlan(body.plan) ? 'paid' : opts.badge ? 'badge' : 'standard'
+  const intake = opts.admin ? 'owner' : isPaidPlan(body.plan) ? 'paid' : opts.badge ? 'badge' : opts.badgeRequest ? 'badge_pending' : 'standard'
   if (intake === 'standard') {
     const total = await db.prepare('SELECT COUNT(*) AS n FROM submissions').first<{ n: number }>()
     if ((total?.n ?? 0) >= MAX_SUBMISSIONS) throw new SubmissionError('closed')
@@ -581,8 +595,8 @@ export async function createSubmission(
           `INSERT INTO submissions (
              id, slug, listing_type, app_stores, url, domain, name, short, long_desc, category,
              tags, email, logo, maker, plan, slot, status, paid_at, payment_ref, awaiting_payment,
-             created_at, updated_at, reviewed_at, reviewer, notes, ip_hash, owner_sub, owner_email, intake
-           ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',NULL,'',?,?,?,NULL,'','',?,?,?,?)`,
+             created_at, updated_at, reviewed_at, reviewer, notes, ip_hash, owner_sub, owner_email, intake, badge_page,badge_key,badge_next,shots,publisher_details
+           ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',NULL,'',?,?,?,NULL,'','',?,?,?,?,?,?,?,?,?)`,
         )
         .bind(
           id,
@@ -611,7 +625,8 @@ export async function createSubmission(
           opts.ipHash ?? '',
           String(opts.owner?.sub ?? ''),
           String(opts.owner?.email ?? '').toLowerCase(),
-          intake,
+          intake, opts.badgeRequest?.page ?? '', opts.badgeRequest?.key ?? '', intake === 'badge_pending' ? now : 0,
+          JSON.stringify(normalizeShots((payload as Record<string, unknown>).shots)), JSON.stringify(body.publisher),
         )
         .run()
 
@@ -690,6 +705,8 @@ export function ownerRecord(row: SubmissionRow) {
     // `DirectoryListIcon`), and `publicRecord` deliberately carries no logo.
     // This shape is only ever built for the row's own owner, so the logo is
     // safe here and stays out of the public payload.
+    intake: row.intake || 'legacy',
+    badge_page: row.badge_page || '',
     logo: row.logo,
     paid_at: row.paid_at,
     payment_ref: row.payment_ref || '',
@@ -699,6 +716,7 @@ export function ownerRecord(row: SubmissionRow) {
 /** The admin queue needs the address to reply to, so it is a separate shape. */
 export function adminRecord(row: SubmissionRow) {
   return {
+    publisher_details: row.publisher_details || '{}',
     intake: row.intake ?? 'legacy',
     ...publicRecord(row),
     email: row.email,
@@ -1062,6 +1080,7 @@ export async function reviewSubmission(
 ): Promise<SubmissionRow> {
   const row = await getSubmission(db, id)
   if (!row) throw new SubmissionError('not_found')
+  if (action === 'approve' && row.plan === 'free' && ['badge_pending','badge_expired'].includes(row.intake || '')) throw new SubmissionError('badge_missing')
   const now = Math.floor(Date.now() / 1000)
   await db
     .prepare(

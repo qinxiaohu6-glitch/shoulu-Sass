@@ -101,6 +101,10 @@ export function sendMail(event: H3Event, message: MailMessage): boolean {
 
 export function submittedMail(row: SubmissionRow, site: string): MailMessage {
   const name = row.name || 'your listing'
+  if (row.intake === 'badge_pending') return {
+    to: row.email, subject: `Your badge submission for ${name}`,
+    text: `We received ${name}. Install your DirTool badge on your product website within seven days to enter priority review. Your installation code and deadline are in My submissions: ${site}/settings/submissions`,
+  }
   const status = row.awaiting_payment
     ? 'We have your payment request'
     : 'It is in the review queue'

@@ -133,7 +133,7 @@ async function onPay(item: MySubmission) {
                       : 'bg-secondary text-secondary-foreground'
                 "
               >
-                {{ statusLabel(statusOf(item)) }}
+                {{ item.intake === 'badge_expired' ? pick('徽章安装已逾期','Badge installation expired') : item.intake === 'badge_pending' && item.status === 'pending' ? pick('等待徽章验证','Awaiting badge') : statusLabel(statusOf(item)) }}
               </span>
 
               <span

@@ -15,11 +15,12 @@
  * `archiveWeek` is idempotent, so a retry cannot double-count.
  */
 
+import { checkDueBadges } from '../utils/badge-review'
 import { previousWeekId, archiveWeek } from '../utils/archive'
 import { useDb } from '../utils/db'
 import { loadEligibleListedAt } from '../utils/eligible-listings'
 
-type ScheduledPayload = { env?: unknown }
+type ScheduledPayload = { env?: unknown; controller: { cron: string } }
 
 export default defineNitroPlugin((nitro) => {
   // The `cloudflare:scheduled` hook is declared by Nitro's Cloudflare preset,
@@ -29,9 +30,10 @@ export default defineNitroPlugin((nitro) => {
     hook(name: string, handler: (payload: ScheduledPayload) => unknown): void
   }
 
-  hooks.hook('cloudflare:scheduled', async ({ env }) => {
+  hooks.hook('cloudflare:scheduled', async ({ env, controller }) => {
     try {
       const db = await useDb({ context: { cloudflare: { env } } })
+      if (controller.cron === '*/15 * * * *') { await checkDueBadges(db); return }
       const week = previousWeekId()
       const eligible = await loadEligibleListedAt(db)
       const result = await archiveWeek(db, week, eligible)

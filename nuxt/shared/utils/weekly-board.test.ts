@@ -185,7 +185,7 @@ test('payments and ads do not write votes', () => {
 
 test('the Monday 03:00 UTC cron is unchanged', () => {
   const wrangler = read('../../wrangler.jsonc')
-  assert.match(wrangler, /"crons": \["0 3 \* \* 1"\]/)
+  assert.match(wrangler, /"crons": \["0 3 \* \* 1", "\*\/15 \* \* \* \*"\]/)
 })
 
 test('board route defaults to the current week and accepts ?year=&week=', () => {

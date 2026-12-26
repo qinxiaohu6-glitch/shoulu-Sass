@@ -182,11 +182,11 @@ test('submit opens on a URL draft and signs in only to save or pay', () => {
   assert.match(page, /Paste your website or app store link/)
   assert.match(page, /check for an existing listing/)
   assert.match(page, /effectiveQuote\('listing', 'boost'\)/)
-  assert.match(form, /DirectoryListingChoices/)
+  assert.match(form, /name="review-lane"/)
   assert.match(form, /listingFaq\(isZh.value\)/)
   assert.equal(form.includes('Product URL'), true)
   assert.equal(form.includes('placeholder="https://"'), true)
-  assert.equal(form.includes('Draft listing'), true)
+  assert.equal(form.includes('Check product link'), true)
   assert.equal(form.includes("'/api/fetch-meta'"), true)
   assert.equal(
     form.includes('We could not read that page. You can still add the name, description, and icon yourself.'),

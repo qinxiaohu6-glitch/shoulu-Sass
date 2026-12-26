@@ -48,6 +48,7 @@ type Row = {
   maker: string
   logo: string
   long_desc: string
+  publisher_details?: string
   intake?: string
   plan: string
   slot: string
@@ -361,6 +362,7 @@ const detailFields = computed<{ label: string; value: string; wide?: boolean }[]
     { label: c('field_maker'), value: row.maker },
     { label: c('field_short'), value: row.short, wide: true },
     { label: c('field_long'), value: row.long_desc, wide: true },
+    ...Object.entries(JSON.parse(row.publisher_details || '{}') as Record<string,string>).map(([label,value]) => ({label,value})),
     { label: c('field_notes'), value: row.notes, wide: true },
     { label: c('field_created'), value: formatDateTime(Number(row.created_at)) },
     { label: c('field_paid'), value: row.paid_at ? formatDateTime(Number(row.paid_at)) : '' },
@@ -492,6 +494,7 @@ function confirmPayment() {
 
           <template #cell-plan="{ row }">
             <UiBadge variant="outline">{{ row.plan }}</UiBadge>
+            <UiBadge v-if="row.intake === 'badge_pending'" variant="outline">等待徽章验证 · Awaiting badge</UiBadge>
             <UiBadge v-if="row.intake === 'badge'" variant="secondary">{{ c('badge_priority') }}</UiBadge>
           </template>
 
@@ -534,7 +537,7 @@ function confirmPayment() {
                 variant="outline"
                 size="sm"
                 class="h-7 px-2"
-                :disabled="saving"
+                :disabled="saving || (row.plan === 'free' && row.intake === 'badge_pending')"
                 @click="approve(row)"
               >
                 <Check class="size-3.5 text-green-600" />

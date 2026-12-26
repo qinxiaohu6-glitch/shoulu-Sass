@@ -1,3 +1,4 @@
+import { ogImageFromHtml } from '~~/shared/utils/screenshot'
 /**
  * POST /api/fetch-meta — prefill the submit draft from a product URL.
  * * This is the one endpoint that makes an outbound request on a stranger's
@@ -175,7 +176,7 @@ export default defineEventHandler(async (event) => {
       logo = ''
     }
 
-    return { ok: true, name, short, long, logo, ...listingTopics(`${name} ${titleTag} ${short}`) }
+    return { ok: true, name, short, long, logo, image: ogImageFromHtml(html,target.href), ...listingTopics(`${name} ${titleTag} ${short}`) }
   } catch (err) {
     // A timeout and a dead host look the same to the form: it falls back to
     // manual entry either way, so no need to distinguish.

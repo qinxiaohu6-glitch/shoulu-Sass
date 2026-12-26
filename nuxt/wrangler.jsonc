@@ -39,7 +39,7 @@
   // turns this into the `cloudflare:scheduled` hook handled by
   // `server/plugins/cron.ts`.
   "triggers": {
-    "crons": ["0 3 * * 1"]
+    "crons": ["0 3 * * 1", "*/15 * * * *"]
   },
 
   "observability": {

@@ -16,6 +16,8 @@ export type MySubmission = {
   slug: string
   name: string
   url: string
+  intake?: string
+  badge_page?: string
   domain: string
   short: string
   category: string

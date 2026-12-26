@@ -113,6 +113,12 @@ async function getLocal(): Promise<{ db: any; ready: boolean }> {
     try { db.exec(intakeMigration); db.exec('COMMIT') } catch (error) { db.exec('ROLLBACK'); throw error }
   }
 
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('submissions') WHERE name='badge_next'").get()) {
+    db.exec('BEGIN')
+    try { db.exec(readFileSync(join(process.cwd(), 'server/database/migrations/2026-12-26-badge-review.sql'), 'utf8')); db.exec('COMMIT') }
+    catch (error) { db.exec('ROLLBACK'); throw error }
+  }
+
   localHandle = { db, ready: true }
   return localHandle
 }

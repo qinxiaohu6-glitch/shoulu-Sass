@@ -20,7 +20,7 @@ import {
 import { clientIp, hashIp, sendSubmitError } from '../utils/http'
 import { ownerInbox, sendMail, siteUrl, submissionInboxMail, submittedMail } from '../utils/mail'
 import { isHidden } from '../utils/overrides'
-import { validBadgeProof } from '../utils/listing-badge'
+import { badgeContext, embedKey, validBadgeProof } from '../utils/listing-badge'
 import { isAdmin } from '../utils/admin'
 import { readSession } from '../utils/session'
 import { submissionSessionOwner, payableDuplicateFor } from '~~/shared/utils/listing-desk'
@@ -50,7 +50,7 @@ async function existingReceipt(event: H3Event, err: SubmissionError, plan: unkno
   }
   if (plan === 'free' && existing?.plan === 'free' && existing.status === 'pending' && existing.owner_sub === owner.sub) {
     setResponseStatus(event, 200)
-    return { ok: true, duplicate: true, id: existing.id, next: 'review' as const }
+    return { ok: true, duplicate: true, id: existing.id, created_at: existing.created_at, badgePending: existing.intake === 'badge_pending', next: 'review' as const }
   }
   if (plan !== 'boost' || !existing || existing.plan !== 'boost' || existing.status !== 'pending' || !payableDuplicateFor(existing, owner.sub, PAID_PLANS)) return null
 
@@ -79,8 +79,13 @@ export default defineEventHandler(async (event) => {
     const product = body.listing_type === 'app' ? body.app_stores?.[0]?.storeUrl : body.url
     const badge = body.badge_proof ? await validBadgeProof(event, body.badge_proof, owner.sub, product).catch(() => false) : false
     if (body.badge_proof && !badge) throw new SubmissionError('badge_missing')
+    let badgeRequest
+    if (body.plan === 'free' && body.badge_requested === true) {
+      const { product: canonical, page } = badgeContext(product, product)
+      badgeRequest = { key: await embedKey(event, owner.sub, canonical), page: body.listing_type === 'app' ? '' : page }
+    }
     const row = await createSubmission(db, body, {
-      badge, admin: isAdmin(event),
+      badge, badgeRequest, admin: isAdmin(event),
       ipHash,
       owner,
     })
@@ -97,6 +102,7 @@ export default defineEventHandler(async (event) => {
     return {
       ok: true,
       ...publicRecord(row),
+      badgePending: row.intake === 'badge_pending',
       next: row.awaiting_payment ? 'paid' : 'review',
     }
   } catch (err) {

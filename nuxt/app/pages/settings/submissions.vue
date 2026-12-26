@@ -16,7 +16,8 @@ definePageMeta({ layout: 'settings' })
 
 const { t } = useSettingsI18n()
 const localePath = useLocalePath()
-const { items } = useMySubmissions()
+const { pick } = useLang()
+const { items, refresh } = useMySubmissions()
 
 useHead({
   title: computed(() => `${t('directory.settings_submissions_title')} · DirTool`),
@@ -52,6 +53,10 @@ useHead({
       </div>
     </div>
 
+    <section v-for="row in items.filter(r => r.intake === 'badge_pending' && r.status === 'pending')" :key="row.id">
+      <h2 class="mb-2 font-semibold">{{ row.name }} · {{ pick('等待安装徽章','Awaiting website badge') }}</h2>
+      <DirectoryListingBadgeInstall :submission-id="row.id" :initial-page="row.badge_page || ''" :deadline="row.created_at + 604800" @verified="refresh()" />
+    </section>
     <SettingsSubmissionsList :items="items" />
   </div>
 </template>

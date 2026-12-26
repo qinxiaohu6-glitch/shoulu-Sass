@@ -45,13 +45,26 @@ export function containsBadge(html: string, key: string): boolean {
 }
 
 export async function checkInstallation(page: string, key: string) {
-  const response = await fetch(page, { redirect: 'manual', signal: AbortSignal.timeout(5000), headers: { accept: 'text/html' } })
+  let target = publicPage(page)
+  const signal = AbortSignal.timeout(5000)
+  const retrieve = () => fetch(target.href, { redirect: 'manual', signal, headers: { accept: 'text/html' } })
+  let response = await retrieve()
+  for (let hop = 0; hop < 2 && [301,302,303,307,308].includes(response.status); hop++) {
+    const location = response.headers.get('location')
+    await response.body?.cancel()
+    if (!location) throw Error('redirect unavailable')
+    const next = publicPage(new URL(location,target).href)
+    if (next.hostname.replace(/^www\./,'') !== target.hostname.replace(/^www\./,'')) throw Error('different installation site')
+    target = next
+    response = await retrieve()
+  }
   const reader = response.body?.getReader()
-  if (!reader) return false
+  if (!reader) throw Error('page unavailable')
   const parts: Uint8Array[] = []
   let size = 0
   try {
-    if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return false
+    if ([404,410].includes(response.status)) return false
+    if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) throw Error('page unavailable')
     while (size < 262144) {
       const { done, value } = await reader.read()
       if (done) break
@@ -60,7 +73,9 @@ export async function checkInstallation(page: string, key: string) {
       parts.push(part)
     }
     const decoder = new TextDecoder()
-    return containsBadge(parts.map(bytes => decoder.decode(bytes, { stream: true })).join('') + decoder.decode(), key)
+    const installed = containsBadge(parts.map(bytes => decoder.decode(bytes, { stream: true })).join('') + decoder.decode(), key)
+    if (!installed && size === 262144) throw Error('incomplete page')
+    return installed
   } finally { await reader.cancel().catch(() => {}) }
 }
 
