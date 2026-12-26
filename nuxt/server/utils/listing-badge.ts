@@ -3,7 +3,7 @@ import { parse, ELEMENT_NODE, type ElementNode } from 'ultrahtml'
 import { hmacSignHex, seal, unseal } from './crypto'
 import { isPrivateHost } from './homepage-image'
 
-export function badgeSnippet(key: string) { return `<a href="https://dirtool.com/" data-dirtool="${key}"><img src="https://dirtool.com/badge.svg" width="180" height="48" alt="Listed on DirTool"></a>` }
+export { badgeSnippet } from '../../shared/utils/badge-snippet'
 
 function publicPage(raw: unknown) {
   const url = new URL(String(raw ?? '').trim())

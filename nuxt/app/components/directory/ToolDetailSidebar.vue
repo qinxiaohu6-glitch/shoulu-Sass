@@ -51,7 +51,7 @@ const embed = computed(() => '<a href="' + props.pageUrl + '" target="_blank" re
         <Icon name="chevron-right" :size="14" />
       </NuxtLink>
     </section>
-    <section class="rail-card embed-card">
+    <section id="listing-badge" class="rail-card embed-card">
       <h2><Icon name="award" :size="17" />{{ pick('收录徽章', 'Listing badge') }}</h2>
       <p>{{ pick('在你的网站上展示 ' + tool.name + ' 的收录链接。', 'Link to this launch from your website.') }}</p>
       <div class="badge-preview"><img :src="badge" alt="Listed on DirTool" width="172" height="54"></div>

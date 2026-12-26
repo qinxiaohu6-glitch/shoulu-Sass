@@ -12,7 +12,7 @@
 
 import { isAdmin } from '../../../utils/admin'
 import { useDb } from '../../../utils/db'
-import { sendMail, siteUrl, ticketRepliedMail } from '../../../utils/mail'
+
 import {
   TICKET_LIMITS,
   addMessage,
@@ -58,12 +58,6 @@ export default defineEventHandler(async (event) => {
     content,
     attachments,
   })
-
-  // Only now, after the message is committed: a mail that announces a reply
-  // which failed to save sends the reporter to a thread that does not have it.
-  if (ticket.user_email) {
-    sendMail(event, ticketRepliedMail(ticket, siteUrl(event)))
-  }
 
   return { ok: true, message: messageView(row) }
 })

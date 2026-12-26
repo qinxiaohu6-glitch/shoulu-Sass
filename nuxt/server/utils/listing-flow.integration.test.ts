@@ -56,6 +56,7 @@ function openDb(includeLinkFollow = true, countTriggerWrites = false) {
   sqlite.exec(readFileSync(join(here, '../database/migrations/2026-12-26-submission-intake.sql'), 'utf8'))
   sqlite.exec(readFileSync(join(here, '../database/migrations/2026-12-26-badge-review.sql'), 'utf8'))
   if (includeLinkFollow) sqlite.exec(readFileSync(join(here, '../database/migrations/2026-12-26-badge-cache.sql'), 'utf8'))
+  sqlite.exec(readFileSync(join(here, '../database/migrations/2026-12-26-mail.sql'), 'utf8'))
   sqlite.prepare('INSERT INTO dir_tool (slug, status, is_paid, updated_at) VALUES (?, ?, ?, ?)').run('peachchat', 'approved', 1, 1)
 
   function statement(sql: string, params: unknown[] = []) {
@@ -576,8 +577,7 @@ test('badge verification publishes once, with no payment, even for overlapping c
     const before = revision()
     const row = await badgeCandidate(db, 'first.example')
     const live = () => db.prepare('SELECT * FROM submissions WHERE id=?').bind(row.id).first<typeof row>().then(r => r!)
-    let sent = 0
-    const verify = () => checkBadgeRow(db, row, row.created_at + 2, async () => true, () => sent++)
+    const verify = () => checkBadgeRow(db, row, row.created_at + 2, async () => true)
     assert.deepEqual(await Promise.all([verify(), verify()]), ['published','published'])
     const approved = await live()
     assert.equal(approved.status, 'approved')
@@ -588,8 +588,8 @@ test('badge verification publishes once, with no payment, even for overlapping c
     assert.equal(approved.intake, 'badge')
     assert.equal(adminRecord(approved).badge_auto, true)
     assert.equal((await listPublishedTools(db))[0]?.slug, row.slug)
-    await checkBadgeRow(db, approved, row.created_at + 86402, async () => true, () => sent++)
-    assert.equal(sent, 1)
+    await checkBadgeRow(db, approved, row.created_at + 86402, async () => true)
+    assert.equal(sqlite.prepare("SELECT count(*) n FROM mail_outbox WHERE ref=? AND kind='approved'").get(row.id)?.n, 1)
     assert.equal(revision(), before + 1, 'publishing invalidates once, routine rechecks never do')
     await checkBadgeRow(db, await live(), row.created_at + 90000, async () => false)
     assert.equal(revision(), before + 1)

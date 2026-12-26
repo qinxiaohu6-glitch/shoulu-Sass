@@ -19,7 +19,6 @@ import {
   SubmissionError,
 } from '../utils/submissions'
 import { clientIp, hashIp, sendSubmitError } from '../utils/http'
-import { ownerInbox, sendMail, siteUrl, submissionInboxMail, submittedMail } from '../utils/mail'
 import { isHidden } from '../utils/overrides'
 import { badgeSnippet, badgeContext, embedKey, verifiedBadgePage } from '../utils/listing-badge'
 import { isAdmin } from '../utils/admin'
@@ -102,14 +101,6 @@ export default defineEventHandler(async (event) => {
       ipHash,
       owner,
     })
-
-    // Fire and forget: an unconfigured mailer is a no-op, and a slow one must
-    // not delay the receipt the submitter is waiting for. The owner ping uses
-    // the same inbox as a new ticket and is skipped when that address is unset.
-    const site = siteUrl(event)
-    sendMail(event, submittedMail(row, site))
-    const inbox = ownerInbox(event)
-    if (inbox) sendMail(event, submissionInboxMail(inbox, row, site))
 
     setResponseStatus(event, 201)
     return {

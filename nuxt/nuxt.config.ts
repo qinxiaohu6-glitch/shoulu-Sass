@@ -34,17 +34,8 @@ export default defineNuxtConfig({
     // The owner console. Empty means `/admin` does not exist — a missing secret
     // must not degrade into "anyone can review submissions".
     adminToken: '',
-    // Transactional mail. Empty key or sender means every message is skipped
-    // silently, which is the correct behaviour for a local checkout: the
-    // submission still lands, only the receipt is missing.
-    mailApiKey: '',
-    mailFrom: '',
-    mailReplyTo: '',
     // Public origin used in the links inside those messages.
     siteUrl: '',
-    // Test seam only, like googleAuthUrl above: point this at a local stub to
-    // assert on the payload without sending mail. Empty means the real API.
-    mailEndpoint: '',
 
     // Domain Rating for /seo-check, via Ahrefs' FREE DR4 endpoint:
     //   GET https://api.ahrefs.com/v3/public/domain-rating-free

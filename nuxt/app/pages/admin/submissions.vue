@@ -122,7 +122,7 @@ const COPY = {
     zh: '记录会保留，同域名不能静默重复提交。填写的原因会随拒绝邮件发给提交者。',
     en: 'The record is kept and the same domain cannot silently re-submit. A reason, if you write one, goes into the rejection email.',
   },
-  reject_notes: { zh: '拒绝原因（可选）', en: 'Reason (optional)' },
+  reject_notes: { zh: '发给提交者的拒绝原因（可选）', en: 'Reason sent to the submitter (optional)' },
   reject_notes_ph: { zh: '告诉提交者需要修改什么', en: 'Tell the submitter what to fix' },
   reject_confirm: { zh: '确认拒绝', en: 'Reject' },
   payment_title: { zh: '手动补发（异常兜底）', en: 'Manual fallback: publish a paid listing' },
@@ -382,7 +382,7 @@ function openPayment(row: Row) {
 
 /** One write path for all three actions the review endpoint already supports. */
 async function review(
-  body: { id: string; action: 'approve' | 'reject' | 'payment' | 'follow'; notes?: string; ref?: string; follow?: 'dofollow' | 'nofollow' },
+  body: { id: string; action: 'approve' | 'reject' | 'payment' | 'follow'; notes?: string; publicReason?: string; ref?: string; follow?: 'dofollow' | 'nofollow' },
   successKey: keyof typeof COPY,
 ) {
   if (saving.value) return
@@ -414,7 +414,7 @@ function setFollow(row: Row, follow: 'dofollow' | 'nofollow') {
 function confirmReject() {
   const row = rejecting.value
   if (!row) return
-  return review({ id: row.id, action: 'reject', notes: notes.value }, 'toast_rejected')
+  return review({ id: row.id, action: 'reject', notes: notes.value, publicReason: notes.value }, 'toast_rejected')
 }
 
 function confirmPayment() {

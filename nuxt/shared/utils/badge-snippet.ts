@@ -1,0 +1,1 @@
+export function badgeSnippet(key: string) { return `<a href="https://dirtool.com/" data-dirtool="${key}"><img src="https://dirtool.com/badge.svg" width="180" height="48" alt="Listed on DirTool"></a>` }

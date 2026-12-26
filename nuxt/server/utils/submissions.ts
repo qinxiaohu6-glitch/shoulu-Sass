@@ -594,8 +594,8 @@ export async function createSubmission(
           `INSERT INTO submissions (
              id, slug, listing_type, app_stores, url, domain, name, short, long_desc, category,
              tags, email, logo, maker, plan, slot, status, paid_at, payment_ref, awaiting_payment,
-             created_at, updated_at, reviewed_at, reviewer, notes, ip_hash, owner_sub, owner_email, intake, badge_page,badge_key,badge_next,shots,publisher_details
-           ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',NULL,'',?,?,?,NULL,'','',?,?,?,?,?,?,?,?,?)`,
+             created_at, updated_at, reviewed_at, reviewer, notes, ip_hash, owner_sub, owner_email, intake, badge_page,badge_key,badge_next,shots,publisher_details,mail_locale
+           ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',NULL,'',?,?,?,NULL,'','',?,?,?,?,?,?,?,?,?,?)`,
         )
         .bind(
           id,
@@ -626,6 +626,7 @@ export async function createSubmission(
           String(opts.owner?.email ?? '').toLowerCase(),
           intake, opts.badgeRequest?.page ?? '', opts.badgeRequest?.key ?? '', intake === 'badge_pending' ? now : 0,
           JSON.stringify(normalizeShots((payload as Record<string, unknown>).shots)), JSON.stringify(body.publisher),
+          (payload as Record<string, unknown>).locale === 'zh' ? 'zh' : 'en',
         )
         .run()
 
@@ -1081,6 +1082,7 @@ export async function reviewSubmission(
   id: string,
   action: 'approve' | 'reject',
   notes = '',
+  publicReason = '',
 ): Promise<SubmissionRow> {
   const row = await getSubmission(db, id)
   if (!row) throw new SubmissionError('not_found')
@@ -1088,9 +1090,9 @@ export async function reviewSubmission(
   const now = Math.floor(Date.now() / 1000)
   await db
     .prepare(
-      'UPDATE submissions SET status = ?, notes = ?, reviewed_at = ?, reviewer = ?, updated_at = ? WHERE id = ?',
+      'UPDATE submissions SET status = ?, notes = ?, public_reason = ?, reviewed_at = ?, reviewer = ?, updated_at = ? WHERE id = ?',
     )
-    .bind(action === 'approve' ? 'approved' : 'rejected', notes.slice(0, 500), now, 'admin', now, id)
+    .bind(action === 'approve' ? 'approved' : 'rejected', notes.slice(0, 500), action === 'reject' ? publicReason.trim().slice(0, 500) : '', now, 'admin', now, id)
     .run()
   return (await getSubmission(db, id))!
 }

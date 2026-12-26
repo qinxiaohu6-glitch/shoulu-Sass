@@ -9,8 +9,6 @@ export interface BadgeRow {
   badge_page?: string; badge_key?: string; badge_missing_since?: number
 }
 
-type Notify = (row: SubmissionRow) => void
-
 // Only the verified-session submission handler can create a badge request.
 // Never infer ownership of a store listing from a badge on an unrelated site.
 function eligible(row: SubmissionRow) {
@@ -33,7 +31,7 @@ async function currentState(db: Db, id: string) {
   return item?.status === 'pending' ? 'pending' : 'closed'
 }
 
-export async function checkBadgeRow(db: Db, row: BadgeRow, now: number, inspect = inspectInstallation, notify?: Notify) {
+export async function checkBadgeRow(db: Db, row: BadgeRow, now: number, inspect = inspectInstallation) {
   const pending = row.intake === 'badge_pending'
   if (row.plan !== 'free' || (!pending && row.intake !== 'badge')) return 'closed'
   if (row.status !== 'pending' && (pending || row.status !== 'approved')) return 'closed'
@@ -67,7 +65,6 @@ export async function checkBadgeRow(db: Db, row: BadgeRow, now: number, inspect 
         // The primary key matches at most one submission. D1 can include
         // the directory_revision trigger's write in meta.changes as well.
         if (result.changes > 0) {
-          try { notify?.(item) } catch { console.error('[badge] approval email unavailable') }
           return 'published'
         }
       }
@@ -83,11 +80,11 @@ export async function checkBadgeRow(db: Db, row: BadgeRow, now: number, inspect 
   return installed === false ? 'missing' : 'unavailable'
 }
 
-export async function checkDueBadges(db: Db, notify?: Notify) {
+export async function checkDueBadges(db: Db) {
   const now = Math.floor(Date.now() / 1000)
   const rows = await db.prepare("SELECT id,intake,plan,status,created_at,badge_page,badge_key,badge_missing_since FROM submissions WHERE badge_next>0 AND badge_next<=? AND plan='free' AND status IN ('pending','approved') ORDER BY badge_next LIMIT 6").bind(now).all<BadgeRow>()
   for (const row of rows.results) {
-    try { await checkBadgeRow(db, row, now, inspectInstallation, notify) }
+    try { await checkBadgeRow(db, row, now) }
     catch { console.error('[badge] scheduled check failed', row.id) }
   }
 }

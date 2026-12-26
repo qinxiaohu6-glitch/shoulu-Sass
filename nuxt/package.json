@@ -11,14 +11,14 @@
     "build:worker": "NODE_OPTIONS=--max-old-space-size=4096 NITRO_PRESET=cloudflare_module nuxt build",
     "deploy": "npm run build:worker && wrangler deploy",
     "typecheck": "nuxt typecheck",
-    "test": "node --experimental-strip-types --test shared/utils/*.test.ts server/utils/audit-self.test.ts server/utils/app-store.test.ts server/utils/weekly-board-db.test.ts server/utils/traffic-db.test.ts",
+    "test": "node --experimental-strip-types --test shared/utils/*.test.ts server/utils/audit-self.test.ts server/utils/app-store.test.ts server/utils/weekly-board-db.test.ts server/utils/traffic-db.test.ts mail/worker.test.mjs",
     "db:local": "wrangler d1 execute product-atlas --local --file server/database/schema.sql",
     "db:remote": "wrangler d1 execute product-atlas --remote --file server/database/schema.sql",
     "seed:directory": "node scripts/seed-directory.mjs",
     "seed:directory:sql": "node scripts/seed-directory.mjs --sql",
     "seed:board": "node scripts/seed-dev-board.mjs",
     "seed:board:clean": "node scripts/seed-dev-board.mjs --clean",
-    "lint": "oxlint app server shared scripts i18n nuxt.config.ts"
+    "lint": "oxlint app server shared scripts mail i18n nuxt.config.ts"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.0",

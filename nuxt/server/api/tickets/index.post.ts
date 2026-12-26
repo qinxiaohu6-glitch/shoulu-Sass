@@ -12,7 +12,7 @@
  */
 
 import { sendSubmitError } from '../../utils/http'
-import { ownerInbox, sendMail, siteUrl, ticketOpenedMail } from '../../utils/mail'
+
 import { readSession } from '../../utils/session'
 import { useDb } from '../../utils/db'
 import {
@@ -71,11 +71,6 @@ export default defineEventHandler(async (event) => {
       content,
       attachments,
     })
-
-    // Fire and forget: an unconfigured mailer is a no-op, and a slow one must
-    // not delay the confirmation the reporter is waiting for.
-    const inbox = ownerInbox(event)
-    if (inbox) sendMail(event, ticketOpenedMail(inbox, row, siteUrl(event)))
 
     setResponseStatus(event, 201)
     return { ok: true, ticket: ticketView({ ...row, latest_reply: null }) }

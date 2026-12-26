@@ -1,7 +1,7 @@
 import { useDb } from '../utils/db'
 import { getSubmission } from '../utils/submissions'
 import { checkBadgeRow } from '../utils/badge-review'
-import { approvedMail, sendMail, siteUrl } from '../utils/mail'
+
 import { readSession } from '../utils/session'
 import { badgeSnippet, badgeContext, badgeProof, checkInstallation, embedKey } from '../utils/listing-badge'
 
@@ -27,8 +27,7 @@ export default defineEventHandler(async event => {
     if (page !== row.badge_page) {
       await db.prepare("UPDATE submissions SET badge_page=? WHERE id=? AND intake='badge_pending' AND status='pending'").bind(page,row.id).run()
     }
-    const state = await checkBadgeRow(db, { ...row, badge_page: page }, Math.floor(Date.now()/1000), undefined,
-      item => sendMail(event, approvedMail(item, siteUrl(event))))
+    const state = await checkBadgeRow(db, { ...row, badge_page: page }, Math.floor(Date.now() / 1000))
     return { html, proof: '', state, slug }
   }
   try {
