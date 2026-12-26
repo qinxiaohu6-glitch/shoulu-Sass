@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowRight, BadgeCheck, Check, ChevronDown, ChevronLeft, Link2 } from 'lucide-vue-next'
 import { submissionTagError } from '~~/shared/utils/batch2'
 import { campaignActive, campaignDeadlineShanghai } from '~~/shared/content/campaign'
 import { centsLabel } from '~~/shared/content/campaign'
@@ -35,9 +36,10 @@ const payment = await usePayment()
 const { data: slots, refresh: refreshSlots } = await useFetch('/api/free-slots')
 const badgeLane = ref(true)
 const step = ref(1)
+const checklistOpen = ref(true)
 const steps = computed(() => isZh.value ? ['产品链接','产品详情','媒体与定价','开发者与提交'] : ['Product link','Product details','Media & pricing','Maker & submission'])
 const shots = ref<string[]>([])
-const publisher = reactive({ stage:'', role:'', social:'', companySocial:'', linkedIn:'', openSource:'', sponsorship:'', related:'', deal:'', coupon:'', platformUrl:'' })
+const publisher = reactive({ stage:'', role:'', social:'', companySocial:'', linkedIn:'', openSource:'', sponsorship:'no', related:'', deal:'', coupon:'', platformUrl:'' })
 const relatedQuery = ref('')
 const matches = ref<{slug:string;name:string}[]>([])
 watch(relatedQuery, (query, _, cleanup) => {
@@ -53,7 +55,10 @@ function move(target:number) {
   error.value = ''
   step.value = target
   stashDraft()
-  nextTick(() => document.getElementById('submission-steps')?.scrollIntoView({block:'start'}))
+  nextTick(() => {
+    document.getElementById(target === 1 ? 'draft-url' : 'step-heading')?.focus({ preventScroll: true })
+    document.getElementById('submission-steps')?.scrollIntoView({ block: 'start', behavior: 'instant' })
+  })
 }
 function nextStep() {
   error.value = ''
@@ -273,6 +278,7 @@ async function draftListing(extra = false) {
         form.intro = info.description
         shots.value = info.screenshots.slice(0,8)
         form.logo = info.icon
+        if (info.name) publisher.stage = 'Launched'
         form.maker = info.developer
         form.pricingLabel = info.priceLabel
       } else additionalUrl.value = ''
@@ -289,14 +295,14 @@ async function draftListing(extra = false) {
         form.intro = preview.long || ''
         shots.value = preview.image ? [preview.image] : []
         form.logo = preview.logo || ''
-        if (categoryOptions.value.some(c => c.value === preview.category)) form.category = preview.category!
+        if (!form.category && categoryOptions.value.some(c => c.value === preview.category)) form.category = preview.category!
         const allowed = new Set(liveTags.value.map(tag => tag.name_en))
         form.tags = (preview.tags || []).filter(tag => allowed.has(tag)).slice(0, 4)
       } else fetchNote.value = unreadPage.value
     }
     drafted.value = true
-    if (!extra) step.value = 2
-    stashDraft()
+    if (!extra) move(2)
+    else stashDraft()
   } finally {
     if (revision === current) drafting.value = false
   }
@@ -354,7 +360,7 @@ function restoreDraft() {
     }
     badgeLane.value = storedPlan !== 'free' || !data.badgeOptOut
     fetchNote.value = String(data.fetchNote || '')
-    step.value = [2,3,4].includes(Number(data.step)) ? Number(data.step) : 2
+    step.value = [1,2,3,4].includes(Number(data.step)) ? Number(data.step) : 2
     shots.value = Array.isArray(data.shots) ? data.shots.slice(0,8).map(String) : []
     if (typeof data.publisher === 'object' && data.publisher) Object.assign(publisher,data.publisher)
     relatedQuery.value = String(data.relatedQuery || '')
@@ -381,6 +387,7 @@ function urlFromQuery(raw: unknown): string {
 }
 
 onMounted(() => {
+  checklistOpen.value = window.matchMedia('(min-width: 1024px)').matches
   restoreDraft()
   const incoming = urlFromQuery(route.query.url)
   if (incoming) reset()
@@ -399,9 +406,21 @@ const categoryOptions = computed(() =>
     .map((entry) => ({ value: entry.slug, label: localizeCategory(entry, lang.value).name })),
 )
 
-const currentCategoryLabel = computed(
-  () => categoryOptions.value.find((option) => option.value === form.category)?.label ?? '',
-)
+const priceModels = computed(() => [
+  { value: 'Free', label: pick('完全免费', 'Free') },
+  { value: 'Freemium', label: pick('免费增值', 'Freemium') },
+  { value: 'Free trial', label: pick('免费试用', 'Free trial') },
+  { value: 'Paid', label: pick('付费', 'Paid') },
+])
+const customPrice = ref(false)
+const priceChoice = computed({
+  get: () => customPrice.value || (form.pricingLabel && !priceModels.value.some(m => m.value === form.pricingLabel))
+    ? 'custom' : form.pricingLabel,
+  set: (value: string) => {
+    customPrice.value = value === 'custom'
+    form.pricingLabel = customPrice.value ? '' : value
+  },
+})
 
 /** The plan the server will store — the id from `tiers`, never a UI label. */
 const selectedPlan = computed(() => plan.value)
@@ -644,16 +663,18 @@ function reset() {
   form.name = ''
   form.website = ''
   form.tagline = ''
-  form.category = ''
+  form.category = categoryFromQuery(route.query.category)
   form.intro = ''
   form.tags = []
   form.features = ''
+  customPrice.value = false
   form.pricingLabel = ''
   form.pricingUrl = ''
   badgeLane.value = true
   step.value = 1
   shots.value = []
   for (const key of Object.keys(publisher) as (keyof typeof publisher)[]) publisher[key] = ''
+  publisher.sponsorship = 'no'
   relatedQuery.value = ''
   form.logo = ''
   form.maker = ''
@@ -666,15 +687,15 @@ function reset() {
 </script>
 
 <template>
-  <ol v-if="!done" id="submission-steps" aria-label="Submission progress" class="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-    <li v-for="(label,index) in steps" :key="label" :aria-current="step === index+1 ? 'step' : undefined" class="rounded-lg border px-3 py-2 text-sm" :class="step === index+1 ? 'border-primary text-primary font-semibold' : 'text-muted-foreground'">
-      {{ index + 1 }} · {{ label }}
+  <div id="submission-wizard">
+  <ol v-if="!done" id="submission-steps" :aria-label="pick('投稿进度','Submission progress')" class="step-track">
+    <li v-for="(label,index) in steps" :key="label" :aria-current="step === index+1 ? 'step' : undefined" :class="{ complete: index+1 < step }">
+      <button type="button" :disabled="index+1 >= step || submitting || drafting" @click="move(index+1)">
+        <span class="step-dot"><Check v-if="index+1 < step" :size="14" aria-hidden="true" /><template v-else>{{ index+1 }}</template></span>
+        <span>{{ label }}</span>
+      </button>
     </li>
   </ol>
-  <p v-if="slots && !done" class="mb-4 text-sm" role="status">{{ pick(
-    `普通免费名额：今天剩余 ${slots.remaining}/10，每人每天最多 3 款。北京时间零点重置。徽章加速和付费投稿另行受理。`,
-    `Standard submissions: ${slots.remaining} of 10 available today, up to 3 per developer. Resets at midnight Beijing time. Badge and paid submissions have no daily cap.`,
-  ) }}</p>
   <div v-if="!drafted && bundleStart" class="mb-6 max-w-3xl">
     <DirectoryLaunchBundle v-model="bundleStart" />
   </div>
@@ -682,27 +703,29 @@ function reset() {
     {{ pick('DirTool 已收录这款产品。', 'This product is already listed on DirTool.') }}
     <NuxtLink class="font-semibold text-primary underline" :to="publicPath(existingPath)">{{ pick('查看已有详情页', 'View existing listing') }} →</NuxtLink>
   </p>
-  <form v-if="(!drafted || step === 1) && !done" class="max-w-xl space-y-3" @submit.prevent="draftListing()">
-    <label for="draft-url" class="text-sm leading-none font-medium">{{ pick('产品网址', 'Product URL') }}</label>
-    <input
-      id="draft-url"
-      v-model="draftUrl"
-      inputmode="url" @paste="pasteLink($event)"
-      type="text"
-      required
-      placeholder="https://"
-      class="h-10 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-    >
-    <p class="text-xs text-muted-foreground">{{ pick('可先预览草稿再登录，结账前仍可更改方案。', 'Review your draft before signing in. You’ll confirm your plan before checkout.') }}</p>
-    <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
-    <button
-      type="submit"
-      :disabled="drafting"
-      class="launch-submit inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-orange-700 px-5 py-2 text-sm font-semibold transition hover:bg-orange-800 disabled:opacity-50"
-    >
-      {{ drafting ? pick('正在读取网页…', 'Reading the page…') : pick('检查产品链接', 'Check product link') }}
-    </button>
-  </form>
+  <section v-if="(!drafted || step === 1) && !done" class="entry-grid">
+    <form class="panel entry-form" @submit.prevent="draftListing()">
+      <label for="draft-url" class="entry-label">{{ pick('产品网址', 'Product URL') }}</label>
+      <div class="url-field"><Link2 :size="20" aria-hidden="true" />
+        <input id="draft-url" v-model="draftUrl" type="text" inputmode="url" autocomplete="url" autocapitalize="none" :spellcheck="false" required
+          placeholder="https://" aria-describedby="url-hint" @paste="pasteLink($event)">
+      </div>
+      <p id="url-hint" class="field-hint">{{ pick('可先预览草稿再登录，结账前仍可更改方案。', 'Review your draft before signing in. You’ll confirm your plan before checkout.') }}</p>
+      <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
+      <button type="submit" :disabled="drafting" class="action-button">
+        {{ drafting ? pick('正在读取网页…', 'Reading the page…') : pick('检查产品链接', 'Check product link') }} <ArrowRight :size="17" aria-hidden="true" />
+      </button>
+    </form>
+    <aside class="entry-summary">
+      <div class="flex items-center gap-2"><BadgeCheck :size="18" aria-hidden="true" /><h2>{{ pick('收录方式','Listing options') }}</h2></div>
+      <dl>
+        <div><dt>{{ pick('普通审核','Standard review') }}</dt><dd>{{ slots ? pick('今日可用 '+slots.remaining+'/10',slots.remaining+' of 10 left') : pick('免费','Free') }}</dd></div>
+        <div><dt>{{ pick('徽章优先审核','Badge priority') }}</dt><dd>{{ pick('免费','Free') }}</dd></div>
+        <div><dt>{{ pick('即时发布','Instant publishing') }}</dt><dd>{{ effectiveQuote('listing','boost').priceLabel }}</dd></div>
+      </dl>
+      <p>{{ pick('普通审核每人每天最多 3 款，北京时间零点重置。','Standard review allows three submissions per developer per day. Places reset at midnight Beijing time.') }}</p>
+    </aside>
+  </section>
 
   <div v-else-if="done" class="flex flex-col items-center gap-3 py-10 text-center">
     <Icon name="circle-check" :size="40" class="text-emerald-500" />
@@ -815,8 +838,8 @@ function reset() {
         </div>
       </section>
       <section class="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(240px,32%)] lg:gap-8">
-        <div class="min-w-0 space-y-5">
-          <h2 class="text-xl font-semibold">{{ steps[step-1] }}</h2>
+        <div class="panel field-panel min-w-0 space-y-5">
+          <h2 id="step-heading" tabindex="-1" class="text-xl font-semibold">{{ steps[step-1] }}</h2>
           <template v-if="step === 2">
           <div class="space-y-2">
             <label for="tool-name" class="text-sm leading-none font-medium">
@@ -852,30 +875,10 @@ function reset() {
               {{ t('dir.submit.field_category') }}
               <span class="text-destructive" aria-hidden="true">*</span>
             </label>
-            <UiSelect v-model="form.category" required>
-              <UiSelectTrigger
-                id="tool-category"
-                size="sm"
-                class="h-8 w-full"
-                :class="form.category ? '' : 'border-destructive/50'"
-                :aria-invalid="!form.category"
-                :aria-label="t('dir.submit.field_category')"
-              >
-                <UiSelectValue
-                  :text="currentCategoryLabel"
-                  :placeholder="t('dir.submit.field_category_ph')"
-                />
-              </UiSelectTrigger>
-              <UiSelectContent>
-                <UiSelectItem
-                  v-for="option in categoryOptions"
-                  :key="option.value"
-                  :value="option.value"
-                >
-                  {{ option.label }}
-                </UiSelectItem>
-              </UiSelectContent>
-            </UiSelect>
+            <select id="tool-category" v-model="form.category" required>
+              <option value="" disabled>{{ t('dir.submit.field_category_ph') }}</option>
+              <option v-for="option in categoryOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
           </div>
 
           <fieldset class="space-y-2">
@@ -934,17 +937,21 @@ function reset() {
           </div>
 
           <label class="grid gap-1">{{ pick('产品阶段（选填）','Product stage (optional)') }}
-            <select v-model="publisher.stage" class="rounded border p-2"><option value="">—</option><option>Beta</option><option>Launched</option><option>Growing</option></select>
+            <select v-model="publisher.stage">
+              <option value="">{{ pick('暂不披露','Not disclosed') }}</option><option value="Beta">{{ pick('测试中','Beta') }}</option>
+              <option value="Launched">{{ pick('已上线','Launched') }}</option><option value="Growing">{{ pick('成长期','Growing') }}</option>
+            </select>
           </label>
           </template>
           <template v-if="step === 3">
           <label class="grid gap-1 text-sm">{{ pick('产品定价模式','Pricing model') }}
-            <select :value="form.pricingLabel" class="rounded border p-2" @change="form.pricingLabel = ($event.target as HTMLSelectElement).value">
-              <option :value="form.pricingLabel">{{ form.pricingLabel || '—' }}</option>
-              <option v-for="v in ['Free','Freemium','Free trial','Paid']" :key="v">{{ v }}</option>
+            <select v-model="priceChoice" :aria-label="pick('产品定价模式','Pricing model')">
+              <option value="">{{ pick('以产品官网为准','See product website') }}</option>
+              <option v-for="model in priceModels" :key="model.value" :value="model.value">{{ model.label }}</option>
+              <option value="custom">{{ pick('自定义价格','Custom price') }}</option>
             </select>
           </label>
-          <div v-if="!isAppListing" class="space-y-2">
+          <div v-if="priceChoice === 'custom'" class="space-y-2">
             <label for="tool-price" class="text-sm leading-none font-medium">
               {{ pick('公开价格（可选）', 'Public price (optional)') }}
             </label>
@@ -1024,7 +1031,7 @@ function reset() {
           </label>
           <button v-for="match in matches" :key="match.slug" type="button" class="mr-2 rounded border px-3 py-1" @click="publisher.related = match.slug; relatedQuery = match.name; matches = []">{{ match.name }}</button>
           <label class="grid gap-1 text-sm">{{ pick('是否接受标注的赞助合作（选填）','Open to disclosed sponsorships? (optional)') }}
-            <select v-model="publisher.sponsorship" class="rounded border p-2"><option value="">—</option><option value="yes">{{ pick('接受','Yes') }}</option><option value="no">{{ pick('不接受','No') }}</option></select>
+            <select v-model="publisher.sponsorship"><option value="">{{ pick('暂不披露','Not disclosed') }}</option><option value="yes">{{ pick('接受','Yes') }}</option><option value="no">{{ pick('不接受','No') }}</option></select>
           </label>
           <div class="space-y-2">
             <p class="text-sm font-medium">{{ pick('投稿联系邮箱', 'Submission email') }}</p>
@@ -1033,19 +1040,22 @@ function reset() {
           </template>
         </div>
 
-        <aside class="self-start rounded-xl border bg-card p-4 lg:sticky lg:top-8">
-          <h2 class="font-semibold">{{ pick('发布清单','Submission checklist') }} · {{ completion }}%</h2>
-          <progress class="my-2 w-full accent-orange-700" :value="completion" max="100" aria-label="Completion" />
-          <ul class="space-y-1 text-sm"><li v-for="([label,ready],index) in checklist" :key="label" class="flex justify-between gap-2">
-            <span>{{ label }}{{ index >= 4 ? pick('（推荐）',' (recommended)') : '' }}</span><span>{{ ready ? '✓' : '—' }}</span>
-          </li></ul>
+        <aside class="panel checklist">
+          <details :open="checklistOpen" @toggle="checklistOpen = ($event.currentTarget as HTMLDetailsElement).open">
+            <summary><span>{{ pick('发布清单','Submission checklist') }}</span><strong>{{ completion }}%</strong><ChevronDown :size="16" aria-hidden="true" /></summary>
+            <progress class="my-3 w-full accent-orange-700" :value="completion" max="100" :aria-label="pick('资料完善度','Profile completeness')" />
+            <ul><li v-for="([label,ready],index) in checklist" :key="label">
+              <span class="check-dot" :class="{ ready }" :aria-label="ready ? pick('已完成','Complete') : pick('待填写','Incomplete')"><Check v-if="ready" :size="12" /></span>
+              <span>{{ label }}</span><small v-if="index >= 4">{{ pick('推荐','Optional') }}</small>
+            </li></ul>
+          </details>
         </aside>
       </section>
 
-      <section v-if="step === 4" class="mt-8">
+      <section v-if="step === 4" class="panel lane-panel mt-6">
         <h2 class="mb-3 text-lg font-semibold">{{ pick('选择审核方式','Choose a review option') }}</h2>
-        <fieldset class="grid gap-3"><legend class="sr-only">{{ pick('审核方式','Review options') }}</legend>
-          <label v-for="lane in lanes" :key="lane.id" class="flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-4" :class="selectedLane === lane.id ? 'border-primary ring-1 ring-primary' : ''">
+        <fieldset class="lane-grid"><legend class="sr-only">{{ pick('审核方式','Review options') }}</legend>
+          <label v-for="lane in lanes" :key="lane.id" class="lane-card" :class="{ chosen: selectedLane === lane.id }">
             <input type="radio" name="review-lane" :value="lane.id" v-model="selectedLane" class="mt-1">
             <span><strong>{{ lane.name }}</strong><small class="mt-1 block leading-relaxed">{{ lane.description }}</small></span>
           </label>
@@ -1063,19 +1073,20 @@ function reset() {
           : pick('免费提交，人工审核通过后上线。', 'No charge. Your listing goes live after approval.')
           : pick(`一次性支付 ${paidPrice}，付款成功立即上线。不会自动续费。`, `Pay ${paidPrice} once. Go live as soon as payment is confirmed. No renewal.`) }}
       </p>
-      <p v-if="error" class="mt-4 text-sm text-destructive">
+      <p v-if="error" role="alert" class="mt-4 text-sm text-destructive">
         {{ error }}
         <NuxtLink v-if="savedUnpaid" class="ml-2 underline" :to="localePath('/settings/submissions')">
           {{ t('directory.submit_view_submissions') }}
         </NuxtLink>
       </p>
 
-      <button type="button" class="mr-4 mt-6 rounded-full border px-5 py-2" @click="move(step-1)">{{ pick('上一步','Back') }}</button>
-      <button v-if="step < 4" type="submit" class="rounded-full bg-primary px-5 py-2 text-primary-foreground">{{ pick('下一步','Continue') }} →</button>
+      <div class="form-actions">
+      <button type="button" class="back-button" :disabled="submitting || drafting" @click="move(step-1)"><ChevronLeft :size="16" aria-hidden="true" />{{ pick('上一步','Back') }}</button>
+      <button v-if="step < 4" type="submit" class="action-button">{{ pick('下一步','Continue') }} <ArrowRight :size="17" aria-hidden="true" /></button>
       <button v-else
         type="submit"
         :disabled="submitting || drafting"
-        class="launch-submit mt-6 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-orange-700 px-6 py-2 text-sm font-semibold transition hover:bg-orange-800 disabled:pointer-events-none disabled:opacity-50 sm:w-auto"
+        class="action-button"
       >
         {{
           submitting
@@ -1089,6 +1100,7 @@ function reset() {
                 : t('dir.submit.btn_pay', { price: paidPrice })
         }}
       </button>
+      </div>
     </form>
 
   </template>
@@ -1100,8 +1112,96 @@ function reset() {
       <p class="max-w-3xl pb-4 text-sm leading-relaxed text-muted-foreground">{{ item.a }}</p>
     </details>
   </section>
+  </div>
 </template>
 
 <style scoped>
-button.launch-submit { color: #fff; }
+#submission-wizard {
+/* The wizard shares the directory palette; layout changes stay local to the form. */
+.step-track {
+  display: flex; padding: 0; margin: 0 0 1.5rem; list-style: none;
+  border-bottom: 1px solid var(--border); scroll-margin-top: 4rem;
+}
+.step-track li { flex: 1; min-width: 0; border-bottom: 2px solid transparent; }
+.step-track li[aria-current] { border-color: var(--primary); }
+.step-track button {
+  display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 48px;
+  padding: .5rem .25rem .75rem; text-align: start; font-size: .875rem; font-weight: 600;
+  color: var(--muted-foreground); cursor: pointer;
+}
+.step-track button:disabled { cursor: default; opacity: 1; }
+.step-track [aria-current] button, .step-track .complete button { color: var(--foreground); }
+.step-dot, .check-dot {
+  display: inline-grid; place-items: center; flex: none; border-radius: 50%;
+  width: 26px; height: 26px; border: 1px solid var(--input); font-size: .75rem;
+}
+[aria-current] .step-dot { color: white; background: #9e3b0c; border-color: transparent; }
+.complete .step-dot, .check-dot.ready { color: var(--accent-foreground); background: var(--accent); border-color: transparent; }
+.panel, .entry-summary {
+  min-width: 0; border: 1px solid var(--border); border-radius: 18px; background: var(--card);
+  padding: clamp(1rem, 2.5vw, 1.75rem); box-shadow: 0 2px 6px rgb(40 30 20 / 4%);
+}
+.entry-grid { display: grid; gap: 1rem; }
+.entry-form { display: grid; align-content: center; gap: .9rem; }
+.entry-label, .checklist summary, .entry-summary h2 { font-size: 1rem; font-weight: 700; }
+.entry-label { font-size: 1.25rem; letter-spacing: -.02em; }
+.url-field {
+  display: flex; gap: .75rem; align-items: center; padding-inline: .9rem; min-height: 50px;
+  border: 1px solid var(--input); border-radius: 10px; background: var(--background); color: var(--muted-foreground);
+}
+.url-field:focus-within, .field-panel :is(input,textarea,select):focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 2px;
+}
+.url-field input { min-width: 0; flex: 1; height: 48px; border: 0; outline: 0; background: transparent; color: var(--foreground); font-size: 1rem; }
+.field-hint, .entry-summary p, .lane-card small { color: var(--muted-foreground); font-size: .825rem; line-height: 1.6; }
+.action-button, .back-button {
+  display: inline-flex; justify-content: center; align-items: center; gap: .6rem;
+  min-height: 44px; padding: .65rem 1.2rem; border-radius: 10px; font-weight: 650; cursor: pointer;
+}
+.action-button { justify-self: start; background: var(--action); color: var(--action-foreground); }
+.action-button:hover { background: var(--action-hover); }
+.action-button:disabled, .back-button:disabled { cursor: wait; opacity: .65; }
+.back-button { border: 1px solid var(--input); background: var(--card); }
+.entry-summary { background: linear-gradient(130deg, var(--accent), var(--card) 85%); }
+.entry-summary svg { color: var(--accent-foreground); }
+.entry-summary dl { margin: .85rem 0; }
+.entry-summary dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-block: .38rem; font-size: .875rem; }
+.entry-summary dd, .checklist strong { font-weight: 700; font-variant-numeric: tabular-nums; }
+.entry-summary p { border-top: 1px solid var(--border); padding-top: .65rem; }
+.field-panel :is(input:not([type=checkbox]):not([type=file]):not([type=radio]), textarea, select) {
+  width: 100%; min-width: 0; border: 1px solid var(--input); border-radius: 9px;
+  padding: .65rem .8rem; background-color: var(--card); color: var(--foreground); font-size: 1rem;
+}
+.field-panel :is(input:not([type=checkbox]):not([type=file]):not([type=radio]), select) { height: 44px; }
+.field-panel select { cursor: pointer; }
+.field-panel label:has(input[type=checkbox]:checked) { color: var(--accent-foreground); background-color: var(--accent); }
+.field-panel fieldset label { min-height: 34px; cursor: pointer; }
+& :is(input[type=radio],input[type=checkbox]) { accent-color: #a54010; }
+.checklist { align-self: start; }
+.checklist summary { display: flex; align-items: center; gap: .5rem; list-style: none; cursor: pointer; }
+.checklist summary::-webkit-details-marker { display: none; }
+.checklist strong { margin-inline-start: auto; color: var(--accent-foreground); }
+.checklist details[open] summary svg { transform: rotate(180deg); }
+.checklist li { display: flex; align-items: center; gap: .5rem; padding-block: .45rem; font-size: .875rem; }
+.check-dot { width: 17px; height: 17px; }
+.checklist small { margin-inline-start: auto; font-size: .75rem; color: var(--muted-foreground); }
+.lane-grid { display: grid; gap: .75rem; }
+.lane-card { display: flex; align-items: start; gap: .7rem; padding: 1rem; border: 1px solid var(--input); border-radius: 12px; cursor: pointer; }
+.lane-card.chosen { background: var(--accent); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.form-actions { display: flex; align-items: center; gap: .75rem; margin-top: 1.5rem; }
+@media (min-width: 768px) {
+  .entry-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .lane-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+}
+@media (min-width: 1024px) {
+  .checklist { position: sticky; top: 4rem; }
+}
+@media (max-width: 639px) {
+  .step-track { margin-bottom: 1rem; }
+  .step-track button { flex-direction: column; align-items: start; gap: .35rem; font-size: .75rem; }
+  .step-dot { width: 22px; height: 22px; }
+  .entry-form .action-button, .form-actions .action-button { flex: 1; justify-self: stretch; }
+}
+
+}
 </style>
