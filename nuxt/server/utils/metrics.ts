@@ -5,6 +5,13 @@ import { hourBucket } from '../../shared/utils/traffic.ts'
 export async function countMetric(db: Db, kind: string, segment: string, at: Date) {
   if (!allowedMetric(kind, segment)) return
   const params = [hourBucket(at), kind, segment]
+  if (kind === 'product_click') {
+    await db.prepare(`INSERT INTO directory_metrics (bucket,kind,segment,n)
+      SELECT ?,?,?,1 WHERE EXISTS (SELECT 1 FROM submissions WHERE slug=? AND status='approved'
+        UNION ALL SELECT 1 FROM dir_tool WHERE slug=? AND status='approved')
+      ON CONFLICT(bucket,kind,segment) DO UPDATE SET n=n+1`).bind(...params, segment, segment).run()
+    return
+  }
   const ad = kind === 'ad_view' || kind === 'ad_click'
   const source = ad
     ? "SELECT ?, ?, id, 1 FROM ads WHERE id = ? AND active = 1 AND ? BETWEEN start AND COALESCE(NULLIF(end, ''), '9999-12-31')"

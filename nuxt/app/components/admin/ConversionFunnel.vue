@@ -23,6 +23,9 @@ const totals = computed(() => [
   ['确认付款', data.value?.paid.reduce((sum, row) => sum + row.n, 0)],
   ['实收金额', data.value?.paid.map(row => row.currency.toUpperCase() + ' ' + (row.cents / 100).toFixed(2)).join(' · ') || '—'],
 ])
+const productClicks = computed(() => (data.value?.events ?? [])
+  .filter(row => row.kind === 'product_click').sort((a, b) => b.n - a.n))
+
 function count(kind: string, segment: string) {
   return data.value?.events.find(row => row.kind === kind && row.segment === segment)?.n ?? 0
 }
@@ -72,6 +75,11 @@ function count(kind: string, segment: string) {
             </tr>
           </tbody>
         </table>
+      </div>
+      <h3 class="font-medium">产品官网及商店点击</h3>
+      <p v-if="!productClicks.length" class="text-sm text-muted-foreground">本期暂无从详情页前往官网或商店的点击。</p>
+      <div v-for="row in productClicks" :key="row.segment" class="flex justify-between gap-2 border-t py-2 text-sm">
+        <span class="break-all">{{ row.segment }}</span><span>{{ row.n }}</span>
       </div>
       <h3 class="font-medium">广告效果</h3>
       <p v-if="!data.ads.length" class="text-sm text-muted-foreground">本期暂无广告展示或点击记录。</p>

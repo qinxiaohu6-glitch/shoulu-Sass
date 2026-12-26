@@ -29,7 +29,7 @@ type SeoInput = {
   /** 'article' for tool detail pages, 'website' for everything else. */
   type?: 'website' | 'article'
   /** Absolute or root-relative image; defaults to the locale's OG card. */
-  image?: string
+  image?: MaybeRefOrGetter<string | undefined>
   /**
    * Whether this page exists in both languages. Defaults to `true`, which is
    * right for every page whose copy is written twice.
@@ -78,7 +78,7 @@ export function useSeo(input: SeoInput) {
   // There are two hand-made OG cards in /assets/img/brand, one per language,
   // so a shared link previews in the reader's language.
   const image = computed(() => {
-    const raw = input.image || `/assets/img/brand/og-${isZh.value ? 'zh' : 'en'}.jpg?v=dirtool`
+    const raw = toValue(input.image) || `/assets/img/brand/og-${isZh.value ? 'zh' : 'en'}.jpg?v=dirtool`
     return raw.startsWith('http') ? raw : `${SITE}${raw}`
   })
 

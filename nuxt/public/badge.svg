@@ -1,4 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="220" height="48" viewBox="0 0 220 48" role="img" aria-label="Listed on DirTool">
-  <rect width="220" height="48" rx="8" fill="#1c1408"/>
-  <text x="16" y="30" fill="#f8f1e3" font-family="Georgia, serif" font-size="16">Listed on DirTool</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 48" width="180" height="48" role="img" aria-label="Listed on DirTool">
+<rect x=".5" y=".5" width="179" height="47" rx="10" fill="#fffaf3" stroke="#baaa99"/>
+<g transform="translate(9 6) scale(.5625)"><rect width="64" height="64" rx="15" fill="#be430d"/>
+<path fill="#fff8e9" d="M53 10c-1 12-7 23-17 30l-1 9-7 6-2-13-6-6-12-2 6-7 10-1C31 16 42 11 53 10Z"/>
+<circle cx="40" cy="23" r="4.5" fill="#be430d"/>
+<path fill="#ffd58e" d="m18 39 6 6-14 10z"/></g>
+<g font-family="system-ui, sans-serif" fill="#342318"><text x="55" y="18" font-size="10" letter-spacing="1.2">LISTED ON</text>
+<text x="54" y="37" font-size="20" font-weight="700">DirTool</text></g>
+<path d="m151 27 10-10m-8 0h8v8" fill="none" stroke="#ab430e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>

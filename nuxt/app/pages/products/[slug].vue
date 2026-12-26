@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { productShareImage } from '~~/shared/utils/product-share'
 import type { SectionTabItem } from '~/utils/directory-ui'
 import type { Tool } from '~~/shared/types/catalog'
 import { hasChineseCopy } from '~~/shared/utils/catalog'
@@ -214,6 +215,7 @@ const { canonical: canonicalPath } = useSeo({
   title: computed(() => `${listingDocumentTitle(tool.value!.name, tool.value!.short, 50)} | DirTool`),
   description,
   type: 'article',
+  image: () => productShareImage('products', slug.value) || tool.value?.logo,
   // Advertise only a reviewed translation that still matches the publisher.
   zhTwin: computed(() => Boolean(tool.value && translatedProducts.has(tool.value.slug) && hasChineseCopy(tool.value))),
 })
@@ -322,7 +324,7 @@ useHead({
             </div>
           </div>
           <div class="profile-actions">
-            <a v-if="tool.url" class="visit-site" :href="withDirectoryUtm(tool.url)" target="_blank"
+            <a v-if="tool.url" class="visit-site" :data-product-click="slug" :href="withDirectoryUtm(tool.url)" target="_blank"
               :rel="outboundRel(tool.follow, tool.is_paid)">
               {{ t('directory.visit_website') }} <Icon name="arrow-up-right" :size="17" />
             </a>

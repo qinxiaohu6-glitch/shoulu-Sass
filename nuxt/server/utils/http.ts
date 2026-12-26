@@ -17,6 +17,10 @@ export const SUBMIT_ERRORS: Record<string, ErrorCopy> = {
     zh: '这个网址看起来不对，试试 https://your-site.com',
     en: 'That does not look like a URL. Try https://your-site.com',
   },
+  personal_daily_limit: { status: 429, zh: '今天已使用 3 个普通免费名额。可验证徽章、选择付费或明天再来。', en: 'Daily personal limit reached. Verify a badge, choose Fast-Track or return tomorrow.' },
+  global_daily_limit: { status: 429, zh: '今日普通免费名额已满。可验证徽章、选择付费或明天再来。', en: 'Today’s ten standard slots have been taken. Verify a badge, choose Fast-Track or return tomorrow.' },
+  badge_missing: { status: 422, zh: '未能验证徽章，请检查安装页后重试。', en: 'Could not verify the badge. Check the installation page and retry.' },
+  email_unverified: { status: 401, zh: '请重新登录以验证邮箱。', en: 'Sign in again to verify your email.' },
   required: { status: 400, zh: '必填项还没填。', en: 'A required field is empty.' },
   too_short: { status: 400, zh: '写得再具体一点。', en: 'That is a little too short.' },
   no_links: {
@@ -166,6 +170,7 @@ export function sendSubmitError(event: H3Event, err: unknown) {
   return {
     ok: false,
     reason: code,
+    code,
     field: (err as { field?: string } | null)?.field ?? null,
     message_zh: copy.zh,
     message_en: copy.en,

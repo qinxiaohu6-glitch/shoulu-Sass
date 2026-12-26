@@ -72,6 +72,8 @@ export async function serve(
     if (await limited(env.METRICS_LIMIT, ip)) return new Response(null, { status: 204 })
     return render(req)
   }
+  if (req.method === 'POST' && url.pathname === '/api/listing-badge'
+    && await limited(env.SCRIPT_LIMIT, ip)) return slowDown(60)
   const head = req.method === 'HEAD'
   if ((!head && req.method !== 'GET') || url.origin !== 'https://dirtool.com') return render(req)
 

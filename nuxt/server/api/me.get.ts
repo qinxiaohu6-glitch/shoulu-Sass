@@ -18,6 +18,6 @@ export default defineEventHandler(async (event) => {
   if (!me) return { ok: true, user: null }
   return {
     ok: true,
-    user: { email: me.email, name: me.name ?? '', picture: me.picture ?? '' },
+    user: { verifiedEmail: me.verifiedEmail, email: me.email, name: me.name ?? '', picture: me.picture ?? '' },
   }
 })

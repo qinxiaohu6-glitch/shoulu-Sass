@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { productShareImage } from '~~/shared/utils/product-share'
 import type { AppPlatform, AppStoreInfo } from '~~/shared/types/app-store'
 import type { Tool } from '~~/shared/types/catalog'
 import { publicOffer } from '~~/shared/utils/seo-index'
@@ -45,6 +46,7 @@ const { canonical } = useSeo({
   title: computed(() => `${app.value.name} · ${operatingSystems.value || pick('应用', 'App')} | DirTool`),
   description: computed(() => [app.value.short, operatingSystems.value, app.value.maker].filter(Boolean).join(' · ').slice(0, 165)),
   type: 'article',
+  image: () => productShareImage('apps', slug.value) || app.value.logo,
   zhTwin: false,
 })
 
@@ -109,7 +111,7 @@ useHead({
           <a
             v-for="store in stores"
             :key="store.platform"
-            :href="store.storeUrl"
+            :href="store.storeUrl" :data-product-click="slug"
             target="_blank"
             :rel="outboundRel(app.follow, app.is_paid)"
             class="inline-flex h-9 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"

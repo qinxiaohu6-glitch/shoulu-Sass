@@ -48,6 +48,7 @@ type Row = {
   maker: string
   logo: string
   long_desc: string
+  intake?: string
   plan: string
   slot: string
   status: 'pending' | 'approved' | 'rejected'
@@ -98,6 +99,7 @@ const COPY = {
   status_rejected: { zh: '已拒绝', en: 'Rejected' },
   status_awaiting_payment: { zh: '待收款', en: 'Awaiting payment' },
   col_name: { zh: '应用', en: 'Tool' },
+  badge_priority: { zh: '徽章优先', en: 'Badge priority' },
   col_plan: { zh: '方案', en: 'Plan' },
   col_status: { zh: '状态', en: 'Status' },
   col_email: { zh: '邮箱', en: 'Email' },
@@ -490,6 +492,7 @@ function confirmPayment() {
 
           <template #cell-plan="{ row }">
             <UiBadge variant="outline">{{ row.plan }}</UiBadge>
+            <UiBadge v-if="row.intake === 'badge'" variant="secondary">{{ c('badge_priority') }}</UiBadge>
           </template>
 
           <template #cell-status="{ row }">

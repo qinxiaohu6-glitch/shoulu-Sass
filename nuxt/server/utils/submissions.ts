@@ -52,8 +52,8 @@ import type { AppStoreInfo } from '../../shared/types/app-store.ts'
    ------------------------------------------------------------------------- */
 
 const MAX_SUBMISSIONS = 20_000
-const PER_IP_HOUR = 5
-const PER_IP_DAY = 20
+
+
 
 const MAX_TAGS = 4
 
@@ -433,6 +433,7 @@ export type SubmissionRow = {
   ip_hash: string
   owner_sub: string
   owner_email: string
+  intake?: string
   /**
    * Owner's link choice for an unpaid row: `dofollow`, `nofollow`, or `''`
    * for the default (nofollow). Absent on a database that has not added the
@@ -497,6 +498,8 @@ async function uniqueSlug(db: Db, name: string, domain: string, identityFallback
 }
 
 export type CreateOptions = {
+  badge?: boolean
+  admin?: boolean
   ipHash?: string
   owner?: { sub?: string; email?: string } | null
 }
@@ -524,40 +527,18 @@ export async function createSubmission(
       .first<{ id: string }>()
     if (live) throw new SubmissionError('duplicate', 'url', live.id)
   } else {
-    const { results } = await db
-      .prepare("SELECT id, app_stores FROM submissions WHERE listing_type = 'app' AND status IN ('pending','approved')")
-      .all<{ id: string; app_stores: string }>()
-    const identities = new Set(body.app_stores.map((store) => `${store.platform}:${store.appId}`))
-    for (const existing of results) {
-      try {
-        const stores = JSON.parse(existing.app_stores || '[]') as { platform?: string; appId?: string }[]
-        if (stores.some((store) => identities.has(`${store.platform}:${store.appId}`))) {
-          throw new SubmissionError('duplicate_app', 'app_stores', existing.id)
-        }
-      } catch (error) {
-        if (error instanceof SubmissionError) throw error
-        // A malformed legacy JSON field cannot block a new listing.
-      }
+    for (const store of body.app_stores) {
+      const live = await db.prepare(`SELECT s.id FROM submission_store_identity i JOIN submissions s ON s.id=i.submission_id
+        WHERE i.platform=? AND i.app_id=? AND s.status IN ('pending','approved') LIMIT 1`)
+        .bind(store.platform, store.appId).first<{ id: string }>()
+      if (live) throw new SubmissionError('duplicate_app', 'app_stores', live.id)
     }
   }
-
-  const ipHash = opts.ipHash ?? ''
-  if (ipHash) {
-    const now = Math.floor(Date.now() / 1000)
-    const hour = await db
-      .prepare('SELECT COUNT(*) AS n FROM submissions WHERE ip_hash = ? AND created_at > ?')
-      .bind(ipHash, now - 3600)
-      .first<{ n: number }>()
-    const day = await db
-      .prepare('SELECT COUNT(*) AS n FROM submissions WHERE ip_hash = ? AND created_at > ?')
-      .bind(ipHash, now - 86_400)
-      .first<{ n: number }>()
-    if ((hour?.n ?? 0) >= PER_IP_HOUR) throw new SubmissionError('rate_limited', undefined, 'hour')
-    if ((day?.n ?? 0) >= PER_IP_DAY) throw new SubmissionError('rate_limited', undefined, 'day')
+  const intake = opts.admin ? 'owner' : isPaidPlan(body.plan) ? 'paid' : opts.badge ? 'badge' : 'standard'
+  if (intake === 'standard') {
+    const total = await db.prepare('SELECT COUNT(*) AS n FROM submissions').first<{ n: number }>()
+    if ((total?.n ?? 0) >= MAX_SUBMISSIONS) throw new SubmissionError('closed')
   }
-
-  const total = await db.prepare('SELECT COUNT(*) AS n FROM submissions').first<{ n: number }>()
-  if ((total?.n ?? 0) >= MAX_SUBMISSIONS) throw new SubmissionError('closed')
 
   const now = Math.floor(Date.now() / 1000)
   const primaryStore = body.app_stores[0]
@@ -576,8 +557,8 @@ export async function createSubmission(
           `INSERT INTO submissions (
              id, slug, listing_type, app_stores, url, domain, name, short, long_desc, category,
              tags, email, logo, maker, plan, slot, status, paid_at, payment_ref, awaiting_payment,
-             created_at, updated_at, reviewed_at, reviewer, notes, ip_hash, owner_sub, owner_email
-           ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',NULL,'',?,?,?,NULL,'','',?,?,?)`,
+             created_at, updated_at, reviewed_at, reviewer, notes, ip_hash, owner_sub, owner_email, intake
+           ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',NULL,'',?,?,?,NULL,'','',?,?,?,?)`,
         )
         .bind(
           id,
@@ -603,9 +584,10 @@ export async function createSubmission(
           isPaidPlan(body.plan) ? 1 : 0,
           now,
           now,
-          ipHash,
+          opts.ipHash ?? '',
           String(opts.owner?.sub ?? ''),
-          String(opts.owner?.email ?? ''),
+          String(opts.owner?.email ?? '').toLowerCase(),
+          intake,
         )
         .run()
 
@@ -630,7 +612,12 @@ export async function createSubmission(
     } catch (err) {
       // A primary-key collision on a 4-byte random id is unlikely but not
       // impossible; retrying is cheaper than a longer id.
-      if (attempt === 4) throw err
+      const message = String(err) + ' ' + String((err as Error)?.cause ?? '')
+      for (const code of ['global_daily_limit', 'personal_daily_limit', 'duplicate_app']) {
+        if (message.includes(code)) throw new SubmissionError(code)
+      }
+      if (message.includes('duplicate_website')) throw new SubmissionError('duplicate', 'url')
+      if (attempt === 4 || !message.includes('submissions.id')) throw err
     }
   }
   throw new SubmissionError('internal_error')
@@ -688,6 +675,7 @@ export function ownerRecord(row: SubmissionRow) {
 /** The admin queue needs the address to reply to, so it is a separate shape. */
 export function adminRecord(row: SubmissionRow) {
   return {
+    intake: row.intake ?? 'legacy',
     ...publicRecord(row),
     email: row.email,
     maker: row.maker,
@@ -978,9 +966,9 @@ export async function listSubmissions(
   const capped = Math.max(1, Math.min(500, limit))
   const stmt = status && (STATUSES as readonly string[]).includes(status)
     ? db
-        .prepare('SELECT * FROM submissions WHERE status = ? ORDER BY created_at DESC LIMIT ?')
+        .prepare("SELECT * FROM submissions WHERE status = ? ORDER BY CASE WHEN status='pending' AND intake='badge' THEN 0 ELSE 1 END, created_at DESC LIMIT ?")
         .bind(status, capped)
-    : db.prepare('SELECT * FROM submissions ORDER BY created_at DESC LIMIT ?').bind(capped)
+    : db.prepare("SELECT * FROM submissions ORDER BY CASE WHEN status='pending' AND intake='badge' THEN 0 ELSE 1 END, created_at DESC LIMIT ?").bind(capped)
   const res = await stmt.all<SubmissionRow>()
   return res.results
 }

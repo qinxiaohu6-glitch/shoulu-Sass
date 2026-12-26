@@ -8,6 +8,7 @@
  */
 
 export type SessionUser = {
+  verifiedEmail?: boolean
   email: string
   name: string
   picture: string

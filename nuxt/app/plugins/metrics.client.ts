@@ -41,5 +41,7 @@ export default defineNuxtPlugin(nuxt => {
     if (!event.isTrusted || !eligible() || !(event.target instanceof Element)) return
     const id = event.target.closest('[data-dirtool-ad]')?.getAttribute('data-dirtool-ad')
     if (id) recordMetric('ad_click', id)
+    const slug = event.target.closest('a[data-product-click]')?.getAttribute('data-product-click')
+    if (slug) recordMetric('product_click', slug)
   }, true)
 })

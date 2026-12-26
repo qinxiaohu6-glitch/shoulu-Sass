@@ -19,6 +19,7 @@ export type Session = {
   email: string
   name?: string
   picture?: string
+  verifiedEmail?: boolean
   exp: number
 }
 
@@ -43,6 +44,7 @@ export async function createSessionToken(
     sub: String(user.sub),
     email: String(user.email || '').toLowerCase(),
     name: user.name ?? '',
+    verifiedEmail: true,
     picture: user.picture ?? '',
     exp: Math.floor(now / 1000) + MAX_AGE,
   })
@@ -60,6 +62,7 @@ export async function readSession(event: H3Event): Promise<Session | null> {
     name: String(data.name ?? ''),
     picture: String(data.picture ?? ''),
     exp: data.exp,
+    verifiedEmail: data.verifiedEmail === true,
   }
 }
 

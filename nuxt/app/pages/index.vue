@@ -44,6 +44,8 @@ const all = computed(() =>
   mergeDirectory(orderedTools(lang.value, overrides.value), submitted.value, overrides.value),
 )
 
+const sampleListing = computed(() => all.value.find(t => t.slug === 'unionuser') ?? all.value[0])
+
 /** The app slot is deliberately separate from the ranked product feed and ad rows. */
 const homeApps = computed(() => submittedApps.value.slice(0, 3))
 const billboardKeys = computed(
@@ -486,6 +488,12 @@ useHead({ script: schemaScripts })
           </button>
         </div>
       </section>
+      <NuxtLink v-if="sampleListing" class="sample-listing" :to="localePath('/products/' + sampleListing.slug)">
+        <span class="text-xs text-muted-foreground">{{ pick('产品页实览', 'Product page preview') }}</span>
+        <strong>{{ sampleListing.name }}</strong>
+        <span>{{ sampleListing.short }}</span>
+        <span class="text-sm font-medium">{{ pick('查看完整产品页', 'Explore the full listing') }} ↗</span>
+      </NuxtLink>
       <HomeAppAdCard v-if="bookedApp" class="app-hero-mobile" variant="hero" :ad="bookedApp" />
       <BillboardRail v-if="liveBillboards.length" class="bb-rail--stack" :cells="liveBillboards" :product-slugs="billboardProductSlugs" side="stack" />
 
@@ -698,6 +706,7 @@ useHead({ script: schemaScripts })
 .fast-card a,.hero-launch__btn,.rail-rate b { display: flex; gap: 6px; align-items: center; justify-content: center; border-radius: 8px; padding: 10px 14px; background: var(--ink); color: white; font-size: 13px; font-weight: 620; line-height: 1.3; }
 .fast-card a:hover,.hero-launch__btn:hover,.rail-ad:hover b { background: #323236; }
 .launch-main :deep(.ws) { border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 10px 0; margin-bottom: 10px; }
+.sample-listing { display: grid; gap: 4px; padding: 16px 18px; margin: 12px 0; border-inline-start: 3px solid #c85412; background: var(--muted); border-radius: 6px; overflow-wrap: anywhere; }
 .hero-launch { padding: 16px 18px 11px; border: var(--dots); border-radius: 13px; text-align: left; }
 .hero-launch__title { max-width: none; margin: 0; font-size: clamp(16px,1.4vw,20px); line-height: 1.32; letter-spacing: -.035em; font-weight: 710; text-wrap: balance; }
 .hero-launch__title span { display: block; }

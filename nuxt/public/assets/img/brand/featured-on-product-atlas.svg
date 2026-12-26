@@ -1,11 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="280" height="64" viewBox="0 0 280 64" role="img" aria-label="Featured on DirTool">
-  <title>Featured on DirTool</title>
-  <rect x="0.5" y="0.5" width="279" height="63" rx="12" fill="#14161a" stroke="#2a2d34"/>
-  <g fill="none" stroke="#e0b354" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M22 44V26l10 9 10-9v18"/>
-  </g>
-  <text x="52" y="27" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="1.6" fill="#e0b354">FEATURED ON</text>
-  <text x="52" y="45" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">DirTool</text>
-  <circle cx="255" cy="32" r="9" fill="none" stroke="#3a3f47" stroke-width="1.6"/>
-  <path d="M251 32.5l3 3 5-6" fill="none" stroke="#e0b354" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 48" width="180" height="48" role="img" aria-label="Listed on DirTool">
+<rect x=".5" y=".5" width="179" height="47" rx="10" fill="#fffaf3" stroke="#baaa99"/>
+<g transform="translate(9 6) scale(.5625)"><rect width="64" height="64" rx="15" fill="#be430d"/>
+<path fill="#fff8e9" d="M53 10c-1 12-7 23-17 30l-1 9-7 6-2-13-6-6-12-2 6-7 10-1C31 16 42 11 53 10Z"/>
+<circle cx="40" cy="23" r="4.5" fill="#be430d"/>
+<path fill="#ffd58e" d="m18 39 6 6-14 10z"/></g>
+<g font-family="system-ui, sans-serif" fill="#342318"><text x="55" y="18" font-size="10" letter-spacing="1.2">LISTED ON</text>
+<text x="54" y="37" font-size="20" font-weight="700">DirTool</text></g>
+<path d="m151 27 10-10m-8 0h8v8" fill="none" stroke="#ab430e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>

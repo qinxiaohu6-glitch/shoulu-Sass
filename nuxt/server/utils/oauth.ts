@@ -246,7 +246,7 @@ export function claimsFromIdToken(idToken: string, clientId: string): GoogleUser
   if (!ISSUERS.includes(String(claims.iss ?? ''))) throw new AuthError('issuer_mismatch')
   if (Number(claims.exp ?? 0) * 1000 <= Date.now()) throw new AuthError('token_expired')
   if (!claims.sub) throw new AuthError('no_subject')
-  if (claims.email && claims.email_verified === false) throw new AuthError('email_unverified')
+  if (!claims.email || claims.email_verified !== true) throw new AuthError('email_unverified')
 
   return {
     sub: String(claims.sub),

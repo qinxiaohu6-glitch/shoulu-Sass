@@ -19,6 +19,8 @@ import {
 } from '../utils/submissions'
 import { clientIp, hashIp, sendSubmitError } from '../utils/http'
 import { ownerInbox, sendMail, siteUrl, submissionInboxMail, submittedMail } from '../utils/mail'
+import { validBadgeProof } from '../utils/listing-badge'
+import { isAdmin } from '../utils/admin'
 import { readSession } from '../utils/session'
 import { submissionSessionOwner, payableDuplicateFor } from '~~/shared/utils/listing-desk'
 
@@ -35,14 +37,18 @@ import { submissionSessionOwner, payableDuplicateFor } from '~~/shared/utils/lis
  * The decision itself lives in `payableDuplicateFor` so it can be tested
  * without a session: ownership, payment state and a fee-bearing plan.
  */
-async function payableDuplicate(event: H3Event, err: SubmissionError) {
+async function existingReceipt(event: H3Event, err: SubmissionError, plan: unknown) {
   if ((err.code !== 'duplicate' && err.code !== 'duplicate_app') || !err.detail) return null
   const owner = submissionSessionOwner(await readSession(event))
   if (!owner) return null
 
   const db = await useDb(event)
   const existing = await getSubmission(db, err.detail)
-  if (!existing || existing.plan !== 'boost' || existing.status !== 'pending' || !payableDuplicateFor(existing, owner.sub, PAID_PLANS)) return null
+  if (plan === 'free' && existing?.plan === 'free' && existing.status === 'pending' && existing.owner_sub === owner.sub) {
+    setResponseStatus(event, 200)
+    return { ok: true, duplicate: true, id: existing.id, next: 'review' as const }
+  }
+  if (plan !== 'boost' || !existing || existing.plan !== 'boost' || existing.status !== 'pending' || !payableDuplicateFor(existing, owner.sub, PAID_PLANS)) return null
 
   setResponseStatus(event, 200)
   return { ok: true, duplicate: true, id: existing.id, next: 'paid' as const }
@@ -61,9 +67,16 @@ export default defineEventHandler(async (event) => {
     // review queue with rows that never appear under /api/admin/users. Existing
     // anonymous pending rows are left as they are — this does not delete or
     // backfill them.
-    const owner = submissionSessionOwner(await readSession(event))
+    const session = await readSession(event)
+    const owner = submissionSessionOwner(session)
     if (!owner) throw new SubmissionError('submit_signin_required')
+    if (!session?.verifiedEmail || !owner.email) throw new SubmissionError('email_unverified')
+    body.email = owner.email
+    const product = body.listing_type === 'app' ? body.app_stores?.[0]?.storeUrl : body.url
+    const badge = body.badge_proof ? await validBadgeProof(event, body.badge_proof, owner.sub, product).catch(() => false) : false
+    if (body.badge_proof && !badge) throw new SubmissionError('badge_missing')
     const row = await createSubmission(db, body, {
+      badge, admin: isAdmin(event),
       ipHash,
       owner,
     })
@@ -84,8 +97,8 @@ export default defineEventHandler(async (event) => {
     }
   } catch (err) {
     if (err instanceof SubmissionError) {
-      const payable = body.plan === 'boost' ? await payableDuplicate(event, err).catch(() => null) : null
-      if (payable) return payable
+      const receipt = await existingReceipt(event, err, body.plan).catch(() => null)
+      if (receipt) return receipt
       return sendSubmitError(event, err)
     }
     console.error('[submit]', err)

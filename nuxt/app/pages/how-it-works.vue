@@ -38,7 +38,7 @@ useSeo({
       <li v-for="fact in facts" :key="fact">{{ fact }}</li>
     </ul>
     <p class="mt-8 text-sm">
-      <a class="underline" href="/badge.svg" download="product-atlas-badge.svg">
+      <a class="underline" href="/badge.svg" download="dirtool-badge.svg">
         {{ pick('下载可选徽章（SVG）', 'Download the optional badge (SVG)') }}
       </a>
     </p>

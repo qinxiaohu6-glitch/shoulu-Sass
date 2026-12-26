@@ -107,6 +107,12 @@ async function getLocal(): Promise<{ db: any; ready: boolean }> {
     }
   }
 
+  const intakeMigration = readFileSync(join(process.cwd(), 'server/database/migrations/2026-12-26-submission-intake.sql'), 'utf8')
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('submissions') WHERE name='intake'").get()) {
+    db.exec('BEGIN')
+    try { db.exec(intakeMigration); db.exec('COMMIT') } catch (error) { db.exec('ROLLBACK'); throw error }
+  }
+
   localHandle = { db, ready: true }
   return localHandle
 }

@@ -51,6 +51,7 @@ function schemaSql(includeLinkFollow = true): string {
 function openDb(includeLinkFollow = true) {
   const sqlite = new DatabaseSync(':memory:')
   sqlite.exec(schemaSql(includeLinkFollow))
+  sqlite.exec(readFileSync(join(here, '../database/migrations/2026-12-26-submission-intake.sql'), 'utf8'))
   sqlite.prepare('INSERT INTO dir_tool (slug, status, is_paid, updated_at) VALUES (?, ?, ?, ?)').run('peachchat', 'approved', 1, 1)
 
   function statement(sql: string, params: unknown[] = []) {

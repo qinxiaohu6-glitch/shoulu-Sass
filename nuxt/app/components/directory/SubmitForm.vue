@@ -61,7 +61,9 @@ const promoOn = computed(() => campaignActive())
 
 const { categories: liveCategories, tags: liveTags } = useDirectoryMeta()
 const payment = await usePayment()
-const { data: pendingFree } = await useFreeReviewCount()
+const { data: slots, refresh: refreshSlots } = await useFetch('/api/free-slots')
+const badgeLane = ref(false)
+const badgeProof = ref('')
 
 /**
  * Plans the form will submit. Standard, Featured and Pro stay in the price
@@ -108,9 +110,6 @@ const form = reactive({
   features: '',
   pricingLabel: '',
   pricingUrl: '',
-  // Receipts still go to an address the submitter types. The Google account
-  // is what owns the row; this field is where the mail is sent.
-  email: '',
   // Filled by the URL preview only. `submissions` already has both columns;
   // the form never sent them, so an approved listing had no logo and no maker
   // line while a curated one had both.
@@ -373,6 +372,10 @@ async function draftListing() {
       : t('dir.submit.error_invalid_url')
     return
   }
+  if (!isAppListing.value && appPlatformFromUrl(url)) {
+    await navigateTo(localePath({ path: '/apps/submit', query: { ...route.query, url, plan: plan.value } }))
+    return
+  }
   drafting.value = true
   error.value = ''
   fetchNote.value = ''
@@ -436,7 +439,8 @@ function stashDraft() {
       category: form.category,
       intro: form.intro,
       tags: form.tags,
-      email: form.email,
+      badgeLane: badgeLane.value,
+      features: form.features, pricingLabel: form.pricingLabel, pricingUrl: form.pricingUrl,
       logo: form.logo,
       maker: form.maker,
       appStores: appStores.value,
@@ -462,7 +466,10 @@ function restoreDraft() {
     form.category = String(data.category || '')
     form.intro = String(data.intro || '')
     form.tags = Array.isArray(data.tags) ? data.tags.map((tag) => String(tag)) : []
-    form.email = String(data.email || '')
+    badgeLane.value = Boolean(data.badgeLane)
+    form.features = String(data.features || '')
+    form.pricingLabel = String(data.pricingLabel || '')
+    form.pricingUrl = String(data.pricingUrl || '')
     form.logo = String(data.logo || '')
     form.maker = String(data.maker || '')
     if (props.listingType === 'app') {
@@ -662,20 +669,20 @@ async function submit() {
       return
     }
   }
-  // Every listing needs a reachable address: it is where the receipt, the
-  // review outcome and any refund go. Required on the free tier too, so nobody
-  // submits a listing that can never be answered.
-  if (!form.email.trim()) {
-    error.value = t('dir.submit.error_email_required')
-    return
-  }
-  // Sign-in comes before the logo check, not after it. The icon is uploaded
-  // from the browser and `/api/storage/upload-image` requires a session, so a
-  // guest has no way to fill that field — asking them for a logo they cannot
-  // provide would be a dead end in front of a sign-in they still have to do.
   if (!user.value) {
     stashDraft()
     await navigateTo(signInHref.value)
+    return
+  }
+  if (!user.value.verifiedEmail) {
+    stashDraft()
+    const { url, ...query } = route.query
+    const next = router.resolve({ path: route.path, query: { ...query, plan: plan.value } }).fullPath
+    await navigateTo('/auth/google/start?next=' + encodeURIComponent(next), { external: true })
+    return
+  }
+  if (isFreePlan.value && badgeLane.value && !badgeProof.value) {
+    error.value = pick('请先验证安装的徽章。', 'Verify the badge before submitting.')
     return
   }
   // The uploader may fill this in, and a preview can arrive from the URL scan.
@@ -717,7 +724,8 @@ async function submit() {
         long: form.intro,
         category: form.category,
         plan: selectedPlan.value,
-        email: form.email.trim(),
+        email: user.value.email,
+        badge_proof: isFreePlan.value && badgeLane.value ? badgeProof.value : undefined,
         locale: isZh.value ? 'zh' : 'en',
         // Filled by the URL preview; the API keeps only tags the catalogue
         // already knows, so an unknown word is dropped rather than invented.
@@ -755,6 +763,7 @@ async function submit() {
     done.value = { id: res.id, paid }
   } catch (err) {
     const data = (err as { data?: { message_zh?: string; message_en?: string; code?: string } })?.data
+    if (data?.code?.endsWith('daily_limit')) { stashDraft(); void refreshSlots() }
     error.value =
       (isZh.value ? data?.message_zh : data?.message_en) || mapError(data?.code)
   } finally {
@@ -781,7 +790,8 @@ function reset() {
   form.features = ''
   form.pricingLabel = ''
   form.pricingUrl = ''
-  form.email = ''
+  badgeLane.value = false
+  badgeProof.value = ''
   form.logo = ''
   form.maker = ''
   appStores.value = []
@@ -798,6 +808,10 @@ function reset() {
 </script>
 
 <template>
+  <p v-if="slots && !done" class="mb-4 text-sm" role="status">{{ pick(
+    `普通免费名额：今天剩余 ${slots.remaining}/10，每人每天最多 3 款。北京时间零点重置。付费及已验证徽章投稿不限量。`,
+    `Standard submissions: ${slots.remaining} of 10 available today, up to 3 per developer. Resets at midnight Beijing time. Paid and verified-badge submissions are unlimited.`,
+  ) }}</p>
   <div v-if="!drafted && bundleStart" class="mb-6 max-w-3xl">
     <DirectoryLaunchBundle v-model="bundleStart" />
   </div>
@@ -1081,7 +1095,7 @@ function reset() {
           </article>
         </div>
       </section>
-      <section class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <section class="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(240px,32%)] lg:gap-8">
         <div class="space-y-5">
           <div class="space-y-2">
             <label for="tool-name" class="text-sm leading-none font-medium">
@@ -1271,18 +1285,8 @@ function reset() {
           </div>
 
           <div class="space-y-2">
-            <label for="tool-email" class="text-sm leading-none font-medium">
-              {{ t('dir.submit.field_email') }}
-              <span class="text-destructive" aria-hidden="true">*</span>
-            </label>
-            <input
-              id="tool-email"
-              v-model="form.email"
-              type="email"
-              required
-              :placeholder="t('dir.submit.field_email_ph')"
-              class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
+            <p class="text-sm font-medium">{{ pick('投稿联系邮箱', 'Submission email') }}</p>
+            <p class="break-all text-sm">{{ user?.verifiedEmail ? user.email : pick('登录后使用已验证的 Google 邮箱接收回执。', 'Sign in to use your verified Google email for receipts.') }}</p>
           </div>
         </div>
 
@@ -1355,9 +1359,6 @@ function reset() {
 
       <section class="mt-10">
         <h2 class="mb-2 text-lg font-semibold">{{ pick('何时上线？', 'When should your listing go live?') }}</h2>
-        <p v-if="pendingFree" class="mb-4 text-sm text-muted-foreground">
-          {{ pick(`目前有 ${pendingFree} 个免费提交等待审核。选择立即上线可跳过审核队列。`, `${pendingFree} free submissions are awaiting review. Choose Fast-Track to publish immediately after payment.`) }}
-        </p>
         <div
           v-if="requestedTier && plan === requestedPlan && !isFreePlan && !bundleStart"
           class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm"
@@ -1372,6 +1373,16 @@ function reset() {
           </button>
         </div>
         <DirectoryListingChoices v-model="plan" :options="planOptions" />
+        <div v-if="isFreePlan" class="mt-3">
+          <label class="flex items-start gap-2"><input v-model="badgeLane" type="checkbox" class="mt-1">
+            {{ pick('使用官网徽章，免费优先审核', 'Use a website badge for free priority review') }}
+          </label>
+          <NuxtLink v-if="badgeLane && !user" :to="signInHref" class="mt-2 inline-block underline" @click="stashDraft">
+            {{ pick('登录以安装徽章', 'Sign in to install your badge') }}
+          </NuxtLink>
+          <DirectoryListingBadgeInstall v-if="badgeLane" v-model="badgeProof"
+            :product="isAppListing ? currentAppStores[0]?.storeUrl || '' : form.website" :authenticated="!!user?.verifiedEmail" :app="isAppListing" />
+        </div>
         <DirectoryLaunchBundle v-if="plan === 'boost'" v-model="bundleStart" />
         <p v-if="promoOn" class="mt-3 text-xs text-muted-foreground">
           {{ pick(`黑五优惠截止 ${deadline} Asia/Shanghai。`, `Black Friday pricing ends ${deadline} Asia/Shanghai.`) }}
