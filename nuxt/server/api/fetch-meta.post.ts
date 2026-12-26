@@ -15,6 +15,8 @@
  * where this runs in production; the checks here are the belt to that braces.
  */
 
+import { listedPath } from '../utils/submissions'
+import { useDb } from '../utils/db'
 import { listingTopics } from '../utils/listing-topics'
 import { publicProductName } from '~~/shared/utils/public-name'
 
@@ -98,6 +100,8 @@ export default defineEventHandler(async (event) => {
     return { ok: false, error: 'invalid_url' }
   }
 
+  const existing = await listedPath(await useDb(event), target.href)
+  if (existing) return { ok: false, existing }
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 5000)
 
@@ -144,11 +148,17 @@ export default defineEventHandler(async (event) => {
       ),
     )
 
-    const short = collapse(
+    const description = collapse(
       metaContent(html, 'og:description') ||
         metaContent(html, 'description') ||
         metaContent(html, 'twitter:description'),
-    ).slice(0, 200)
+    )
+    const short = description.slice(0, 200)
+    // Keep a paragraph from the page when it supplies a fuller product description.
+    const paragraph = [...html.matchAll(/<p\b[^>]*>([^<]{120,1200})<\/p>/gi)]
+      .map(match => collapse(decodeEntities(match[1] || '')))
+      .find(text => !/cookies?|privacy policy|all rights reserved|https?:\/\//i.test(text))
+    const long = description.length >= 120 ? description : paragraph || ''
 
     // Icon: prefer the apple-touch-icon (usually a real 180px PNG), then the
     // first rel=icon, then /favicon.ico.
@@ -165,7 +175,7 @@ export default defineEventHandler(async (event) => {
       logo = ''
     }
 
-    return { ok: true, name, short, logo, ...listingTopics(`${name} ${titleTag} ${short}`) }
+    return { ok: true, name, short, long, logo, ...listingTopics(`${name} ${titleTag} ${short}`) }
   } catch (err) {
     // A timeout and a dead host look the same to the form: it falls back to
     // manual entry either way, so no need to distinguish.

@@ -89,7 +89,7 @@ useSeo({
           {{ pick('发现 iOS、Android 与 Mac 应用。商店公开资料可自动导入，发布前由本站审核。', 'Discover apps for iOS, Android and Mac. Public store details can be imported, then reviewed before listing.') }}
         </p>
       </div>
-      <NuxtLink :to="localePath('/apps/submit')" class="inline-flex h-9 items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/90">
+      <NuxtLink :to="localePath('/submit')" class="inline-flex h-9 items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/90">
         {{ pick('提交应用', 'Submit an app') }}
       </NuxtLink>
     </header>
@@ -115,7 +115,7 @@ useSeo({
 
     <div v-if="!items.length" class="rounded-xl border border-dashed border-border py-16 text-center">
       <p class="text-sm text-muted-foreground">{{ pick('这个平台暂时还没有已审核的应用。', 'No reviewed apps on this platform yet.') }}</p>
-      <NuxtLink :to="localePath('/apps/submit')" class="mt-3 inline-flex text-sm font-medium text-primary underline underline-offset-4">
+      <NuxtLink :to="localePath('/submit')" class="mt-3 inline-flex text-sm font-medium text-primary underline underline-offset-4">
         {{ pick('提交第一个应用', 'Submit the first app') }}
       </NuxtLink>
     </div>

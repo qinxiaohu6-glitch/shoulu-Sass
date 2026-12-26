@@ -79,7 +79,7 @@ function formatBytes(value: unknown): string {
 
 function appleInfo(raw: Record<string, unknown>, parsed: ParsedStoreUrl): AppStoreInfo {
   const info = emptyStoreInfo(parsed)
-  info.platform = parsed.platform
+  info.platform = raw.kind === 'mac-software' ? 'macos' : parsed.platform
   info.name = cleanText(raw.trackName, 180)
   info.developer = cleanText(raw.artistName, 120)
   info.description = cleanText(cleanStoreDescription(raw.description), MAX_DESCRIPTION)
@@ -384,6 +384,7 @@ async function applePage(parsed: ParsedStoreUrl): Promise<AppStoreInfo> {
     item['@type'] === 'SoftwareApplication' || item['@type'] === 'MobileApplication')
   if (!app || !firstText(app.name)) throw new AppStoreError('metadata_unavailable', 502)
   const info = emptyStoreInfo(parsed)
+  if (/mac\s?os/i.test(firstText(app.operatingSystem))) info.platform = 'macos'
   info.name = cleanText(app.name, 180)
   info.developer = cleanText(firstText(app.author), 120)
   info.description = cleanText(cleanStoreDescription(app.description), MAX_DESCRIPTION)

@@ -42,7 +42,7 @@ export function parseAppStoreUrl(raw: unknown, requested?: unknown): ParsedStore
     if (platformHint === 'android') throw new AppStoreError('platform_mismatch')
     const country = url.pathname.match(/^\/([a-z]{2})(?:\/|$)/i)?.[1]?.toLowerCase() || 'us'
     const hinted = platformHint as AppPlatform | ''
-    const platform = hinted === 'macos'
+    const platform = hinted === 'macos' || url.searchParams.get('mt') === '12' || url.searchParams.get('platform') === 'mac'
       ? 'macos'
       : /\/(?:mac|macos)(?:\/|$)/i.test(url.pathname)
         ? 'macos'

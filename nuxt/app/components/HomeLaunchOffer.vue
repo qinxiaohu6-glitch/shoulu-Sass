@@ -15,7 +15,6 @@ const loading = ref(false)
 const failed = ref(false)
 const weeks = ref<string[]>([])
 const week = ref('')
-const app = ref(false)
 const countdown = computed(() => offerCountdown(now.value))
 const units = computed(() => pick(['天', '时', '分', '秒'], ['d', 'h', 'm', 's']))
 const benefits = computed(() => [
@@ -62,7 +61,7 @@ async function proceed() {
   if (loading.value || !weeks.value.includes(week.value)) return
   homeBooking.value = week.value
   close()
-  await navigateTo({ path: localePath(app.value ? '/apps/submit' : '/submit'), query: { plan: 'boost' } })
+  await navigateTo({ path: localePath('/submit'), query: { plan: 'boost' } })
 }
 
 // Navigation timing describes the initial document, not later in-app routes.
@@ -129,16 +128,12 @@ defineExpose({ show })
       <div v-else class="offer-choose">
         <p v-if="loading" role="status">{{ pick('正在查询可订档期…', 'Checking available weeks…') }}</p>
         <template v-else-if="weeks.length">
-          <div class="offer-types">
-            <button type="button" :aria-pressed="!app" @click="app = false">{{ pick('网站 / SaaS', 'Website / SaaS') }}</button>
-            <button type="button" :aria-pressed="app" @click="app = true">{{ pick('移动 / Mac 应用', 'Mobile / Mac app') }}</button>
-          </div>
           <label for="offer-week">{{ pick('侧栏广告档期', 'Sidebar week') }}</label>
           <select id="offer-week" v-model="week">
             <option v-for="date in weeks" :key="date" :value="date">{{ sidebarPeriod(date, isZh) }}</option>
           </select>
           <button class="offer-primary" type="button" @click="proceed">
-            {{ app ? pick('提交应用', 'Submit my app') : pick('提交产品', 'Submit my product') }} <span aria-hidden="true">→</span>
+            {{ pick('提交产品', 'Submit my product') }} <span aria-hidden="true">→</span>
           </button>
         </template>
         <template v-else>
@@ -202,9 +197,6 @@ defineExpose({ show })
 .offer-footer button,.offer-footer a { padding: 4px; text-decoration: none; }
 .offer-footer button:hover,.offer-footer a:hover { text-decoration: underline; }
 .offer-choose { display: grid; gap: 10px; font-size: 14px; }
-.offer-types { display: flex; border: 1px solid #ddd; border-radius: 12px; padding: 3px; }
-.offer-types button { flex: 1; padding: 9px 4px; border-radius: 9px; font-size: 13px; }
-.offer-types [aria-pressed=true] { background: #ffe8d6; font-weight: 650; color: #8b3300; }
 .offer-choose select { border-radius: 10px; border: 1px solid #ccc; background: white; color: #171719; font-size: 16px; padding: 10px; min-width: 0; }
 @media (max-width: 425px) {
   .offer-body { padding: 31px 19px 19px; }

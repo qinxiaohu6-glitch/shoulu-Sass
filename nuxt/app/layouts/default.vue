@@ -73,7 +73,6 @@ const navGroups = computed(() => [
     label: pick('更多', 'More'),
     items: [
       { label: pick('提交产品', 'Submit a product'), to: '/submit', icon: 'plus' },
-      { label: pick('提交应用', 'Submit an app'), to: '/apps/submit', icon: 'plus' },
       { label: pick('我的提交', 'My submissions'), to: '/settings/submissions', icon: 'inbox' },
     ],
   },
@@ -199,7 +198,6 @@ const footerCols = computed<{ title: string; links: FooterLink[] }[]>(() => [
       { label: pick('投放', 'Advertise'), to: '/advertise' },
       { label: pick('目录数字', 'Directory numbers'), to: '/stats' },
       { label: pick('提交产品', 'Submit a product'), to: '/submit' },
-      { label: pick('提交应用', 'Submit an app'), to: '/apps/submit' },
       { label: pick('我的提交', 'My submissions'), to: '/settings/submissions' },
       // Rules and FAQ come before the legal pages: they are what a seller reads
       // before paying, and both answer questions the policies only define.
@@ -610,6 +608,10 @@ watch(() => route.fullPath, () => {
 
 <style scoped>
 @media (max-width: 480px) {
+  .topbar-user b, .topbar-user > .ic { display: none; }
+  .topbar-user { padding: 4px; }
+  .topbar__inner { gap: 4px; padding-inline: 8px; }
+  .topbar__actions { gap: 4px; }
   .topbar__search-wrap { flex: 0 0 36px; margin-left: auto; }
   .search-trigger { justify-content: center; padding: 0; }
   .search-trigger span { display: none; }

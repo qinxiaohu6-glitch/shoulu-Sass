@@ -14,7 +14,7 @@ const groups = computed(() => [
   { title: pick('本周热门', 'Trending this week'), tools: props.topPicks, icon: 'activity' },
 ].filter(group => group.tools.length))
 const dark = ref(true)
-const badge = computed(() => dark.value ? '/listed-dark.svg' : '/listed-light.svg')
+const badge = computed(() => dark.value ? '/listed-dark.svg?v=rocket' : '/listed-light.svg?v=rocket')
 const embed = computed(() => '<a href="' + props.pageUrl + '" target="_blank" rel="noopener"><img src="' +
   SCHEMA_SITE + badge.value + '" alt="Listed on DirTool" width="172" height="54"></a>')
 </script>

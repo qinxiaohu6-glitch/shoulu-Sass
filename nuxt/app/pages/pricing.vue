@@ -319,8 +319,7 @@ useHead({
               <p class="mt-1 text-xs">{{ pick('北京时间 2027 年 1 月 1 日零点结束', 'Ends Jan 1, 2027 at 00:00 UTC+8') }}</p>
             </div>
             <div class="flex gap-4 font-semibold underline">
-              <NuxtLink :to="submitTo('boost')">{{ pick('提交网站', 'Website') }} ↗</NuxtLink>
-              <NuxtLink :to="localePath('/apps/submit') + '?plan=boost'">{{ pick('提交应用', 'App') }} ↗</NuxtLink>
+              <NuxtLink :to="submitTo('boost')">{{ pick('提交产品', 'Submit a product') }} ↗</NuxtLink>
             </div>
           </div>
         </section>

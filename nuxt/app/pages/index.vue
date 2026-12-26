@@ -319,9 +319,7 @@ function launchFromHero(plan: 'free' | 'boost' = 'boost') {
     // Validate before navigating so garbage never reaches the draft step.
     const parsed = new URL(value)
     if (!parsed.hostname.includes('.')) throw new Error('bad host')
-    const app = ['play.google.com', 'apps.apple.com', 'itunes.apple.com'].includes(parsed.hostname)
-    const to = app ? `${localePath('/apps/submit')}?plan=${plan}` : target
-    navigateTo(`${to}&url=${encodeURIComponent(parsed.toString())}`)
+    navigateTo(`${target}&url=${encodeURIComponent(parsed.toString())}`)
   } catch {
     navigateTo(target)
   }
@@ -371,7 +369,6 @@ const navigation = computed(() => [
   ] },
   { title: pick('我的工作区', 'Your workspace'), items: [
     { path: '/submit', icon: 'plus', label: pick('提交产品', 'Submit a product') },
-    { path: '/apps/submit', icon: 'upload', label: pick('提交应用', 'Submit an app') },
     { path: '/settings/submissions', icon: 'inbox', label: pick('我的提交', 'My submissions') },
   ] },
 ])

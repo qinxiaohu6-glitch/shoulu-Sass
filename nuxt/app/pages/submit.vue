@@ -2,8 +2,6 @@
 import { effectiveQuote } from '~~/shared/utils/pricing-effective'
 
 const { pick } = useLang()
-const localePath = useLocalePath()
-const route = useRoute()
 const price = computed(() => effectiveQuote('listing', 'boost').priceLabel)
 const title = computed(() => pick('提交 AI 工具或软件产品', 'Submit Your AI Tool or Software Product'))
 useSeo({
@@ -21,13 +19,10 @@ useSeo({
       <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ title }}</h1>
       <p class="mt-3 text-base text-muted-foreground">
         {{ pick(
-          '输入网址生成草稿。核对名称、简介和图标，选择免费审核或极速收录。',
-          'Enter your website to draft your listing. Review the name, description and icon, then choose free review or instant publishing.',
+          '粘贴产品官网或应用商店链接。DirTool 会自动识别类型、检查是否已收录，并填写公开资料。',
+          'Paste your website or app store link. We check for an existing listing and fill in the product details for you.',
         ) }}
       </p>
-      <NuxtLink :to="{ path: localePath('/apps/submit'), query: { plan: route.query.plan } }" class="mt-3 inline-flex text-sm underline underline-offset-4">
-        {{ pick('提交移动应用或 Mac 应用 →', 'Submit a mobile or Mac app →') }}
-      </NuxtLink>
     </header>
 
     <DirectorySubmitForm />

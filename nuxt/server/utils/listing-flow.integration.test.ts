@@ -23,6 +23,7 @@ import {
   adminRecord,
   confirmPayment,
   createSubmission,
+  listedPath,
   listPublishedTools,
   listSubmissions,
   publiclyListed,
@@ -343,6 +344,23 @@ test('manual iOS entries preserve app identity and pass the same free and paid v
     assert.equal(data.app_stores[0]?.appId, '6836671293')
     assert.equal(data.app_stores[0]?.rating, null)
   }
+})
+
+test('public intake lookup returns only visible product paths before import', async () => {
+  const { db, sqlite } = openDb()
+  sqlite.prepare(`INSERT INTO submissions (id,slug,url,domain,name,short,category,status,created_at,updated_at)
+    VALUES ('one','existing','https://site.example','site.example','Existing','Metadata','coding','approved',1,1)`).run()
+  assert.equal(await listedPath(db, 'https://www.site.example/en/?ref=test'), '/products/existing')
+  sqlite.exec("UPDATE submissions SET status='pending' WHERE id='one'")
+  assert.equal(await listedPath(db, 'https://site.example'), null)
+  sqlite.exec("UPDATE dir_tool SET url='https://www.editorial.example/en' WHERE slug='peachchat'")
+  assert.equal(await listedPath(db, 'https://editorial.example/'), '/products/peachchat')
+  sqlite.exec("INSERT INTO tool_overrides (slug,hidden,updated_at) VALUES ('peachchat',1,1)")
+  assert.equal(await listedPath(db, 'https://editorial.example'), null)
+  sqlite.exec("UPDATE submissions SET status='approved', listing_type='app' WHERE id='one'")
+  sqlite.exec("INSERT INTO submission_store_identity VALUES ('macos','123','one')")
+  assert.equal(await listedPath(db, '', { platform: 'ios', appId: '123' }), '/apps/existing')
+  assert.equal(await listedPath(db, '', { platform: 'android', appId: '123' }), null)
 })
 
 test('product picks limit loaded cards, keep paid order and immediately drop hidden or withdrawn listings', async () => {

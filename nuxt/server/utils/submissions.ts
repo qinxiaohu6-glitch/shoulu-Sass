@@ -497,6 +497,29 @@ async function uniqueSlug(db: Db, name: string, domain: string, identityFallback
   return candidate
 }
 
+// The public lookup returns only a live detail path. Pending receipts stay private.
+export async function listedPath(db: Db, url: string, store?: { platform: string; appId: string }) {
+  const visible = `NOT EXISTS (SELECT 1 FROM tool_overrides o WHERE o.slug=s.slug AND (o.hidden=1 OR o.removed=1))`
+  const row = store
+    ? await db.prepare(`SELECT s.slug FROM submission_store_identity i JOIN submissions s ON s.id=i.submission_id
+        WHERE i.platform IN (?,?) AND i.app_id=? AND s.listing_type='app' AND s.status='approved' AND ${visible} LIMIT 1`)
+        .bind(store.platform, store.platform === 'ios' ? 'macos' : store.platform === 'macos' ? 'ios' : 'android', store.appId).first<{ slug: string }>()
+    : await db.prepare(`SELECT s.slug FROM submissions s WHERE s.domain=? AND s.listing_type='website'
+        AND s.status='approved' AND ${visible} LIMIT 1`).bind(domainOf(url)).first<{ slug: string }>()
+  if (row) return (store ? '/apps/' : '/products/') + row.slug
+  if (store) return null
+  const slug = await curatedDomainSlug(db, domainOf(url))
+  return slug ? '/products/' + slug : null
+}
+
+async function curatedDomainSlug(db: Db, domain: string | null) {
+  if (!domain) return null
+  const { results } = await db.prepare(`SELECT t.slug, t.url FROM dir_tool t
+    WHERE t.status='approved' AND NOT EXISTS (SELECT 1 FROM tool_overrides o
+      WHERE o.slug=t.slug AND (o.hidden=1 OR o.removed=1))`).all<{ slug: string; url: string }>()
+  return results.find(row => domainOf(row.url) === domain)?.slug
+}
+
 export type CreateOptions = {
   badge?: boolean
   admin?: boolean
@@ -526,11 +549,12 @@ export async function createSubmission(
       .bind(body.domain)
       .first<{ id: string }>()
     if (live) throw new SubmissionError('duplicate', 'url', live.id)
+    if (await curatedDomainSlug(db, body.domain)) throw new SubmissionError('duplicate', 'url')
   } else {
     for (const store of body.app_stores) {
       const live = await db.prepare(`SELECT s.id FROM submission_store_identity i JOIN submissions s ON s.id=i.submission_id
-        WHERE i.platform=? AND i.app_id=? AND s.status IN ('pending','approved') LIMIT 1`)
-        .bind(store.platform, store.appId).first<{ id: string }>()
+        WHERE i.platform IN (?,?) AND i.app_id=? AND s.status IN ('pending','approved') LIMIT 1`)
+        .bind(store.platform, store.platform === 'ios' ? 'macos' : store.platform === 'macos' ? 'ios' : 'android', store.appId).first<{ id: string }>()
       if (live) throw new SubmissionError('duplicate_app', 'app_stores', live.id)
     }
   }

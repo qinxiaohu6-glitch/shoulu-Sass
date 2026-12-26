@@ -39,8 +39,7 @@ import { legalLogoUrl } from '~~/shared/utils/logo'
 import { parseAppStoreUrl, emptyStoreInfo } from '~~/shared/utils/store-link'
 import type { AppPlatform, AppStoreInfo } from '~~/shared/types/app-store'
 
-const props = withDefaults(defineProps<{ listingType?: 'website' | 'app' }>(), { listingType: 'website' })
-const isAppListing = computed(() => props.listingType === 'app')
+const isAppListing = ref(false)
 const { lang, pick, isZh } = useLang()
 const localePath = useLocalePath()
 const route = useRoute()
@@ -55,14 +54,15 @@ const { user, ensure } = useSession()
  */
 await ensure()
 
-const DRAFT_KEY = props.listingType === 'app' ? 'atlas-app-submit-draft' : 'atlas-submit-draft'
+const DRAFT_KEY = route.path.includes('/apps/submit') ? 'atlas-app-submit-draft' : 'atlas-submit-draft'
 const deadline = campaignDeadlineShanghai()
 const promoOn = computed(() => campaignActive())
 
 const { categories: liveCategories, tags: liveTags } = useDirectoryMeta()
 const payment = await usePayment()
 const { data: slots, refresh: refreshSlots } = await useFetch('/api/free-slots')
-const badgeLane = ref(false)
+const badgeLane = ref(true)
+const badgeInstall = useTemplateRef('badgeInstall')
 const badgeProof = ref('')
 
 /**
@@ -87,6 +87,7 @@ const plan = ref<string>(requestedPlan.value || DEFAULT_PLAN)
 const signInHref = computed(() => {
   const { url, ...query } = route.query
   const next = router.resolve({ path: route.path, query: { ...query, plan: plan.value } }).fullPath
+  if (user.value && !user.value.verifiedEmail) return '/auth/google/start?next=' + encodeURIComponent(next)
   return localePath({ path: '/sign-in', query: { next } })
 })
 
@@ -117,28 +118,19 @@ const form = reactive({
   maker: '',
 })
 const appStores = ref<AppStoreInfo[]>([])
-const appStoreUrls = reactive<Record<AppPlatform, string>>({ ios: '', android: '', macos: '' })
-const importingPlatforms = reactive<Record<AppPlatform, boolean>>({ ios: false, android: false, macos: false })
-const storeImportErrors = reactive<Record<AppPlatform, string>>({ ios: '', android: '', macos: '' })
-const manualAllowed = reactive<Record<AppPlatform, boolean>>({ ios: false, android: false, macos: false })
-const storeImportRequests: Record<AppPlatform, number> = { ios: 0, android: 0, macos: 0 }
-const lastAutoImportedStoreUrl: Record<AppPlatform, string> = { ios: '', android: '', macos: '' }
-const storeAutoImportTimers = new Map<AppPlatform, ReturnType<typeof setTimeout>>()
-const currentAppStores = computed(() =>
-  appStores.value.filter((store) => normalizeUrl(appStoreUrls[store.platform]) === normalizeUrl(store.storeUrl)),
-)
-const appPlatforms: { value: AppPlatform; placeholder: string }[] = [
-  { value: 'ios', placeholder: 'https://apps.apple.com/…' },
-  { value: 'android', placeholder: 'https://play.google.com/store/apps/details?id=…' },
-  { value: 'macos', placeholder: 'https://apps.apple.com/…/mac/…' },
-]
+const additionalUrl = ref('')
+const existingPath = ref('')
+const publicPath = usePublicPath()
 const submitting = ref(false)
 const drafting = ref(false)
 const drafted = ref(false)
 const bundleStart = ref('')
 // Only an explicit week selection on the homepage can populate this one-shot handoff.
 const homeBooking = useState<string>('home-bundle-week', () => '')
-watch(plan, () => { bundleStart.value = '' })
+watch(plan, value => {
+  bundleStart.value = ''
+  if (value === 'free') badgeLane.value = true
+}, { flush: 'sync' })
 const draftUrl = ref('')
 const fetchNote = ref('')
 const error = ref('')
@@ -156,6 +148,7 @@ watch(
 
 type Preview = {
   ok: boolean
+  existing?: string
   name?: string
   short?: string
   long?: string
@@ -178,83 +171,6 @@ function normalizeUrl(raw: string): string {
   return value.includes('://') ? value : `https://${value}`
 }
 
-/** Avoid requests while a store URL is only partially typed. */
-function isCompleteAppStoreUrl(raw: string): boolean {
-  try {
-    const url = new URL(normalizeUrl(raw))
-    if (url.protocol !== 'https:') return false
-    const host = url.hostname.toLowerCase()
-    if (host === 'apps.apple.com' || host === 'itunes.apple.com') {
-      return /(?:^|\/)id\d+(?:\/|$)/i.test(url.pathname)
-    }
-    if (host === 'play.google.com' && url.pathname === '/store/apps/details') {
-      return /^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$/.test(url.searchParams.get('id') || '')
-    }
-  } catch {
-    return false
-  }
-  return false
-}
-
-function clearAutoImportTimers() {
-  for (const timer of storeAutoImportTimers.values()) clearTimeout(timer)
-  storeAutoImportTimers.clear()
-}
-
-watch(
-  () => ({ ios: appStoreUrls.ios, android: appStoreUrls.android, macos: appStoreUrls.macos }),
-  (urls, previous) => {
-    if (!isAppListing.value) return
-    for (const platform of ['ios', 'android', 'macos'] as const) {
-      if (urls[platform] === previous[platform]) continue
-      manualAllowed[platform] = false
-      storeImportErrors[platform] = ''
-      const existingTimer = storeAutoImportTimers.get(platform)
-      if (existingTimer) clearTimeout(existingTimer)
-      storeAutoImportTimers.delete(platform)
-      const raw = urls[platform]
-      const url = normalizeUrl(raw)
-      const current = appStores.value.find((item) => item.platform === platform)
-
-      // Never let a result for the old URL remain attached to this platform.
-      // Invalidate an in-flight lookup immediately, before the debounce for the
-      // newly pasted URL starts.
-      if (current && normalizeUrl(current.storeUrl) !== url) {
-        appStores.value = appStores.value.filter((item) => item.platform !== platform)
-      }
-      if (lastAutoImportedStoreUrl[platform] && url !== lastAutoImportedStoreUrl[platform]) {
-        storeImportRequests[platform]++
-        importingPlatforms[platform] = false
-        storeImportErrors[platform] = ''
-        lastAutoImportedStoreUrl[platform] = ''
-      }
-
-      if (!isCompleteAppStoreUrl(url) || url === lastAutoImportedStoreUrl[platform]) continue
-      if (current && normalizeUrl(current.storeUrl) === url) continue
-      const timer = setTimeout(() => {
-        if (!isAppListing.value || normalizeUrl(appStoreUrls[platform]) !== url) return
-        lastAutoImportedStoreUrl[platform] = url
-        void importAppStore(platform, raw)
-      }, 650)
-      storeAutoImportTimers.set(platform, timer)
-    }
-  },
-)
-
-onBeforeUnmount(clearAutoImportTimers)
-
-function storeFor(platform: AppPlatform): AppStoreInfo | undefined {
-  return currentAppStores.value.find((entry) => entry.platform === platform)
-}
-
-function storePlatformName(platform: AppPlatform): string {
-  return ({
-    ios: 'iOS',
-    android: 'Android',
-    macos: 'Mac',
-  })[platform]
-}
-
 function storeListingName(platform: AppPlatform): string {
   return ({
     ios: 'App Store',
@@ -273,158 +189,99 @@ function storeImportError(code: string): string {
   return pick('无法读取这个商店链接，请检查链接是否正确。', 'Could not read this store link. Check that the URL is correct.')
 }
 
-function continueManually(platform: AppPlatform) {
-  if (!manualAllowed[platform] || importingPlatforms[platform]) return
+let revision = 0
+watch([draftUrl, additionalUrl], () => {
+  revision++
+  existingPath.value = ''
+  error.value = ''
+  drafting.value = false
+}, { flush: 'sync' })
+
+function pasteLink(event: ClipboardEvent, extra = false) {
+  const value = event.clipboardData?.getData('text/plain')?.trim()
+  if (!value) return
+  event.preventDefault()
+  if (extra) additionalUrl.value = value
+  else draftUrl.value = value
+  void draftListing(extra)
+}
+
+async function draftListing(extra = false) {
+  if (drafting.value) return
+  const url = normalizeUrl(extra ? additionalUrl.value : draftUrl.value)
+  let target: URL
   try {
-    const parsed = parseAppStoreUrl(normalizeUrl(appStoreUrls[platform]), platform)
-    const store = emptyStoreInfo(parsed)
-    storeImportRequests[platform]++
-    lastAutoImportedStoreUrl[platform] = parsed.storeUrl
-    appStoreUrls[platform] = parsed.storeUrl
-    appStores.value = [...appStores.value.filter(item => item.platform !== platform), store]
-    if (!form.website) form.website = parsed.storeUrl
-    storeImportErrors[platform] = ''
-    manualAllowed[platform] = false
-    fetchNote.value = pick('已保留商店链接。请填写应用名称、标语与简介，登录后上传图标。', 'Store link saved. Enter your app name, tagline and description. Sign in to upload the icon.')
-    continueToDetails()
+    target = new URL(url)
+    if (!['http:', 'https:'].includes(target.protocol) || !target.hostname.includes('.') || target.username || target.password) throw Error()
   } catch {
-    storeImportErrors[platform] = storeImportError('invalid_store_url')
-  }
-}
-
-function applyAppStore(info: AppStoreInfo) {
-  manualAllowed[info.platform] = false
-  const next = appStores.value.filter((entry) => entry.platform !== info.platform)
-  next.push(info)
-  const platformOrder: AppPlatform[] = ['ios', 'android', 'macos']
-  appStores.value = next.sort((a, b) => platformOrder.indexOf(a.platform) - platformOrder.indexOf(b.platform))
-  lastAutoImportedStoreUrl[info.platform] = normalizeUrl(info.storeUrl)
-  appStoreUrls[info.platform] = info.storeUrl
-  storeImportErrors[info.platform] = ''
-  if (!form.website || appStores.value.length === 1) form.website = info.storeUrl
-  if (!form.name || appStores.value.length === 1) form.name = publicProductName(info.name)
-  if (!form.tagline || appStores.value.length === 1) {
-    form.tagline = info.description.replace(/https?:\/\/\S+/gi, '').slice(0, 200)
-  }
-  if (!form.intro || appStores.value.length === 1) form.intro = info.description
-  if (!form.logo || appStores.value.length === 1) form.logo = info.icon
-  if (!form.maker || appStores.value.length === 1) form.maker = info.developer
-  stashDraft()
-}
-
-function continueToDetails() {
-  if (!currentAppStores.value.length) return
-  error.value = ''
-  drafted.value = true
-  stashDraft()
-}
-
-async function importAppStore(platform: AppPlatform, rawUrl: string) {
-  const url = normalizeUrl(rawUrl)
-  const pendingTimer = storeAutoImportTimers.get(platform)
-  if (pendingTimer) clearTimeout(pendingTimer)
-  storeAutoImportTimers.delete(platform)
-  if (!url) {
-    error.value = pick('请先粘贴这个平台的商店链接。', 'Paste this platform’s store link first.')
+    error.value = t('dir.submit.error_invalid_url')
     return
   }
-  if (importingPlatforms[platform] && lastAutoImportedStoreUrl[platform] === url) return
-  manualAllowed[platform] = false
-  const requestId = ++storeImportRequests[platform]
-  lastAutoImportedStoreUrl[platform] = url
-  storeImportErrors[platform] = ''
-  importingPlatforms[platform] = true
-  error.value = ''
-  try {
-    const result = await $fetch<{ ok: boolean; app?: AppStoreInfo; code?: string }>('/api/app-store/lookup', {
-      method: 'POST',
-      body: { url, platform },
-      timeout: 15_000,
-      retry: 0,
-    })
-    if (requestId !== storeImportRequests[platform] || normalizeUrl(appStoreUrls[platform]) !== url) return
-    if (!result?.ok || !result.app) throw new Error(result?.code || 'metadata_unavailable')
-    applyAppStore(result.app)
-  } catch (cause) {
-    if (requestId !== storeImportRequests[platform] || normalizeUrl(appStoreUrls[platform]) !== url) return
-    const failure = cause as { data?: { code?: string }; statusCode?: number; message?: string }
-    const code = failure.data?.code || (failure.statusCode === 429 ? 'rate_limited' : 'store_unavailable')
-    storeImportErrors[platform] = storeImportError(code)
-    if (!storeFor(platform) && ['store_unavailable', 'store_timeout', 'metadata_unavailable', 'rate_limited'].includes(code)) {
-      try {
-        parseAppStoreUrl(url, platform)
-        manualAllowed[platform] = true
-      } catch {
-        storeImportErrors[platform] = storeImportError('invalid_store_url')
-      }
-    }
-  } finally {
-    if (requestId === storeImportRequests[platform]) importingPlatforms[platform] = false
-  }
-}
-
-/** Read-only draft. Store imports only fetch public metadata; they do not create a row. */
-async function draftListing() {
-  const url = normalizeUrl(draftUrl.value)
-  if (!url) {
-    error.value = isAppListing.value
-      ? pick('请粘贴 App Store 或 Google Play 的应用链接。', 'Paste an App Store or Google Play app link.')
-      : t('dir.submit.error_invalid_url')
+  const store = ['apps.apple.com', 'itunes.apple.com', 'play.google.com'].includes(target.hostname)
+  if (extra && !store) {
+    error.value = pick('请粘贴另一个应用商店的详情页。', 'Paste another app store listing.')
     return
   }
-  if (!isAppListing.value && appPlatformFromUrl(url)) {
-    await navigateTo(localePath({ path: '/apps/submit', query: { ...route.query, url, plan: plan.value } }))
-    return
-  }
+  const current = ++revision
   drafting.value = true
+  existingPath.value = ''
   error.value = ''
   fetchNote.value = ''
-  if (!isAppListing.value) form.website = url
   try {
-    if (isAppListing.value) {
+    if (store) {
+      let parsed
+      try { parsed = parseAppStoreUrl(url) } catch {
+        error.value = pick('请粘贴具体应用的商店链接。', 'Paste the store link for a specific app.')
+        return
+      }
+      let info: AppStoreInfo
       try {
-        const parsedHost = new URL(url).hostname.toLowerCase()
-        const guessedPlatform: AppPlatform = parsedHost === 'play.google.com'
-          ? 'android'
-          : /\/(?:mac|macos)(?:\/|$)/i.test(new URL(url).pathname)
-            ? 'macos'
-            : 'ios'
-        lastAutoImportedStoreUrl[guessedPlatform] = url
-        appStoreUrls[guessedPlatform] = url
-      } catch {
-        // The endpoint returns the actionable validation error below.
+        const result = await $fetch<{ app?: AppStoreInfo; existing?: string }>('/api/app-store/lookup', {
+          method: 'POST', body: { url }, retry: 0, timeout: 15_000,
+        })
+        if (revision !== current) return
+        if (result.existing) { existingPath.value = result.existing; return }
+        if (!result.app) throw Error()
+        info = result.app
+      } catch (cause) {
+        if (revision !== current) return
+        const code = (cause as { data?: { code?: string } }).data?.code
+        if (code === 'app_not_found') { error.value = storeImportError(code); return }
+        info = emptyStoreInfo(parsed)
+        fetchNote.value = pick('商店暂未返回资料，已保留应用链接。请补充缺少的字段。', 'Store details are unavailable. Your app link is saved. Fill in the missing fields.')
       }
-      const result = await $fetch<{ ok: boolean; app?: AppStoreInfo; code?: string }>('/api/app-store/lookup', {
-        method: 'POST',
-        body: { url },
-      })
-      if (!result?.ok || !result.app) throw new Error(result?.code || 'metadata_unavailable')
-      applyAppStore(result.app)
-      draftUrl.value = result.app.storeUrl
+      appStores.value = [...appStores.value.filter(row => row.platform !== info.platform), info]
+      isAppListing.value = true
+      if (!extra) {
+        form.website = info.storeUrl
+        form.name = publicProductName(info.name)
+        form.tagline = info.description.replace(/https?:\/\/\S+/gi, '').slice(0, 200)
+        form.intro = info.description
+        form.logo = info.icon
+        form.maker = info.developer
+        form.pricingLabel = info.priceLabel
+      } else additionalUrl.value = ''
     } else {
-      const preview = await $fetch<Preview>('/api/fetch-meta', { method: 'POST', body: { url } })
-      if (!preview?.ok) {
-        fetchNote.value = unreadPage.value
-      } else {
-        if (preview.name) form.name = publicProductName(preview.name)
-        if (preview.short) form.tagline = preview.short
-        if (preview.logo) form.logo = preview.logo
-        if (!form.category && preview.category && categoryOptions.value.some(c => c.value === preview.category)) {
-          form.category = preview.category
-        }
-        if (!form.tags.length && preview.tags && (!preview.category || preview.category === form.category)) {
-          const allowed = new Set(liveTags.value.map(tag => tag.name_en))
-          form.tags = preview.tags.filter(tag => allowed.has(tag)).slice(0, 4)
-        }
-      }
+      const preview = await $fetch<Preview>('/api/fetch-meta', { method: 'POST', body: { url }, retry: 0 })
+        .catch(() => null)
+      if (revision !== current) return
+      if (preview?.existing) { existingPath.value = preview.existing; return }
+      isAppListing.value = false
+      form.website = url
+      if (preview?.ok) {
+        form.name = publicProductName(preview.name || target.hostname)
+        form.tagline = preview.short || ''
+        form.intro = preview.long || ''
+        form.logo = preview.logo || ''
+        if (categoryOptions.value.some(c => c.value === preview.category)) form.category = preview.category!
+        const allowed = new Set(liveTags.value.map(tag => tag.name_en))
+        form.tags = (preview.tags || []).filter(tag => allowed.has(tag)).slice(0, 4)
+      } else fetchNote.value = unreadPage.value
     }
-  } catch {
-    fetchNote.value = isAppListing.value
-      ? pick('暂时无法从商店读取资料。仍可先填写名称、简介，并在下方重试导入。', 'Store metadata could not be read. You can still enter the details and retry an import below.')
-      : unreadPage.value
-  } finally {
-    drafting.value = false
     drafted.value = true
+    stashDraft()
+  } finally {
+    if (revision === current) drafting.value = false
   }
 }
 
@@ -439,13 +296,12 @@ function stashDraft() {
       category: form.category,
       intro: form.intro,
       tags: form.tags,
-      badgeLane: badgeLane.value,
+      badgeOptOut: !badgeLane.value,
       features: form.features, pricingLabel: form.pricingLabel, pricingUrl: form.pricingUrl,
       logo: form.logo,
       maker: form.maker,
       appStores: appStores.value,
-      appStoreUrls: { ...appStoreUrls },
-      listingType: props.listingType,
+      listingType: isAppListing.value ? 'app' : 'website',
       drafted: drafted.value,
       plan: plan.value,
       bundleStart: bundleStart.value,
@@ -466,26 +322,19 @@ function restoreDraft() {
     form.category = String(data.category || '')
     form.intro = String(data.intro || '')
     form.tags = Array.isArray(data.tags) ? data.tags.map((tag) => String(tag)) : []
-    badgeLane.value = Boolean(data.badgeLane)
     form.features = String(data.features || '')
     form.pricingLabel = String(data.pricingLabel || '')
     form.pricingUrl = String(data.pricingUrl || '')
     form.logo = String(data.logo || '')
     form.maker = String(data.maker || '')
-    if (props.listingType === 'app') {
-      appStores.value = Array.isArray(data.appStores) ? data.appStores as AppStoreInfo[] : []
-      const savedUrls = data.appStoreUrls && typeof data.appStoreUrls === 'object'
-        ? data.appStoreUrls as Partial<Record<AppPlatform, unknown>>
-        : {}
-      for (const platform of ['ios', 'android', 'macos'] as const) {
-        appStoreUrls[platform] = String(savedUrls[platform] || '')
-      }
-    }
+    appStores.value = Array.isArray(data.appStores) ? data.appStores as AppStoreInfo[] : []
+    isAppListing.value = data.listingType === 'app' && appStores.value.length > 0
     const storedPlan = String(data.plan || '')
     if (!requestedPlan.value && (SELECTABLE_PLANS as readonly string[]).includes(storedPlan)) plan.value = storedPlan
     if (plan.value === 'boost' && storedPlan === 'boost' && /^\d{4}-\d{2}-\d{2}$/.test(String(data.bundleStart))) {
       bundleStart.value = String(data.bundleStart)
     }
+    badgeLane.value = storedPlan !== 'free' || !data.badgeOptOut
     fetchNote.value = String(data.fetchNote || '')
     draftUrl.value = form.website
     drafted.value = typeof data.drafted === 'boolean' ? data.drafted : true
@@ -509,39 +358,15 @@ function urlFromQuery(raw: unknown): string {
   return /^https?:\/\//i.test(value) ? value : ''
 }
 
-function appPlatformFromUrl(raw: string): AppPlatform | null {
-  try {
-    const url = new URL(raw)
-    if (url.hostname.toLowerCase() === 'play.google.com') return 'android'
-    if (url.hostname.toLowerCase() === 'apps.apple.com' || url.hostname.toLowerCase() === 'itunes.apple.com') {
-      return /\/(?:mac|macos)(?:\/|$)/i.test(url.pathname) ? 'macos' : 'ios'
-    }
-  } catch {
-    return null
-  }
-  return null
-}
-
 onMounted(() => {
   restoreDraft()
+  const incoming = urlFromQuery(route.query.url)
+  if (incoming) reset()
   if (homeBooking.value) {
     if (plan.value === 'boost' && bundleActive()) bundleStart.value = homeBooking.value
     homeBooking.value = ''
   }
-  const incoming = urlFromQuery(route.query.url)
   if (!incoming) return
-  reset()
-  if (isAppListing.value) {
-    const platform = appPlatformFromUrl(incoming)
-    if (platform) {
-      appStoreUrls[platform] = incoming
-      lastAutoImportedStoreUrl[platform] = normalizeUrl(incoming)
-      void importAppStore(platform, incoming)
-    } else {
-      error.value = pick('请粘贴 App Store、Google Play 或 Mac App Store 的链接。', 'Paste an App Store, Google Play or Mac App Store link.')
-    }
-    return
-  }
   draftUrl.value = incoming
   void draftListing()
 })
@@ -636,19 +461,16 @@ async function startPayment(id: string) {
 }
 
 async function submit() {
-  if (submitting.value) return
+  if (submitting.value || drafting.value) return
   if (bundleStart.value && !bundleActive()) {
     error.value = pick('优惠已到期。请移除组合后重新确认金额。', 'Offer ended. Remove the bundle and review the total.')
     return
   }
-  const stores = currentAppStores.value.map(store => store.name ? store : {
-    ...store, name: form.name.trim(), description: form.intro.trim(), icon: form.logo.trim(),
-  })
   if (!form.name.trim() || !form.tagline.trim()) {
     error.value = t('dir.submit.error_missing_fields')
     return
   }
-  if (isAppListing.value ? stores.length === 0 : !form.website.trim()) {
+  if (isAppListing.value ? appStores.value.length === 0 : !form.website.trim()) {
     error.value = isAppListing.value
       ? mapError('app_store_required')
       : t('dir.submit.error_invalid_url')
@@ -681,10 +503,6 @@ async function submit() {
     await navigateTo('/auth/google/start?next=' + encodeURIComponent(next), { external: true })
     return
   }
-  if (isFreePlan.value && badgeLane.value && !badgeProof.value) {
-    error.value = pick('请先验证安装的徽章。', 'Verify the badge before submitting.')
-    return
-  }
   // The uploader may fill this in, and a preview can arrive from the URL scan.
   // An empty or non-http value is refused here and again by `validate()` so a
   // direct API call cannot skip it.
@@ -699,6 +517,14 @@ async function submit() {
   submitting.value = true
   error.value = ''
   try {
+    if (isAppListing.value && additionalUrl.value.trim()) {
+      await draftListing(true)
+      if (additionalUrl.value.trim()) return
+    }
+    if (isFreePlan.value && badgeLane.value && !await badgeInstall.value?.verify()) {
+      error.value = pick('请将徽章发布到官网后重试，或取消勾选以使用普通免费审核。', 'Publish the badge and try again, or uncheck the badge option for standard free review.')
+      return
+    }
     if (unpaidId.value && !isFreePlan.value) {
       const opened = await startPayment(unpaidId.value)
       if (!opened) {
@@ -713,10 +539,13 @@ async function submit() {
       done.value = { id: unpaidId.value, paid: true }
       return
     }
+    const stores = appStores.value.map(store => store.name ? store : {
+      ...store, name: form.name.trim(), description: form.intro.trim(), icon: form.logo.trim(),
+    })
     const res = await $fetch<{ ok: boolean; id?: string; next?: string }>('/api/submit', {
       method: 'POST',
       body: {
-        listing_type: props.listingType,
+        listing_type: isAppListing.value ? 'app' : 'website',
         app_stores: isAppListing.value ? stores : undefined,
         url: isAppListing.value ? stores[0]?.storeUrl : form.website,
         name: form.name,
@@ -763,12 +592,29 @@ async function submit() {
     done.value = { id: res.id, paid }
   } catch (err) {
     const data = (err as { data?: { message_zh?: string; message_en?: string; code?: string } })?.data
+    const existing = (err as { data?: { existing?: string } }).data?.existing
+    if (existing) {
+      existingPath.value = existing
+      await nextTick()
+      document.getElementById('existing-listing')?.scrollIntoView({ block: 'center' })
+    }
     if (data?.code?.endsWith('daily_limit')) { stashDraft(); void refreshSlots() }
     error.value =
       (isZh.value ? data?.message_zh : data?.message_en) || mapError(data?.code)
   } finally {
     submitting.value = false
   }
+}
+
+function changeLink() {
+  const previous = form.website
+  const selected = plan.value
+  const week = bundleStart.value
+  reset()
+  plan.value = selected
+  bundleStart.value = week
+  draftUrl.value = previous
+  nextTick(() => document.querySelector<HTMLInputElement>('#draft-url')?.select())
 }
 
 function reset() {
@@ -790,19 +636,14 @@ function reset() {
   form.features = ''
   form.pricingLabel = ''
   form.pricingUrl = ''
-  badgeLane.value = false
+  badgeLane.value = true
   badgeProof.value = ''
   form.logo = ''
   form.maker = ''
   appStores.value = []
-  for (const platform of ['ios', 'android', 'macos'] as const) {
-    storeImportRequests[platform]++
-    manualAllowed[platform] = false
-    importingPlatforms[platform] = false
-    storeImportErrors[platform] = ''
-    lastAutoImportedStoreUrl[platform] = ''
-    appStoreUrls[platform] = ''
-  }
+  isAppListing.value = false
+  additionalUrl.value = ''
+  existingPath.value = ''
   error.value = ''
 }
 </script>
@@ -815,12 +656,17 @@ function reset() {
   <div v-if="!drafted && bundleStart" class="mb-6 max-w-3xl">
     <DirectoryLaunchBundle v-model="bundleStart" />
   </div>
-  <form v-if="!drafted && !isAppListing" class="max-w-xl space-y-3" @submit.prevent="draftListing">
+  <p v-if="existingPath" id="existing-listing" role="status" class="mb-4 rounded-lg border bg-card p-4">
+    {{ pick('DirTool 已收录这款产品。', 'This product is already listed on DirTool.') }}
+    <NuxtLink class="font-semibold text-primary underline" :to="publicPath(existingPath)">{{ pick('查看已有详情页', 'View existing listing') }} →</NuxtLink>
+  </p>
+  <form v-if="!drafted" class="max-w-xl space-y-3" @submit.prevent="draftListing()">
     <label for="draft-url" class="text-sm leading-none font-medium">{{ pick('产品网址', 'Product URL') }}</label>
     <input
       id="draft-url"
       v-model="draftUrl"
-      type="url"
+      inputmode="url" @paste="pasteLink($event)"
+      type="text"
       required
       placeholder="https://"
       class="h-10 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -835,140 +681,6 @@ function reset() {
       {{ drafting ? pick('正在读取网页…', 'Reading the page…') : pick('起草收录', 'Draft listing') }}
     </button>
   </form>
-
-  <div v-else-if="!drafted && isAppListing" class="mx-auto grid w-full max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
-    <section aria-labelledby="app-store-import-heading" class="overflow-hidden rounded-2xl border border-border bg-card">
-      <div class="border-b border-border px-5 py-5 sm:px-6">
-        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-primary">{{ pick('第 1 步 · 添加商店链接', 'STEP 1 · ADD STORE LINKS') }}</p>
-        <h2 id="app-store-import-heading" class="mt-2 text-xl font-semibold tracking-tight">{{ pick('应用发布在哪些商店？', 'Where is your app published?') }}</h2>
-        <p class="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">
-          {{ pick('每个输入框只放对应商店的一个链接。粘贴后会自动读取公开资料；你可以添加一个或多个平台。', 'Paste one matching store link into each field. We will automatically read public details. Add one or more platforms.') }}
-        </p>
-        <p v-if="error" class="mt-3 text-sm text-destructive" role="alert">{{ error }}</p>
-      </div>
-
-      <div class="divide-y divide-border px-5 sm:px-6">
-        <article v-for="platform in appPlatforms" :key="platform.value" class="py-5">
-          <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-            <div class="min-w-0 space-y-2">
-              <div class="flex items-center gap-3">
-                <span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-xs font-bold text-secondary-foreground">
-                  {{ platform.value === 'android' ? 'GP' : platform.value === 'macos' ? 'Mac' : 'iOS' }}
-                </span>
-                <div class="min-w-0">
-                  <label :for="`app-store-${platform.value}`" class="block text-sm font-semibold">
-                    {{ storePlatformName(platform.value) }} <span class="font-normal text-muted-foreground">· {{ storeListingName(platform.value) }}</span>
-                  </label>
-                  <p :id="`app-store-hint-${platform.value}`" class="mt-0.5 text-xs text-muted-foreground">
-                    {{ platform.value === 'ios' ? pick('iPhone 和 iPad 应用', 'For iPhone and iPad apps') : platform.value === 'android' ? pick('Android 应用', 'For Android apps') : pick('Mac 桌面应用', 'For Mac desktop apps') }}
-                  </p>
-                </div>
-              </div>
-              <input
-                :id="`app-store-${platform.value}`"
-                v-model="appStoreUrls[platform.value]"
-                type="url"
-                inputmode="url"
-                autocomplete="url"
-                :placeholder="platform.placeholder"
-                :aria-describedby="`app-store-hint-${platform.value}${storeImportErrors[platform.value] ? ` app-store-error-${platform.value}` : ''}`"
-                :aria-invalid="Boolean(storeImportErrors[platform.value])"
-                class="h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-              <p v-if="storeImportErrors[platform.value]" :id="`app-store-error-${platform.value}`" class="text-xs text-destructive" role="alert">
-                {{ storeImportErrors[platform.value] }}
-              </p>
-              <p v-else-if="importingPlatforms[platform.value]" class="text-xs text-muted-foreground" role="status" aria-live="polite">
-                {{ pick('正在连接商店并读取资料…', 'Connecting to the store and reading details…') }}
-              </p>
-              <p v-else-if="storeFor(platform.value)" class="flex items-center gap-1.5 text-xs text-primary" role="status" aria-live="polite">
-                <Icon name="circle-check" :size="14" />
-                {{ pick('已读取商店资料', 'Store details imported') }}
-                <span v-if="storeFor(platform.value)?.screenshots.length">· {{ pick(`${storeFor(platform.value)?.screenshots.length} 张截图`, `${storeFor(platform.value)?.screenshots.length} screenshots`) }}</span>
-              </p>
-            </div>
-            <button
-              type="button"
-              :disabled="importingPlatforms[platform.value] || !isCompleteAppStoreUrl(appStoreUrls[platform.value])"
-              :aria-label="`${storeFor(platform.value) ? pick('重新读取', 'Refresh') : pick('导入', 'Import')} ${storeListingName(platform.value)}`"
-              class="inline-flex h-11 min-w-28 items-center justify-center gap-2 rounded-lg border border-border px-4 text-sm font-medium transition hover:border-primary/50 hover:text-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-45"
-              @click="importAppStore(platform.value, appStoreUrls[platform.value])"
-            >
-              <span v-if="importingPlatforms[platform.value]" aria-hidden="true" class="size-4 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" />
-              {{ importingPlatforms[platform.value] ? pick('读取中…', 'Reading…') : storeFor(platform.value) ? pick('重新读取', 'Refresh') : pick('导入资料', 'Import') }}
-            </button>
-          </div>
-
-          <button
-            v-if="manualAllowed[platform.value]"
-            type="button"
-            class="mt-2 min-h-10 rounded-lg border border-primary/30 bg-primary/5 px-3 text-sm font-semibold text-primary hover:bg-primary/10 sm:ml-[52px]"
-            @click="continueManually(platform.value)"
-          >
-            {{ pick('保留链接，手动填写资料 →', 'Keep this link and enter details manually →') }}
-          </button>
-          <div v-if="storeFor(platform.value)" class="mt-4 rounded-xl bg-muted/45 p-3 sm:ml-[52px] sm:p-4" aria-live="polite">
-            <div class="flex min-w-0 items-start gap-3">
-              <img v-if="storeFor(platform.value)?.icon" :src="storeFor(platform.value)?.icon" alt="" aria-hidden="true" loading="lazy" class="size-12 shrink-0 rounded-xl border border-border/60 object-cover">
-              <div class="min-w-0 flex-1">
-                <h3 class="truncate text-sm font-semibold">{{ storeFor(platform.value)?.name }}</h3>
-                <p v-if="storeFor(platform.value)?.developer" class="mt-0.5 truncate text-xs text-muted-foreground">{{ storeFor(platform.value)?.developer }}</p>
-                <p class="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-                  <span v-if="storeFor(platform.value)?.category">{{ storeFor(platform.value)?.category }}</span>
-                  <span v-if="storeFor(platform.value)?.rating !== null && storeFor(platform.value)?.rating !== undefined">
-                    {{ pick('评分', 'Rating') }} {{ storeFor(platform.value)?.rating }}<span v-if="storeFor(platform.value)?.ratingCount"> · {{ storeFor(platform.value)?.ratingCount?.toLocaleString() }}</span>
-                  </span>
-                  <span v-if="storeFor(platform.value)?.version">{{ pick('版本', 'Version') }} {{ storeFor(platform.value)?.version }}</span>
-                </p>
-              </div>
-            </div>
-            <p v-if="storeFor(platform.value)?.description" class="mt-3 line-clamp-2 text-xs leading-5 text-muted-foreground">{{ storeFor(platform.value)?.description }}</p>
-            <div v-if="storeFor(platform.value)?.screenshots.length" class="scrollbar-none mt-3 flex gap-2 overflow-x-auto pb-1">
-              <img v-for="(screenshot, index) in storeFor(platform.value)?.screenshots.slice(0, 4)" :key="screenshot" :src="screenshot" :alt="pick(`${storeFor(platform.value)?.name} 应用截图 ${index + 1}`, `${storeFor(platform.value)?.name} screenshot ${index + 1}`)" loading="lazy" class="h-24 max-w-[42%] shrink-0 rounded-lg border border-border bg-background object-contain sm:h-28">
-            </div>
-          </div>
-        </article>
-      </div>
-
-      <div class="flex flex-col gap-3 border-t border-border bg-muted/20 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p class="text-sm text-muted-foreground" aria-live="polite">
-          {{ currentAppStores.length ? pick(`已添加 ${currentAppStores.length} 个商店。可以继续添加其他平台。`, `${currentAppStores.length} store${currentAppStores.length === 1 ? '' : 's'} added. You can add other platforms too.`) : pick('至少导入一个商店后即可继续。', 'Import at least one store listing to continue.') }}
-        </p>
-        <button
-          type="button"
-          :disabled="currentAppStores.length === 0 || Object.values(importingPlatforms).some(Boolean)"
-          class="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-45"
-          @click="continueToDetails"
-        >
-          {{ pick('继续填写资料', 'Continue to details') }}
-          <Icon name="arrow-right" :size="16" />
-        </button>
-      </div>
-    </section>
-
-    <aside class="space-y-4 lg:pt-1">
-      <section class="rounded-2xl border border-border bg-card p-5">
-        <h2 class="text-sm font-semibold">{{ pick('简单三步完成收录', 'Three steps to list your app') }}</h2>
-        <ol class="mt-4 space-y-4">
-          <li class="flex gap-3">
-            <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">1</span>
-            <div><p class="text-sm font-medium">{{ pick('粘贴商店链接', 'Paste store links') }}</p><p class="mt-0.5 text-xs leading-5 text-muted-foreground">{{ pick('可同时添加 iOS、Android 和 Mac 版本。', 'Add iOS, Android and Mac versions.') }}</p></div>
-          </li>
-          <li class="flex gap-3">
-            <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">2</span>
-            <div><p class="text-sm font-medium">{{ pick('校对导入资料', 'Review imported details') }}</p><p class="mt-0.5 text-xs leading-5 text-muted-foreground">{{ pick('名称、简介、图标和商店信息都能修改。', 'Edit the name, description, icon and store details.') }}</p></div>
-          </li>
-          <li class="flex gap-3">
-            <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">3</span>
-            <div><p class="text-sm font-medium">{{ pick('登录后提交', 'Sign in and submit') }}</p><p class="mt-0.5 text-xs leading-5 text-muted-foreground">{{ pick('免费提交需人工审核，极速收录在付款确认后立即上线。', 'Choose free review or publish instantly with Fast-Track after payment confirmation.') }}</p></div>
-          </li>
-        </ol>
-      </section>
-      <p class="rounded-xl bg-muted/45 px-4 py-3 text-xs leading-5 text-muted-foreground">
-        {{ pick('我们只读取商店公开提供的信息。不同地区和平台可获取的字段可能不同；抓取失败时可以重试或稍后手动校对。', 'We only read public store details. Available fields vary by platform and region; if import fails, retry or continue with manual edits.') }}
-      </p>
-    </aside>
-  </div>
 
   <div v-else-if="done" class="flex flex-col items-center gap-3 py-10 text-center">
     <Icon name="circle-check" :size="40" class="text-emerald-500" />
@@ -1006,6 +718,10 @@ function reset() {
     <!-- `novalidate`: every rule is enforced in `submit()` so the message is
          ours (bilingual, next to the button) instead of the browser's bubble. -->
     <form novalidate @submit.prevent="submit">
+      <div class="mb-4 flex flex-wrap items-center gap-3 text-sm">
+        <span class="min-w-0 break-all">{{ form.website }}</span>
+        <button type="button" class="shrink-0 underline" @click="changeLink">{{ pick('更换链接', 'Change link') }}</button>
+      </div>
       <p v-if="fetchNote" class="mb-6 max-w-2xl text-sm text-muted-foreground">{{ fetchNote }}</p>
       <section v-if="isAppListing" class="mb-8 space-y-3 rounded-xl border border-border bg-card p-4">
         <div>
@@ -1014,33 +730,13 @@ function reset() {
             {{ pick('可添加 iOS、Android、Mac 链接；导入资料后可以检查并修改。至少保留一个商店链接。', 'Add iOS, Android and Mac links. Imported details can be reviewed and edited. Keep at least one store link.') }}
           </p>
         </div>
-        <div v-for="platform in appPlatforms" :key="platform.value" class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <label class="min-w-0 space-y-1.5">
-            <span class="text-xs font-medium">{{ storePlatformName(platform.value) }} · {{ storeListingName(platform.value) }}</span>
-            <input
-              v-model="appStoreUrls[platform.value]"
-              type="url"
-              :placeholder="platform.placeholder"
-              class="h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-          </label>
-          <button
-            type="button"
-            :disabled="importingPlatforms[platform.value]"
-            class="self-end inline-flex h-9 items-center justify-center rounded-full border border-border px-3 text-xs font-medium transition hover:border-primary/40 hover:text-primary disabled:opacity-50"
-            @click="importAppStore(platform.value, appStoreUrls[platform.value])"
-          >
-            {{ importingPlatforms[platform.value] ? pick('读取中…', 'Importing…') : appStores.some((item) => item.platform === platform.value) ? pick('重新导入', 'Refresh') : pick('导入资料', 'Import') }}
-          </button>
-          <p v-if="storeImportErrors[platform.value]" class="text-xs text-destructive sm:col-span-2" role="alert">
-            {{ storeImportErrors[platform.value] }}
-            <button v-if="manualAllowed[platform.value]" type="button" class="ml-2 font-semibold text-primary underline" @click="continueManually(platform.value)">
-              {{ pick('手动填写', 'Enter manually') }}
-            </button>
-          </p>
-        </div>
-        <div v-if="currentAppStores.length" class="space-y-4 border-t border-border pt-4" aria-live="polite">
-          <article v-for="store in currentAppStores" :key="store.platform" class="space-y-3 rounded-lg bg-muted/40 p-3">
+        <label class="grid gap-2 text-sm">{{ pick('另一个商店链接（可选）', 'Another store link (optional)') }}
+          <input v-model="additionalUrl" inputmode="url" placeholder="https://" class="min-w-0 rounded border p-2"
+            @paste="pasteLink($event, true)" @keydown.enter.prevent="draftListing(true)">
+        </label>
+        <button v-if="additionalUrl" type="button" :disabled="drafting" class="underline" @click="draftListing(true)">{{ pick('读取链接', 'Import link') }}</button>
+        <div v-if="appStores.length" class="space-y-4 border-t border-border pt-4" aria-live="polite">
+          <article v-for="store in appStores" :key="store.platform" class="space-y-3 rounded-lg bg-muted/40 p-3">
             <div class="flex min-w-0 items-start gap-3">
               <img
                 v-if="store.icon"
@@ -1107,20 +803,6 @@ function reset() {
               type="text"
               required
               :placeholder="t('dir.submit.field_name_ph')"
-              class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-          </div>
-
-          <div v-if="!isAppListing" class="space-y-2">
-            <label for="tool-website" class="text-sm leading-none font-medium">
-              {{ pick('产品网址', 'Product URL') }}
-            </label>
-            <input
-              id="tool-website"
-              v-model="form.website"
-              type="url"
-              required
-              placeholder="https://"
               class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             >
           </div>
@@ -1377,11 +1059,11 @@ function reset() {
           <label class="flex items-start gap-2"><input v-model="badgeLane" type="checkbox" class="mt-1">
             {{ pick('使用官网徽章，免费优先审核', 'Use a website badge for free priority review') }}
           </label>
-          <NuxtLink v-if="badgeLane && !user" :to="signInHref" class="mt-2 inline-block underline" @click="stashDraft">
+          <NuxtLink v-if="badgeLane && !user?.verifiedEmail" :to="signInHref" :external="!!user" class="mt-2 inline-block underline" @click="stashDraft">
             {{ pick('登录以安装徽章', 'Sign in to install your badge') }}
           </NuxtLink>
-          <DirectoryListingBadgeInstall v-if="badgeLane" v-model="badgeProof"
-            :product="isAppListing ? currentAppStores[0]?.storeUrl || '' : form.website" :authenticated="!!user?.verifiedEmail" :app="isAppListing" />
+          <DirectoryListingBadgeInstall v-if="badgeLane" ref="badgeInstall" v-model="badgeProof"
+            :product="isAppListing ? appStores[0]?.storeUrl || '' : form.website" :authenticated="!!user?.verifiedEmail" :app="isAppListing" />
         </div>
         <DirectoryLaunchBundle v-if="plan === 'boost'" v-model="bundleStart" />
         <p v-if="promoOn" class="mt-3 text-xs text-muted-foreground">
@@ -1403,7 +1085,7 @@ function reset() {
 
       <button
         type="submit"
-        :disabled="submitting"
+        :disabled="submitting || drafting"
         class="launch-submit mt-6 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-orange-700 px-6 py-2 text-sm font-semibold transition hover:bg-orange-800 disabled:pointer-events-none disabled:opacity-50 sm:w-auto"
       >
         {{
@@ -1414,7 +1096,7 @@ function reset() {
                 ? pick('用 Google 登录以保存这份草稿', 'Sign in with Google to save this draft')
                 : pick(`用 Google 登录后付款 · ${paidPrice}`, `Sign in with Google to pay ${paidPrice}`)
               : isFreePlan
-                ? t('dir.submit.btn_review')
+                ? badgeLane ? pick('验证徽章并提交', 'Verify badge and submit') : t('dir.submit.btn_review')
                 : t('dir.submit.btn_pay', { price: paidPrice })
         }}
       </button>

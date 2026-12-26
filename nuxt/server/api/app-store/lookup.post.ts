@@ -1,3 +1,5 @@
+import { listedPath } from '../../utils/submissions'
+import { useDb } from '../../utils/db'
 import { lookupAppStore } from '../../utils/app-store.ts'
 import { AppStoreError, parseAppStoreUrl } from '../../../shared/utils/store-link.ts'
 import { clientIp } from '../../utils/http'
@@ -34,6 +36,8 @@ export default defineEventHandler(async (event) => {
   const body = await readBody(event).catch(() => null) as Record<string, unknown> | null
   try {
     const parsed = parseAppStoreUrl(body?.url, body?.platform)
+    const existing = await listedPath(await useDb(event), parsed.storeUrl, parsed)
+    if (existing) return { ok: false, existing }
     const key = [parsed.platform, parsed.storeUrl].join(':')
     const cached = storeResults.get(key)
     if (cached && cached.expires > Date.now()) return { ok: true, app: cached.app }

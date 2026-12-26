@@ -19,6 +19,7 @@ import {
 } from '../utils/submissions'
 import { clientIp, hashIp, sendSubmitError } from '../utils/http'
 import { ownerInbox, sendMail, siteUrl, submissionInboxMail, submittedMail } from '../utils/mail'
+import { isHidden } from '../utils/overrides'
 import { validBadgeProof } from '../utils/listing-badge'
 import { isAdmin } from '../utils/admin'
 import { readSession } from '../utils/session'
@@ -44,6 +45,9 @@ async function existingReceipt(event: H3Event, err: SubmissionError, plan: unkno
 
   const db = await useDb(event)
   const existing = await getSubmission(db, err.detail)
+  if (existing?.status === 'approved' && !await isHidden(db, existing.slug)) {
+    return { ...sendSubmitError(event, err), existing: (existing.listing_type === 'app' ? '/apps/' : '/products/') + existing.slug }
+  }
   if (plan === 'free' && existing?.plan === 'free' && existing.status === 'pending' && existing.owner_sub === owner.sub) {
     setResponseStatus(event, 200)
     return { ok: true, duplicate: true, id: existing.id, next: 'review' as const }
