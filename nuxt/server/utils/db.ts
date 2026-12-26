@@ -119,6 +119,12 @@ async function getLocal(): Promise<{ db: any; ready: boolean }> {
     catch (error) { db.exec('ROLLBACK'); throw error }
   }
 
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='rev_submissions_update' AND sql LIKE '%OLD.link_follow%'").get()) {
+    db.exec('BEGIN')
+    try { db.exec(readFileSync(join(process.cwd(), 'server/database/migrations/2026-12-26-badge-cache.sql'), 'utf8')); db.exec('COMMIT') }
+    catch (error) { db.exec('ROLLBACK'); throw error }
+  }
+
   localHandle = { db, ready: true }
   return localHandle
 }

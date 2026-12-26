@@ -34,6 +34,7 @@ const promoOn = computed(() => campaignActive())
 const { categories: liveCategories, tags: liveTags } = useDirectoryMeta()
 const payment = await usePayment()
 const { data: slots, refresh: refreshSlots } = await useFetch('/api/free-slots')
+const receiptVerified = ref(false)
 const badgeLane = ref(true)
 const step = ref(1)
 const checklistOpen = ref(true)
@@ -479,8 +480,8 @@ const boostPrice = computed(() => effectiveQuote('listing','boost').priceLabel)
 const lanes = computed(() => [
   { id:'standard',name:pick('免费排队','Standard free review'),term:pick('预计 7–15 天','Est. 7–15 days'),
     description:pick('每天 10 个普通名额，同一开发者或邮箱每天最多提交 3 款。仅接受可访问的真实产品，重复、垃圾或侵权内容不予收录。','Ten places a day, up to three products per developer or email. We review live products and decline duplicates, spam and infringing content.') },
-  { id:'badge',name:pick('徽章加急','Badge priority'),term:pick('预计 1–2 天','Est. 1–2 days'),
-    description:pick('请在 7 天内把「Listed on DirTool」徽章放在产品官网首页并保留。验证后免费优先审核，不占普通名额。7 天内未验证，申请将关闭，产品不会发布。上线后若徽章连续缺失 72 小时，官网链接将改为 nofollow。','Add the Listed on DirTool badge to your homepage within seven days and keep it there. Verification unlocks priority review outside the daily limit. Unverified requests close after seven days. After publication, 72 hours of confirmed absence changes your website link to nofollow.') },
+  { id:'badge',name:pick('徽章加急','Badge priority'),term:pick('验证后自动审核','Automatic checks'),
+    description:pick('请在 7 天内把「Listed on DirTool」徽章放在产品官网首页并保留。验证通过且符合条件的网站自动上线，其余转人工优先审核，不占普通名额。7 天内未验证，申请将关闭，产品不会发布。上线后若徽章连续缺失 72 小时，官网链接将改为 nofollow。','Add the Listed on DirTool badge to your homepage within seven days and keep it there. Eligible websites go live automatically after verification. Others receive priority manual review. No daily limit applies. Unverified requests close after seven days. After publication, 72 hours of confirmed absence changes your website link to nofollow.') },
   { id:'paid',name:pick('付费直接发布','Instant publishing'),term:boostPrice.value,
     description:pick('一次性支付 '+boostPrice.value+'，确认收款后直接发布。无需排队或安装徽章，不占普通名额。','Pay '+boostPrice.value+' once. Your product goes live on payment confirmation. No queue, badge or daily limit.') },
 ])
@@ -701,6 +702,7 @@ function reset() {
   form.pricingLabel = ''
   form.pricingUrl = ''
   badgeLane.value = true
+  receiptVerified.value = false
   step.value = 1
   shots.value = []
   shotUrl.value = ''
@@ -767,10 +769,10 @@ function reset() {
   <div v-else-if="done" class="flex flex-col items-center gap-3 py-10 text-center">
     <Icon name="circle-check" :size="40" class="text-emerald-500" />
     <h2 id="submission-receipt" tabindex="-1" class="scroll-mt-24 text-xl font-semibold outline-none">
-      {{ done.badgePending ? pick('投稿已收到，请安装官网徽章','Submission received. Install your badge') : t('directory.submit_success_title') }}
+      {{ done.badgePending && !receiptVerified ? pick('投稿已收到，请安装官网徽章','Submission received. Install your badge') : t('directory.submit_success_title') }}
     </h2>
     <p v-if="done.duplicate" class="text-sm">{{ pick('已找到你之前的投稿，以下是原申请的进度。','We found your existing submission. Here is its current status.') }}</p>
-    <DirectoryListingBadgeInstall v-if="done.badgePending" :submission-id="done.id" :initial-html="done.badgeHtml"
+    <DirectoryListingBadgeInstall v-if="done.badgePending" @verified="receiptVerified = true" :submission-id="done.id" :initial-html="done.badgeHtml"
       :initial-page="done.badgePage || (isAppListing ? '' : form.website)" :deadline="(done.created_at || Math.floor(Date.now()/1000)) + 604800" />
     <p v-else-if="done.badgeVerified">{{ pick('徽章已验证，产品已进入优先审核。','Badge verified. Your product is in priority review.') }}</p>
     <p v-else class="max-w-md text-sm text-muted-foreground">

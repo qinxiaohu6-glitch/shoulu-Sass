@@ -20,7 +20,7 @@ useSeo({
         <header class="mb-5">
           <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ title }}</h1>
           <p class="mt-3 text-base leading-relaxed text-muted-foreground">
-            {{ pick('每天开放 10 个普通免费名额。免费审核预计 7–15 天，安装徽章并验证后预计 1–2 天。一次性支付 '+price+'，付款确认后直接发布。','Ten free places per day. Allow 7–15 days for standard review or 1–2 days after badge verification. Pay '+price+' once to publish on payment confirmation.') }}
+            {{ pick('每天开放 10 个普通免费名额。免费审核预计 7–15 天，徽章验证通过后，符合条件的网站自动上线，其余优先人工审核。一次性支付 '+price+'，付款确认后直接发布。','Ten free places per day. Standard review takes 7–15 days. Eligible websites publish automatically after badge verification. Others get priority review. Pay '+price+' once to publish on payment confirmation.') }}
           </p>
         </header>
       </template>

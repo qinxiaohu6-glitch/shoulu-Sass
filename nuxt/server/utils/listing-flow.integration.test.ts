@@ -50,11 +50,12 @@ function schemaSql(includeLinkFollow = true): string {
   return stripped
 }
 
-function openDb(includeLinkFollow = true) {
+function openDb(includeLinkFollow = true, countTriggerWrites = false) {
   const sqlite = new DatabaseSync(':memory:')
   sqlite.exec(schemaSql(includeLinkFollow))
   sqlite.exec(readFileSync(join(here, '../database/migrations/2026-12-26-submission-intake.sql'), 'utf8'))
   sqlite.exec(readFileSync(join(here, '../database/migrations/2026-12-26-badge-review.sql'), 'utf8'))
+  if (includeLinkFollow) sqlite.exec(readFileSync(join(here, '../database/migrations/2026-12-26-badge-cache.sql'), 'utf8'))
   sqlite.prepare('INSERT INTO dir_tool (slug, status, is_paid, updated_at) VALUES (?, ?, ?, ?)').run('peachchat', 'approved', 1, 1)
 
   function statement(sql: string, params: unknown[] = []) {
@@ -70,8 +71,10 @@ function openDb(includeLinkFollow = true) {
         return { results: sqlite.prepare(sql).all(...norm) as T[] }
       },
       async run() {
+        const writes = () => Number(sqlite.prepare('SELECT total_changes() AS n').get()?.n)
+        const before = countTriggerWrites ? writes() : 0
         const res = sqlite.prepare(sql).run(...norm)
-        return { changes: Number(res.changes ?? 0) }
+        return { changes: countTriggerWrites ? writes() - before : Number(res.changes ?? 0) }
       },
     }
   }
@@ -550,5 +553,89 @@ test('homepage gets the preview without attaching all generated screenshots to d
     assert.deepEqual(cards.find(t => t.slug === 'second')?.shots, [])
     assert.deepEqual(cards.find(t => t.slug === 'manual')?.shots, [original])
     assert.deepEqual((await listPublishedTools(db)).find(t => t.slug === 'second')?.shots, [generated])
+  } finally { sqlite.close() }
+})
+
+test('only a visible, personal badge counts, including one inside the footer', async () => {
+  const { containsBadge, badgeSnippet } = await import('./listing-badge.ts')
+  const key = 'a'.repeat(24)
+  const good = badgeSnippet(key)
+  assert.ok(containsBadge('<footer>' + good + '</footer>', key))
+  for (const html of [
+    badgeSnippet('b'.repeat(24)), '<!--' + good + '-->', '<script>' + good + '</script>',
+    '<div hidden>' + good + '</div>', '<div style="display: none">' + good + '</div>',
+    good.replace('<img ', '<img style="opacity:0" '), good.replace('<a ', '<a class="hidden" '),
+    good.replace('width="180"', 'width="1"'),
+  ]) assert.equal(containsBadge(html, key), false, html)
+})
+
+test('badge verification publishes once, with no payment, even for overlapping checks', async () => {
+  const { db, sqlite } = openDb(true, true)
+  try {
+    const revision = () => Number(sqlite.prepare('SELECT revision FROM directory_revision WHERE id=1').get()?.revision)
+    const before = revision()
+    const row = await badgeCandidate(db, 'first.example')
+    const live = () => db.prepare('SELECT * FROM submissions WHERE id=?').bind(row.id).first<typeof row>().then(r => r!)
+    let sent = 0
+    const verify = () => checkBadgeRow(db, row, row.created_at + 2, async () => true, () => sent++)
+    assert.deepEqual(await Promise.all([verify(), verify()]), ['published','published'])
+    const approved = await live()
+    assert.equal(approved.status, 'approved')
+    assert.equal(approved.reviewer, 'badge-auto')
+    assert.equal(approved.reviewed_at, row.created_at + 2)
+    assert.equal(approved.paid_at, null)
+    assert.equal(approved.link_follow, 'dofollow')
+    assert.equal(approved.intake, 'badge')
+    assert.equal(adminRecord(approved).badge_auto, true)
+    assert.equal((await listPublishedTools(db))[0]?.slug, row.slug)
+    await checkBadgeRow(db, approved, row.created_at + 86402, async () => true, () => sent++)
+    assert.equal(sent, 1)
+    assert.equal(revision(), before + 1, 'publishing invalidates once, routine rechecks never do')
+    await checkBadgeRow(db, await live(), row.created_at + 90000, async () => false)
+    assert.equal(revision(), before + 1)
+    await checkBadgeRow(db, await live(), row.created_at + 90000 + 3 * 86400, async () => false)
+    assert.equal(revision(), before + 2, 'real link change invalidates')
+    await checkBadgeRow(db, await live(), row.created_at + 90000 + 4 * 86400, async () => true)
+    assert.equal(revision(), before + 3)
+    sqlite.prepare("UPDATE submissions SET short='Updated product description' WHERE id=?").run(row.id)
+    assert.equal(revision(), before + 4)
+    assert.equal((await live()).reviewed_at, approved.reviewed_at)
+    await reviewSubmission(db, row.id, 'reject')
+    assert.equal(await verify(), 'closed')
+    assert.equal((await live()).status, 'rejected')
+  } finally { sqlite.close() }
+})
+
+function badgeCandidate(db: ReturnType<typeof openDb>['db'], domain: string) {
+  const email = 'maker@example.org'
+  const url = 'https://' + domain
+  return createSubmission(db, {
+    name: 'Editor', url, email, category: 'coding', tags: ['API'], logo: url + '/icon.png', plan: 'free',
+    short: 'Build and preview your project locally', long: 'Test and document your application with our tools. '.repeat(4),
+  }, { owner: { sub: 'maker', email }, badgeRequest: { page: url, key: 'd'.repeat(24) } })
+}
+
+test('verified exceptions stay in manual review after subsequent checks', async () => {
+  const { db, sqlite } = openDb()
+  try {
+    for (const [index, change] of [
+      "owner_email='other@example.org'", "short='Gambling and casino offers'", "listing_type='app'",
+      "badge_page='https://other.example'", "category=''", "long_desc='short'", "notes='Hold'",
+      "badge_page='https://case7.example/not-the-homepage'", "reviewer='admin'", "awaiting_payment=1",
+      'hidden', 'duplicate', 'uncertain',
+    ].entries()) {
+      const row = await badgeCandidate(db, 'case' + index + '.example')
+      const read = () => db.prepare('SELECT * FROM submissions WHERE id=?').bind(row.id).first<typeof row>().then(r => r!)
+      if (change === 'hidden') await setOverride(db, row.slug, 'hidden', true)
+      else if (change === 'duplicate') sqlite.prepare("INSERT INTO dir_tool (slug,url,updated_at) VALUES ('collision',?,1)").run(row.url)
+      else if (change !== 'uncertain') sqlite.prepare('UPDATE submissions SET ' + change + ' WHERE id=?').run(row.id)
+      const verdict = await checkBadgeRow(db, await read(), row.created_at + 1, async () => change === 'uncertain' ? 'review' as const : true)
+      assert.equal(verdict, 'verified', change)
+      const held = await read()
+      assert.equal(held.intake, 'badge', change)
+      assert.equal(held.status, 'pending', change)
+      await checkBadgeRow(db, held, row.created_at + 86401, async () => true)
+      assert.equal((await read()).status, 'pending', change)
+    }
   } finally { sqlite.close() }
 })

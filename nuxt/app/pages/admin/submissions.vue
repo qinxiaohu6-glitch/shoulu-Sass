@@ -50,6 +50,7 @@ type Row = {
   long_desc: string
   publisher_details?: string
   intake?: string
+  badge_auto?: boolean
   plan: string
   slot: string
   status: 'pending' | 'approved' | 'rejected'
@@ -495,7 +496,9 @@ function confirmPayment() {
           <template #cell-plan="{ row }">
             <UiBadge variant="outline">{{ row.plan }}</UiBadge>
             <UiBadge v-if="row.intake === 'badge_pending'" variant="outline">等待徽章验证 · Awaiting badge</UiBadge>
-            <UiBadge v-if="row.intake === 'badge'" variant="secondary">{{ c('badge_priority') }}</UiBadge>
+            <UiBadge v-if="row.badge_auto" variant="secondary">徽章自动通过 · Auto-approved</UiBadge>
+            <UiBadge v-else-if="row.intake === 'badge' && row.status === 'pending'" variant="secondary">{{ c('badge_priority') }} · 人工复核 / Manual review</UiBadge>
+            <UiBadge v-else-if="row.intake === 'badge'" variant="secondary">{{ c('badge_priority') }}</UiBadge>
           </template>
 
           <template #cell-status="{ row }">

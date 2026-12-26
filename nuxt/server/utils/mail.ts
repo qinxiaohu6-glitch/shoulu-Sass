@@ -66,7 +66,16 @@ export function sendMail(event: H3Event, message: MailMessage): boolean {
 
   const endpoint = String(useRuntimeConfig(event).mailEndpoint || ENDPOINT)
 
-  const pending = $fetch(endpoint, {
+  const pending = deliver(message, cfg, endpoint)
+  event.waitUntil?.(pending)
+  return true
+}
+
+type Delivery = { apiKey: string; from: string; replyTo?: string }
+
+function deliver(message: MailMessage, cfg: Delivery, endpoint: string) {
+  const to = message.to.trim()
+  return $fetch(endpoint, {
     method: 'POST',
     headers: {
       authorization: `Bearer ${cfg.apiKey}`,
@@ -89,10 +98,14 @@ export function sendMail(event: H3Event, message: MailMessage): boolean {
       console.error('[mail] delivery failed', to, detail)
       return false
     })
+}
 
-  const waitUntil = (event as unknown as { waitUntil?: (p: Promise<unknown>) => void }).waitUntil
-  if (typeof waitUntil === 'function') waitUntil.call(event, pending)
-  return true
+// Cron has no H3 request. Use the same mail bindings and transport as an approval in the UI.
+export function scheduledApproval(row: SubmissionRow, env: Record<string, string>) {
+  const { NUXT_MAIL_API_KEY: apiKey, NUXT_MAIL_FROM: from, NUXT_MAIL_REPLY_TO: replyTo } = env
+  if (!apiKey || !from) return
+  const message = approvedMail(row, env.NUXT_SITE_URL || SITE_FALLBACK)
+  return deliver(message, { apiKey, from, replyTo }, env.NUXT_MAIL_ENDPOINT || ENDPOINT)
 }
 
 /* -------------------------------------------------------------------------
@@ -103,7 +116,7 @@ export function submittedMail(row: SubmissionRow, site: string): MailMessage {
   const name = row.name || 'your listing'
   if (row.intake === 'badge_pending') return {
     to: row.email, subject: `Your badge submission for ${name}`,
-    text: `We received ${name}. Install your DirTool badge on your product website within seven days to enter priority review. Your installation code and deadline are in My submissions: ${site}/settings/submissions`,
+    text: `We received ${name}. Install your DirTool badge on your product website within seven days. Eligible websites publish automatically after verification. Other verified submissions receive priority review. Your installation code and deadline are in My submissions: ${site}/settings/submissions`,
   }
   const status = row.awaiting_payment
     ? 'We have your payment request'

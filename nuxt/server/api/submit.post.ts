@@ -21,7 +21,7 @@ import {
 import { clientIp, hashIp, sendSubmitError } from '../utils/http'
 import { ownerInbox, sendMail, siteUrl, submissionInboxMail, submittedMail } from '../utils/mail'
 import { isHidden } from '../utils/overrides'
-import { badgeSnippet, badgeContext, embedKey, validBadgeProof } from '../utils/listing-badge'
+import { badgeSnippet, badgeContext, embedKey, verifiedBadgePage } from '../utils/listing-badge'
 import { isAdmin } from '../utils/admin'
 import { readSession } from '../utils/session'
 import { submissionSessionOwner, payableDuplicateFor } from '~~/shared/utils/listing-desk'
@@ -90,15 +90,15 @@ export default defineEventHandler(async (event) => {
     if (!session?.verifiedEmail || !owner.email) throw new SubmissionError('email_unverified')
     body.email = owner.email
     const product = body.listing_type === 'app' ? body.app_stores?.[0]?.storeUrl : body.url
-    const badge = body.badge_proof ? await validBadgeProof(event, body.badge_proof, owner.sub, product).catch(() => false) : false
-    if (body.badge_proof && !badge) throw new SubmissionError('badge_missing')
+    const proofPage = body.badge_proof ? await verifiedBadgePage(event, body.badge_proof, owner.sub, product).catch(() => null) : null
+    if (body.badge_proof && !proofPage) throw new SubmissionError('badge_missing')
     let badgeRequest
-    if (body.plan === 'free' && body.badge_requested === true) {
+    if (proofPage || (body.plan === 'free' && body.badge_requested === true)) {
       const { product: canonical, page } = badgeContext(product, product)
-      badgeRequest = { key: await embedKey(event, owner.sub, canonical), page: body.listing_type === 'app' ? '' : page }
+      badgeRequest = { key: await embedKey(event, owner.sub, canonical), page: proofPage || (body.listing_type === 'app' ? '' : page) }
     }
     const row = await createSubmission(db, body, {
-      badge, badgeRequest, admin: isAdmin(event),
+      badgeRequest, admin: isAdmin(event),
       ipHash,
       owner,
     })

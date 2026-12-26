@@ -5,8 +5,8 @@ import { listedRelated } from './listed-related'
  * Ported from the old file store (`submissions.py`), including the rules that
  * were expensive to learn:
  *
- *  * `plan` is an **intent**, not an entitlement. Free stays in review until
- *    the owner approves it. Paying publishes on `paid_at` and makes the link
+ *  * `plan` is an **intent**, not an entitlement. Standard free listings require review. Eligible
+ *    verified badges can publish automatically. Paying publishes on `paid_at` and makes the link
  *    dofollow. Approving an unpaid row publishes it as nofollow.
  *  * One live submission per domain. A directory that accepts the same site
  *    twice has to explain to the first submitter why the second listing exists.
@@ -532,7 +532,6 @@ async function curatedDomainSlug(db: Db, domain: string | null) {
 
 export type CreateOptions = {
   badgeRequest?: { page: string; key: string }
-  badge?: boolean
   admin?: boolean
   ipHash?: string
   owner?: { sub?: string; email?: string } | null
@@ -572,7 +571,7 @@ export async function createSubmission(
       if (live) throw new SubmissionError('duplicate_app', 'app_stores', live.id)
     }
   }
-  const intake = isPaidPlan(body.plan) ? 'paid' : opts.badge ? 'badge' : opts.badgeRequest ? 'badge_pending' : opts.admin ? 'owner' : 'standard'
+  const intake = isPaidPlan(body.plan) ? 'paid' : opts.badgeRequest ? 'badge_pending' : opts.admin ? 'owner' : 'standard'
   if (intake === 'standard') {
     const total = await db.prepare('SELECT COUNT(*) AS n FROM submissions').first<{ n: number }>()
     if ((total?.n ?? 0) >= MAX_SUBMISSIONS) throw new SubmissionError('closed')
@@ -716,6 +715,7 @@ export function ownerRecord(row: SubmissionRow) {
 /** The admin queue needs the address to reply to, so it is a separate shape. */
 export function adminRecord(row: SubmissionRow) {
   return {
+    badge_auto: row.reviewer === 'badge-auto',
     publisher_details: row.publisher_details || '{}',
     intake: row.intake ?? 'legacy',
     ...publicRecord(row),
@@ -1098,8 +1098,7 @@ export async function reviewSubmission(
 /**
  * Payment confirmed → the listing goes live without an editorial decision.
  *
- * This is the only path that approves without a human judgement, which is
- * exactly what "paid listings skip the queue" is supposed to mean.
+ * Free badge approvals are handled separately and never create a payment.
  */
 export async function confirmPayment(db: Db, id: string, ref = ''): Promise<SubmissionRow> {
   const row = await getSubmission(db, id)
