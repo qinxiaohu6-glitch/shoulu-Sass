@@ -2,6 +2,7 @@
 
 import concurrent.futures
 import datetime
+from functools import lru_cache
 import hashlib
 import html.parser
 import http.client
@@ -47,17 +48,8 @@ class Extract(html.parser.HTMLParser):
             self.lines.append(s)
 
 
-def read(link, root, depth=0):
-    p = url.urlsplit(link)
-    host = (p.hostname or "").encode("idna").decode()
-    if (
-        depth > 3
-        or p.scheme != "https"
-        or p.port not in (None, 443)
-        or p.username
-        or host.removeprefix("www.") != root
-    ):
-        raise ValueError("foreign redirect")
+@lru_cache(maxsize=512)
+def public_address(host):
     ips = [
         i[4][0]
         for i in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
@@ -94,11 +86,26 @@ def read(link, root, depth=0):
                 ips = proxy
     if not ips:
         raise ValueError("private host")
+    return ips[0]
+
+
+def read(link, root, depth=0):
+    p = url.urlsplit(link)
+    host = (p.hostname or "").encode("idna").decode()
+    if (
+        depth > 3
+        or p.scheme != "https"
+        or p.port not in (None, 443)
+        or p.username
+        or host.removeprefix("www.") != root
+    ):
+        raise ValueError("foreign redirect")
+    address = public_address(host)
     c = http.client.HTTPSConnection(
         host, timeout=10, context=ssl.create_default_context()
     )
     c._create_connection = lambda *args, **kw: socket.create_connection(
-        (ips[0], 443), timeout=10
+        (address, 443), timeout=10
     )
     try:
         c.request(

@@ -1039,9 +1039,13 @@ export async function listPublishedTools(
   cardsOnly = false,
   category?: string,
 ): Promise<Tool[]> {
-  // Public directory cards need neither full reviews nor private submission columns.
+  // Keep generated galleries off the directory payload. Only the homepage sample
+  // renders a screenshot. Publisher-supplied images remain available on cards.
   const columns = cardsOnly
-    ? 'slug, name, short, url, logo, category, tags, plan, paid_at, created_at, reviewed_at, maker, status, listing_type, link_follow, shots'
+    ? `slug, name, short, url, logo, category, tags, plan, paid_at, created_at, reviewed_at, maker,
+       status, listing_type, link_follow,
+       CASE WHEN slug <> 'unionuser' AND shots LIKE '["https://dirtool-shots.pages.dev/%.webp"]'
+         THEN '' ELSE shots END AS shots`
     : '*'
   const { results } = await db
     .prepare(`SELECT ${columns} FROM submissions WHERE ${PUBLIC_SQL} AND listing_type = ?${category ? ' AND category = ?' : ''} ORDER BY created_at DESC LIMIT ?`)

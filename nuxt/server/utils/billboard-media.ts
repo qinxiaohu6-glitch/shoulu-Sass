@@ -34,8 +34,11 @@ function parseShots(raw: unknown): string[] {
   }
 }
 
-async function shotLibrary(db: Db): Promise<Map<string, string[]>> {
+async function shotLibrary(db: Db, rows: BillboardRow[]): Promise<Map<string, string[]>> {
   const library = new Map<string, string[]>()
+  const domains = [...new Set(rows.filter(r => !screenshotSrc(r.screenshot))
+    .map(r => samePlacementUrl(r.url).split('/')[0]).filter(Boolean))]
+  if (!domains.length) return library
   const absorb = (url: string, shots: string[]) => {
     const key = samePlacementUrl(url)
     if (!key || !shots.length) return
@@ -44,7 +47,10 @@ async function shotLibrary(db: Db): Promise<Map<string, string[]>> {
   }
   try {
     const submitted = await db
-      .prepare(`SELECT url, shots FROM submissions WHERE shots != '' AND shots != '[]'`)
+      .prepare(`SELECT url, shots FROM submissions
+                WHERE domain IN (${domains.map(() => '?').join(',')}) AND status = 'approved'
+                  AND shots != '' AND shots != '[]'`)
+      .bind(...domains)
       .all<{ url: string; shots: string }>()
     for (const row of submitted.results) absorb(row.url, parseShots(row.shots))
   } catch (err) {
@@ -86,7 +92,7 @@ export async function fillBillboardScreenshots(db: Db, rows: BillboardRow[]): Pr
       row.screenshot = stored
       continue
     }
-    if (!library) library = await shotLibrary(db)
+    if (!library) library = await shotLibrary(db, rows)
     const fromDirectory = pickBillboardShot('', library.get(samePlacementUrl(row.url)) ?? [], '')
     if (fromDirectory) {
       row.screenshot = fromDirectory

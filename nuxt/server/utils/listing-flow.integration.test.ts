@@ -532,3 +532,23 @@ test('badge requests wait for installation, expire in seven days and recheck pub
     await assert.rejects(reviewSubmission(db,expired.id,'approve'))
   } finally { sqlite.close() }
 })
+
+test('homepage gets the preview without attaching all generated screenshots to directory cards', async () => {
+  const { db, sqlite } = openDb()
+  try {
+    const generated = 'https://dirtool-shots.pages.dev/123abc.webp'
+    const original = 'https://example.org/original.jpg'
+    for (const slug of ['unionuser', 'second', 'manual']) {
+      sqlite.prepare(`INSERT INTO submissions
+        (id, slug, url, domain, name, short, category, status, listing_type, shots, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 'Example', 'Demo', 'coding', 'approved', 'website', ?, 1, 1)`)
+        .run(slug, slug, 'https://' + slug + '.example', slug + '.example',
+          JSON.stringify([slug === 'manual' ? original : generated]))
+    }
+    const cards = await listPublishedTools(db, 10, 'website', true)
+    assert.deepEqual(cards.find(t => t.slug === 'unionuser')?.shots, [generated])
+    assert.deepEqual(cards.find(t => t.slug === 'second')?.shots, [])
+    assert.deepEqual(cards.find(t => t.slug === 'manual')?.shots, [original])
+    assert.deepEqual((await listPublishedTools(db)).find(t => t.slug === 'second')?.shots, [generated])
+  } finally { sqlite.close() }
+})
