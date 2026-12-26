@@ -46,6 +46,13 @@ const all = computed(() =>
 
 const sampleListing = computed(() => all.value.find(t => t.slug === 'unionuser') ?? all.value[0])
 
+const failedPreview = ref('')
+const previewShot = computed(() => {
+  const shot = sampleListing.value?.shots?.[0]
+  if (!shot || shot === sampleListing.value?.logo) return ''
+  return /^(https?:\/\/|\/)/i.test(shot) ? shot : '/assets/img/screenshots/' + shot
+})
+
 /** The app slot is deliberately separate from the ranked product feed and ad rows. */
 const homeApps = computed(() => submittedApps.value.slice(0, 3))
 const billboardKeys = computed(
@@ -486,10 +493,17 @@ useHead({ script: schemaScripts })
         </div>
       </section>
       <NuxtLink v-if="sampleListing" class="sample-listing" :to="localePath('/products/' + sampleListing.slug)">
-        <span class="text-xs text-muted-foreground">{{ pick('产品页实览', 'Product page preview') }}</span>
-        <strong>{{ sampleListing.name }}</strong>
-        <span>{{ sampleListing.short }}</span>
-        <span class="text-sm font-medium">{{ pick('查看完整产品页', 'Explore the full listing') }} ↗</span>
+        <span class="sample-icon">
+          <ToolLogo :key="sampleListing.slug" :logo="sampleListing.logo" :name="sampleListing.name" :size="52" decorative />
+        </span>
+        <span class="sample-copy">
+          <span class="text-xs text-muted-foreground">{{ pick('产品页实览', 'Product page preview') }}</span>
+          <strong>{{ sampleListing.name }}</strong>
+          <span class="line-clamp-2 text-sm">{{ sampleListing.short }}</span>
+          <span class="text-sm font-medium text-primary">{{ pick('查看完整产品页', 'Explore the full listing') }} ↗</span>
+        </span>
+        <img v-if="previewShot && failedPreview !== previewShot" :src="previewShot" class="sample-shot"
+          alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" @error="failedPreview = previewShot">
       </NuxtLink>
       <HomeAppAdCard v-if="bookedApp" class="app-hero-mobile" variant="hero" :ad="bookedApp" />
       <BillboardRail v-if="liveBillboards.length" class="bb-rail--stack" :cells="liveBillboards" :product-slugs="billboardProductSlugs" side="stack" />
@@ -703,7 +717,12 @@ useHead({ script: schemaScripts })
 .fast-card a,.hero-launch__btn,.rail-rate b { display: flex; gap: 6px; align-items: center; justify-content: center; border-radius: 8px; padding: 10px 14px; background: var(--ink); color: white; font-size: 13px; font-weight: 620; line-height: 1.3; }
 .fast-card a:hover,.hero-launch__btn:hover,.rail-ad:hover b { background: #323236; }
 .launch-main :deep(.ws) { border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 10px 0; margin-bottom: 10px; }
-.sample-listing { display: grid; gap: 4px; padding: 16px 18px; margin: 12px 0; border-inline-start: 3px solid #c85412; background: var(--muted); border-radius: 6px; overflow-wrap: anywhere; }
+.sample-copy { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.sample-icon { flex: none; }
+.sample-icon :deep(img), .sample-icon :deep(.tool-logo__initial) { width: 52px; height: 52px; object-fit: contain; border-radius: 12px; }
+.sample-shot { width: 27%; max-width: 184px; aspect-ratio: 16/10; border: 1px solid var(--border); border-radius: 9px; object-fit: cover; object-position: top; }
+@media (max-width: 580px) { .sample-shot { display: none; } }
+.sample-listing { display: flex; align-items: center; gap: 16px; padding: 16px 18px; margin: 12px 0; border-inline-start: 3px solid #c85412; background: var(--muted); border-radius: 6px; overflow-wrap: anywhere; }
 .hero-launch { padding: 16px 18px 11px; border: var(--dots); border-radius: 13px; text-align: left; }
 .hero-launch__title { max-width: none; margin: 0; font-size: clamp(16px,1.4vw,20px); line-height: 1.32; letter-spacing: -.035em; font-weight: 710; text-wrap: balance; }
 .hero-launch__title span { display: block; }

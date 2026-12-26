@@ -366,7 +366,7 @@ export function validate(payload: unknown): CleanSubmission {
     plan,
     slot,
     features,
-    publisher: Object.fromEntries(['stage','role','social','companySocial','linkedIn','related','openSource','sponsorship','deal','coupon','platformUrl'].flatMap(key => {
+    publisher: Object.fromEntries(['stage','role','social','companySocial','linkedIn','related','openSource','sponsorship','deal','coupon','platformUrl','platformUrl2','platformUrl3','platformUrl4','platformUrl5'].flatMap(key => {
       const value = String((body.publisher as Record<string, unknown> | undefined)?.[key] ?? '').trim().slice(0, 300)
       return value ? [[key, value]] : []
     })),
@@ -572,7 +572,7 @@ export async function createSubmission(
       if (live) throw new SubmissionError('duplicate_app', 'app_stores', live.id)
     }
   }
-  const intake = opts.admin ? 'owner' : isPaidPlan(body.plan) ? 'paid' : opts.badge ? 'badge' : opts.badgeRequest ? 'badge_pending' : 'standard'
+  const intake = isPaidPlan(body.plan) ? 'paid' : opts.badge ? 'badge' : opts.badgeRequest ? 'badge_pending' : opts.admin ? 'owner' : 'standard'
   if (intake === 'standard') {
     const total = await db.prepare('SELECT COUNT(*) AS n FROM submissions').first<{ n: number }>()
     if ((total?.n ?? 0) >= MAX_SUBMISSIONS) throw new SubmissionError('closed')

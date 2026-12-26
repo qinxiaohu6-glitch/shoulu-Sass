@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, BadgeCheck, Check, ChevronDown, ChevronLeft, Link2 } from 'lucide-vue-next'
+import { ArrowRight, Check, ChevronDown, ChevronLeft, Link2 } from 'lucide-vue-next'
 import { submissionTagError } from '~~/shared/utils/batch2'
 import { campaignActive, campaignDeadlineShanghai } from '~~/shared/content/campaign'
 import { centsLabel } from '~~/shared/content/campaign'
@@ -37,9 +37,24 @@ const { data: slots, refresh: refreshSlots } = await useFetch('/api/free-slots')
 const badgeLane = ref(true)
 const step = ref(1)
 const checklistOpen = ref(true)
-const steps = computed(() => isZh.value ? ['产品链接','产品详情','媒体与定价','开发者与提交'] : ['Product link','Product details','Media & pricing','Maker & submission'])
+const steps = computed(() => isZh.value ? ['网站','产品详情','媒体与定价','创始人与竞品'] : ['Product link','Product details','Media & pricing','Founder & competitors'])
 const shots = ref<string[]>([])
+const shotUrl = ref('')
+function addShot() {
+  if (!shotUrl.value) return
+  if (!/^https?:\/\/\S+$/i.test(shotUrl.value) || shots.value.length >= 8 || shotUrl.value.length > 300) {
+    error.value = pick('请输入有效图片网址，最多 8 张。','Enter a valid image URL. Maximum eight images.')
+    return
+  }
+  if (!shots.value.includes(shotUrl.value)) shots.value.push(shotUrl.value)
+  shotUrl.value = ''
+  error.value = ''
+}
 const publisher = reactive({ stage:'', role:'', social:'', companySocial:'', linkedIn:'', openSource:'', sponsorship:'no', related:'', deal:'', coupon:'', platformUrl:'' })
+const downloadLinks = ref<string[]>([''])
+function addDownload() {
+  if (downloadLinks.value.length < 5) downloadLinks.value.push('')
+}
 const relatedQuery = ref('')
 const matches = ref<{slug:string;name:string}[]>([])
 watch(relatedQuery, (query, _, cleanup) => {
@@ -62,6 +77,10 @@ function move(target:number) {
 }
 function nextStep() {
   error.value = ''
+  if (step.value === 3 && shotUrl.value) addShot()
+  if (step.value === 3 && downloadLinks.value.some(link => link.trim() && !legalLogoUrl(link.trim()))) {
+    error.value = pick('请检查下载链接，使用以 https:// 或 http:// 开头的完整网址。','Check your download links. Use a complete https:// or http:// URL.')
+  }
   if (step.value === 2) {
     const tagError = !isAppListing.value && submissionTagError(form.category,form.tags)
     if (!form.name.trim() || !form.tagline.trim() || (isAppListing.value && !form.intro.trim())) error.value = t('dir.submit.error_missing_fields')
@@ -72,15 +91,17 @@ function nextStep() {
   if (!error.value) move(step.value+1)
 }
 const checklist = computed(() => [
-  [pick('产品链接','Product link'), !!form.website],
-  [pick('名称与简介','Name and tagline'), !!form.name.trim() && !!form.tagline.trim()],
-  [pick('分类与标签','Category and tags'), isAppListing.value || !!form.category && !submissionTagError(form.category,form.tags)],
-  [pick('产品图标','Product icon'), !!legalLogoUrl(form.logo)],
-  [pick('详细介绍','Description'), !!form.intro.trim()],
-  [pick('产品图片','Product image'), !!shots.value.length],
-  [pick('开发者信息','Maker details'), !!form.maker.trim()],
-] as [string,boolean][])
-const completion = computed(() => Math.round(100*checklist.value.filter(([,ok]) => ok).length/checklist.value.length))
+  { label:pick('网站地址','Product link'), ready:!!form.website && !!draftUrl.value, required:true },
+  { label:pick('产品名称','Product name'), ready:!!form.name.trim(), required:true },
+  { label:pick('一句话介绍','Tagline'), ready:!!form.tagline.trim(), required:true },
+  ...(isAppListing.value ? [] : [{ label:pick('分类与标签','Category and tags'), ready:!!form.category && !submissionTagError(form.category,form.tags), required:true }]),
+  { label:pick('Logo 图片','Product icon'), ready:!!legalLogoUrl(form.logo), required:true },
+  { label:pick('详细介绍','Description'), ready:!!form.intro.trim(), required:isAppListing.value },
+  { label:pick('产品截图','Screenshots'), ready:!!shots.value.length, required:false },
+  { label:pick('同类产品','Related product'), ready:!!publisher.related, required:false },
+  { label:pick('创始人信息','Founder details'), ready:!!form.maker.trim(), required:false },
+])
+const completion = computed(() => Math.round(100*checklist.value.filter(item => item.ready).length/checklist.value.length))
 
 /**
  * Plans the form will submit. Standard, Featured and Pro stay in the price
@@ -128,9 +149,7 @@ const form = reactive({
   features: '',
   pricingLabel: '',
   pricingUrl: '',
-  // Filled by the URL preview only. `submissions` already has both columns;
-  // the form never sent them, so an approved listing had no logo and no maker
-  // line while a curated one had both.
+  // Imported from the URL preview or edited before submission.
   logo: '',
   maker: '',
 })
@@ -153,7 +172,13 @@ const fetchNote = ref('')
 const error = ref('')
 const savedUnpaid = ref(false)
 const unpaidId = ref('')
-const done = ref<{ id: string; paid: boolean; badgePending?: boolean; created?: number } | null>(null)
+type Receipt = { id: string; badgePending?: boolean; badgeVerified?: boolean; badgeHtml?: string; badgePage?: string; created_at?: number; duplicate?: boolean }
+const done = ref<(Receipt & { paid:boolean }) | null>(null)
+watch(done, value => {
+  if (!value) return
+  document.getElementById('submission-receipt')?.focus({ preventScroll: true })
+  window.scrollTo({ top: 0, behavior: 'instant' })
+}, { flush:'post' })
 /** A preview icon that 404s falls back to initials instead of a broken image. */
 
 
@@ -319,7 +344,7 @@ function stashDraft() {
       category: form.category,
       intro: form.intro,
       tags: form.tags,
-      step: step.value, shots: shots.value, publisher, relatedQuery: relatedQuery.value,
+      step: step.value, shots: shots.value, publisher, downloadLinks: downloadLinks.value, relatedQuery: relatedQuery.value,
       badgeOptOut: !badgeLane.value,
       features: form.features, pricingLabel: form.pricingLabel, pricingUrl: form.pricingUrl,
       logo: form.logo,
@@ -363,6 +388,8 @@ function restoreDraft() {
     step.value = [1,2,3,4].includes(Number(data.step)) ? Number(data.step) : 2
     shots.value = Array.isArray(data.shots) ? data.shots.slice(0,8).map(String) : []
     if (typeof data.publisher === 'object' && data.publisher) Object.assign(publisher,data.publisher)
+    downloadLinks.value = Array.isArray(data.downloadLinks) && data.downloadLinks.length
+      ? data.downloadLinks.slice(0,5).map(String) : [publisher.platformUrl || '']
     relatedQuery.value = String(data.relatedQuery || '')
     draftUrl.value = form.website
     drafted.value = typeof data.drafted === 'boolean' ? data.drafted : true
@@ -407,14 +434,13 @@ const categoryOptions = computed(() =>
 )
 
 const priceModels = computed(() => [
-  { value: 'Free', label: pick('完全免费', 'Free') },
-  { value: 'Freemium', label: pick('免费增值', 'Freemium') },
-  { value: 'Free trial', label: pick('免费试用', 'Free trial') },
-  { value: 'Paid', label: pick('付费', 'Paid') },
+  { value:'Free', label:pick('完全免费','Free'), note:pick('所有功能免费使用','All features are free') },
+  { value:'Freemium', label:pick('免费增值 / 试用','Freemium / trial'), note:pick('提供免费版或试用，也有付费计划','Free version or trial with paid plans') },
+  { value:'Paid', label:pick('纯付费','Paid'), note:pick('需付费使用，无免费版本','Payment required, no free plan') },
 ])
 const customPrice = ref(false)
 const priceChoice = computed({
-  get: () => customPrice.value || (form.pricingLabel && !priceModels.value.some(m => m.value === form.pricingLabel))
+  get: () => customPrice.value || (form.pricingLabel && form.pricingLabel !== 'Free trial' && !priceModels.value.some(m => m.value === form.pricingLabel))
     ? 'custom' : form.pricingLabel,
   set: (value: string) => {
     customPrice.value = value === 'custom'
@@ -440,20 +466,23 @@ useHead(() => ({
 
 const mediaFields = computed(() => [
   { key:'deal',label:pick('优惠内容（选填）','Offer (optional)') },{ key:'coupon',label:pick('优惠码','Coupon code') },
-  { key:'platformUrl',label:pick('其他下载或商店链接','Additional download or store URL') },
 ] as const)
 const founderFields = computed(() => [
   { key:'role',label:pick('职位','Role') },{ key:'social',label:pick('开发者 X 账号','Maker X handle') },
-  { key:'linkedIn',label:pick('开发者 LinkedIn','Maker LinkedIn') },{ key:'companySocial',label:pick('产品 X 账号','Product X handle') },
+  { key:'linkedIn',label:pick('开发者 LinkedIn','Maker LinkedIn') },
 ] as const)
 const selectedLane = computed({
   get: () => plan.value !== 'free' ? 'paid' : badgeLane.value ? 'badge' : 'standard',
   set: (lane:string) => { plan.value = lane === 'paid' ? 'boost' : 'free'; badgeLane.value = lane === 'badge' },
 })
+const boostPrice = computed(() => effectiveQuote('listing','boost').priceLabel)
 const lanes = computed(() => [
-  { id:'standard',name:pick('普通免费审核','Standard free review'),description:pick('进入人工审核队列，每天开放 10 个普通名额。','Join the manual review queue. Ten standard places open each day.') },
-  { id:'badge',name:pick('徽章加速 · 免费推荐','Badge priority · Recommended'),description:pick('先提交，7 天内安装官网徽章。验证后优先审核，逾期未验证将关闭申请。上线后请保留徽章，连续缺失 72 小时后链接改为 nofollow。','Submit now and install the badge within seven days. Verification unlocks priority review. Unverified requests expire. Keep the badge after launch: after 72 hours of confirmed absence the listing link becomes nofollow.') },
-  { id:'paid',name:pick('付费直接发布','Instant publishing')+' · '+effectiveQuote('listing','boost').priceLabel,description:pick('Waffo 确认一次性付款后自动发布，无需安装徽章。','Publish automatically after Waffo confirms your one-time payment. No badge required.') },
+  { id:'standard',name:pick('免费排队','Standard free review'),term:pick('预计 7–15 天','Est. 7–15 days'),
+    description:pick('每天 10 个普通名额，同一开发者或邮箱每天最多提交 3 款。仅接受可访问的真实产品，重复、垃圾或侵权内容不予收录。','Ten places a day, up to three products per developer or email. We review live products and decline duplicates, spam and infringing content.') },
+  { id:'badge',name:pick('徽章加急','Badge priority'),term:pick('预计 1–2 天','Est. 1–2 days'),
+    description:pick('请在 7 天内把「Listed on DirTool」徽章放在产品官网首页并保留。验证后免费优先审核，不占普通名额。7 天内未验证，申请将关闭，产品不会发布。上线后若徽章连续缺失 72 小时，官网链接将改为 nofollow。','Add the Listed on DirTool badge to your homepage within seven days and keep it there. Verification unlocks priority review outside the daily limit. Unverified requests close after seven days. After publication, 72 hours of confirmed absence changes your website link to nofollow.') },
+  { id:'paid',name:pick('付费直接发布','Instant publishing'),term:boostPrice.value,
+    description:pick('一次性支付 '+boostPrice.value+'，确认收款后直接发布。无需排队或安装徽章，不占普通名额。','Pay '+boostPrice.value+' once. Your product goes live on payment confirmation. No queue, badge or daily limit.') },
 ])
 const selectedTier = computed(() => tiers.find((entry) => entry.id === plan.value) ?? tiers[0]!)
 /**
@@ -585,7 +614,7 @@ async function submit() {
     const stores = appStores.value.map(store => store.name ? store : {
       ...store, name: form.name.trim(), description: form.intro.trim(), icon: form.logo.trim(),
     })
-    const res = await $fetch<{ ok: boolean; id?: string; next?: string; badgePending?: boolean; created_at?: number }>('/api/submit', {
+    const res = await $fetch<Receipt & { ok: boolean; next?: string }>('/api/submit', {
       method: 'POST',
       body: {
         listing_type: isAppListing.value ? 'app' : 'website',
@@ -598,7 +627,8 @@ async function submit() {
         plan: selectedPlan.value,
         email: user.value.email,
         badge_requested: isFreePlan.value && badgeLane.value,
-        shots: shots.value, publisher,
+        shots: shots.value,
+        publisher: { ...publisher, ...Object.fromEntries(downloadLinks.value.map((url,i) => [i ? 'platformUrl'+(i+1) : 'platformUrl', url.trim()])) },
         locale: isZh.value ? 'zh' : 'en',
         // Filled by the URL preview; the API keeps only tags the catalogue
         // already knows, so an unknown word is dropped rather than invented.
@@ -633,7 +663,7 @@ async function submit() {
         return
       }
     }
-    done.value = { id: res.id, paid, badgePending: res.badgePending, created: res.created_at }
+    done.value = { ...res, paid }
   } catch (err) {
     const data = (err as { data?: { message_zh?: string; message_en?: string; code?: string } })?.data
     const existing = (err as { data?: { existing?: string } }).data?.existing
@@ -673,8 +703,10 @@ function reset() {
   badgeLane.value = true
   step.value = 1
   shots.value = []
+  shotUrl.value = ''
   for (const key of Object.keys(publisher) as (keyof typeof publisher)[]) publisher[key] = ''
   publisher.sponsorship = 'no'
+  downloadLinks.value = ['']
   relatedQuery.value = ''
   form.logo = ''
   form.maker = ''
@@ -688,6 +720,16 @@ function reset() {
 
 <template>
   <div id="submission-wizard">
+  <div :class="{ 'wizard-grid': !done }">
+  <div class="min-w-0">
+  <template v-if="!done">
+    <slot name="heading" />
+    <details v-if="slots" class="queue-info">
+      <summary>{{ pick('排队审核中','In review') }} <strong>{{ slots.queued }}</strong><ChevronDown :size="15" /></summary>
+      <p class="field-hint">{{ pick('今日普通名额剩余 '+slots.remaining+'/10，同一开发者或邮箱每天最多 3 款。北京时间零点重置。徽章和付费提交不限量。',slots.remaining+' of 10 standard places left. Up to three per developer or email. Resets at midnight Beijing time. No limits for badge or paid submissions.') }}</p>
+    </details>
+    <p v-if="slots?.remaining === 0" class="mb-4 text-sm text-destructive" role="status">{{ pick('今天的 10 个普通免费名额已满。可放置徽章免费加急，或支付 '+boostPrice+' 直接发布。','All ten free places are taken today. Add the badge for priority review or publish now for '+boostPrice+'.') }}</p>
+  </template>
   <ol v-if="!done" id="submission-steps" :aria-label="pick('投稿进度','Submission progress')" class="step-track">
     <li v-for="(label,index) in steps" :key="label" :aria-current="step === index+1 ? 'step' : undefined" :class="{ complete: index+1 < step }">
       <button type="button" :disabled="index+1 >= step || submitting || drafting" @click="move(index+1)">
@@ -705,32 +747,32 @@ function reset() {
   </p>
   <section v-if="(!drafted || step === 1) && !done" class="entry-grid">
     <form class="panel entry-form" @submit.prevent="draftListing()">
-      <label for="draft-url" class="entry-label">{{ pick('产品网址', 'Product URL') }}</label>
-      <div class="url-field"><Link2 :size="20" aria-hidden="true" />
-        <input id="draft-url" v-model="draftUrl" type="text" inputmode="url" autocomplete="url" autocapitalize="none" :spellcheck="false" required
-          placeholder="https://" aria-describedby="url-hint" @paste="pasteLink($event)">
+      <h2 class="entry-label">{{ pick('1. 网站地址','1. Product URL') }}</h2>
+      <p class="field-hint"><slot name="link-help" /></p>
+      <label for="draft-url" class="font-semibold">{{ pick('网站地址','Product URL') }} <span class="text-destructive">*</span></label>
+      <div class="check-link">
+        <div class="url-field"><Link2 :size="20" aria-hidden="true" />
+          <input id="draft-url" v-model="draftUrl" type="text" inputmode="url" autocomplete="url" autocapitalize="none" :spellcheck="false" required
+            placeholder="https://" aria-describedby="url-hint" @paste="pasteLink($event)">
+        </div>
+        <button type="submit" :disabled="drafting" class="action-button">
+          {{ drafting ? pick('正在读取网页…', 'Reading the page…') : pick('检查网站', 'Check product link') }} <ArrowRight :size="17" aria-hidden="true" />
+        </button>
       </div>
       <p id="url-hint" class="field-hint">{{ pick('可先预览草稿再登录，结账前仍可更改方案。', 'Review your draft before signing in. You’ll confirm your plan before checkout.') }}</p>
       <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
-      <button type="submit" :disabled="drafting" class="action-button">
-        {{ drafting ? pick('正在读取网页…', 'Reading the page…') : pick('检查产品链接', 'Check product link') }} <ArrowRight :size="17" aria-hidden="true" />
-      </button>
     </form>
-    <aside class="entry-summary">
-      <div class="flex items-center gap-2"><BadgeCheck :size="18" aria-hidden="true" /><h2>{{ pick('收录方式','Listing options') }}</h2></div>
-      <dl>
-        <div><dt>{{ pick('普通审核','Standard review') }}</dt><dd>{{ slots ? pick('今日可用 '+slots.remaining+'/10',slots.remaining+' of 10 left') : pick('免费','Free') }}</dd></div>
-        <div><dt>{{ pick('徽章优先审核','Badge priority') }}</dt><dd>{{ pick('免费','Free') }}</dd></div>
-        <div><dt>{{ pick('即时发布','Instant publishing') }}</dt><dd>{{ effectiveQuote('listing','boost').priceLabel }}</dd></div>
-      </dl>
-      <p>{{ pick('普通审核每人每天最多 3 款，北京时间零点重置。','Standard review allows three submissions per developer per day. Places reset at midnight Beijing time.') }}</p>
-    </aside>
   </section>
 
   <div v-else-if="done" class="flex flex-col items-center gap-3 py-10 text-center">
     <Icon name="circle-check" :size="40" class="text-emerald-500" />
-    <h2 class="text-lg font-semibold">{{ t('directory.submit_success_title') }}</h2>
-    <DirectoryListingBadgeInstall v-if="done.badgePending" :submission-id="done.id" :initial-page="isAppListing ? '' : form.website" :deadline="(done.created || Math.floor(Date.now()/1000)) + 604800" />
+    <h2 id="submission-receipt" tabindex="-1" class="scroll-mt-24 text-xl font-semibold outline-none">
+      {{ done.badgePending ? pick('投稿已收到，请安装官网徽章','Submission received. Install your badge') : t('directory.submit_success_title') }}
+    </h2>
+    <p v-if="done.duplicate" class="text-sm">{{ pick('已找到你之前的投稿，以下是原申请的进度。','We found your existing submission. Here is its current status.') }}</p>
+    <DirectoryListingBadgeInstall v-if="done.badgePending" :submission-id="done.id" :initial-html="done.badgeHtml"
+      :initial-page="done.badgePage || (isAppListing ? '' : form.website)" :deadline="(done.created_at || Math.floor(Date.now()/1000)) + 604800" />
+    <p v-else-if="done.badgeVerified">{{ pick('徽章已验证，产品已进入优先审核。','Badge verified. Your product is in priority review.') }}</p>
     <p v-else class="max-w-md text-sm text-muted-foreground">
       {{
         done.paid
@@ -837,13 +879,18 @@ function reset() {
           </article>
         </div>
       </section>
-      <section class="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(240px,32%)] lg:gap-8">
+
         <div class="panel field-panel min-w-0 space-y-5">
-          <h2 id="step-heading" tabindex="-1" class="text-xl font-semibold">{{ steps[step-1] }}</h2>
+          <div>
+            <h2 id="step-heading" tabindex="-1" class="text-xl font-semibold">{{ step }}. {{ step === 4 ? pick('创始人与竞品平替','Founder & competitors') : steps[step-1] }}</h2>
+            <p class="field-hint mt-2">{{ step === 2 ? pick('确认并完善从产品页面提取的信息。','Check and complete the information imported from your product page.')
+              : step === 3 ? pick('添加 Logo、产品截图，选择定价模式并提供优惠码。','Add your logo and screenshots, choose a pricing model and include an offer.')
+              : pick('添加创始人信息，关联 DirTool 已收录的同类产品。','Add founder details and connect related products listed on DirTool.') }}</p>
+          </div>
           <template v-if="step === 2">
           <div class="space-y-2">
             <label for="tool-name" class="text-sm leading-none font-medium">
-              {{ t('dir.submit.field_name') }}
+              {{ pick('产品名称','Product name') }} <span class="text-destructive">*</span>
             </label>
             <input
               id="tool-name"
@@ -857,7 +904,7 @@ function reset() {
 
           <div class="space-y-2">
             <label for="tool-tagline" class="text-sm leading-none font-medium">
-              {{ t('dir.submit.field_tagline') }}
+              {{ pick('一句话介绍','Tagline') }} <span class="text-destructive">*</span>
             </label>
             <input
               id="tool-tagline"
@@ -869,8 +916,8 @@ function reset() {
             >
           </div>
 
-          <template v-if="!isAppListing">
-          <div class="space-y-2">
+          <div class="field-pair">
+          <div v-if="!isAppListing" class="space-y-2">
             <label for="tool-category" class="text-sm leading-none font-medium">
               {{ t('dir.submit.field_category') }}
               <span class="text-destructive" aria-hidden="true">*</span>
@@ -881,6 +928,14 @@ function reset() {
             </select>
           </div>
 
+          <label class="grid gap-1">{{ pick('产品阶段（选填）','Product stage (optional)') }}
+            <select v-model="publisher.stage">
+              <option value="">{{ pick('暂不披露','Not disclosed') }}</option><option value="Beta">{{ pick('测试中','Beta') }}</option>
+              <option value="Launched">{{ pick('已上线','Launched') }}</option><option value="Growing">{{ pick('成长期','Growing') }}</option>
+            </select>
+          </label>
+          </div>
+          <template v-if="!isAppListing">
           <fieldset class="space-y-2">
             <legend class="text-sm leading-none font-medium">
               {{ pick('标签', 'Tags') }}
@@ -925,32 +980,62 @@ function reset() {
 
           <div class="space-y-2">
             <label for="tool-intro" class="text-sm leading-none font-medium">
-              {{ t('dir.submit.field_intro') }}
+              {{ pick('详细介绍','Description') }}
             </label>
+            <p class="field-hint">{{ pick('介绍产品能解决什么问题、面向谁，以及如何使用。','What does it do, who is it for and how does it work?') }}</p>
             <textarea
               id="tool-intro"
               v-model="form.intro"
-              rows="6"
+              rows="9"
               :placeholder="t('dir.submit.field_intro_ph')"
               class="w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             />
           </div>
 
-          <label class="grid gap-1">{{ pick('产品阶段（选填）','Product stage (optional)') }}
-            <select v-model="publisher.stage">
-              <option value="">{{ pick('暂不披露','Not disclosed') }}</option><option value="Beta">{{ pick('测试中','Beta') }}</option>
-              <option value="Launched">{{ pick('已上线','Launched') }}</option><option value="Growing">{{ pick('成长期','Growing') }}</option>
-            </select>
-          </label>
           </template>
           <template v-if="step === 3">
-          <label class="grid gap-1 text-sm">{{ pick('产品定价模式','Pricing model') }}
-            <select v-model="priceChoice" :aria-label="pick('产品定价模式','Pricing model')">
-              <option value="">{{ pick('以产品官网为准','See product website') }}</option>
-              <option v-for="model in priceModels" :key="model.value" :value="model.value">{{ model.label }}</option>
-              <option value="custom">{{ pick('自定义价格','Custom price') }}</option>
+          <div class="field-pair">
+            <div class="min-w-0 space-y-2">
+              <label class="grid gap-2 text-sm">{{ pick('Logo 图片地址','Logo URL') }}
+                <input v-model.trim="form.logo" inputmode="url" placeholder="https://">
+              </label>
+              <DirectoryImageField v-if="user" :label="pick('上传 Logo','Upload logo')" :value="form.logo" :max-size-m-b="2" @change="form.logo = $event" />
+              <img v-else-if="form.logo" :src="form.logo" alt="" class="size-14 rounded-lg object-contain">
+              <NuxtLink v-else :to="signInHref" @click="stashDraft" class="text-sm underline">{{ pick('登录后上传图标','Sign in to upload an icon') }}</NuxtLink>
+              <p class="field-hint">{{ t('dir.submit.field_logo_hint') }}</p>
+            </div>
+            <div class="min-w-0 space-y-2">
+              <label class="grid gap-2 text-sm">{{ pick('产品截图地址','Product screenshot URL') }}
+                <input v-model.trim="shotUrl" inputmode="url" placeholder="https://" @keydown.enter.prevent="addShot" @change="addShot">
+              </label>
+              <DirectoryImageField v-if="user && shots.length < 8" :key="shots.length" :label="pick('上传产品图片','Upload product image')" value="" @change="url => { if (url) shots.push(url) }" />
+              <div v-if="shots.length" class="flex flex-wrap gap-2">
+                <button v-for="(src,index) in shots" :key="src" type="button" class="relative" :aria-label="pick('移除图片 ','Remove image ')+(index+1)" @click="shots.splice(index,1)">
+                  <img :src="src" alt="" class="h-16 max-w-28 rounded object-contain">
+                  <span class="absolute top-0 right-0 rounded-full bg-black px-1.5 text-xs text-white">×</span>
+                </button>
+              </div>
+              <p class="field-hint">{{ pick('自动导入可用的官网预览图或商店截图。粘贴网址即可添加，最多 8 张。','Available social previews or store images are imported. Paste a URL to add more, up to eight.') }}</p>
+            </div>
+          </div>
+          <fieldset class="space-y-2">
+            <legend class="font-semibold">{{ pick('定价模式','Pricing model') }}</legend>
+            <div class="price-options">
+              <label v-for="model in priceModels" :key="model.value" class="lane-card"  :class="{ chosen:priceChoice === model.value || (model.value === 'Freemium' && priceChoice === 'Free trial') }">
+                <input v-model="priceChoice" type="radio" name="pricing" :value="model.value === 'Freemium' && priceChoice === 'Free trial' ? 'Free trial' : model.value">
+                <span><strong>{{ model.label }}</strong><small class="mt-1 block">{{ model.note }}</small></span>
+              </label>
+            </div>
+            <select v-if="priceChoice === 'Freemium' || priceChoice === 'Free trial'" v-model="priceChoice" :aria-label="pick('免费方式','Free access')">
+              <option value="Freemium">{{ pick('提供长期免费版','Free plan available') }}</option>
+              <option value="Free trial">{{ pick('仅限时免费试用','Limited free trial') }}</option>
             </select>
-          </label>
+            <div class="flex flex-wrap gap-4 text-sm">
+              <label><input v-model="priceChoice" type="radio" name="pricing" value=""> {{ pick('以官网为准','See website') }}</label>
+              <label><input v-model="priceChoice" type="radio" name="pricing" value="custom"> {{ pick('自定义价格','Custom pricing') }}</label>
+            </div>
+            <p class="field-hint">{{ pick('选填，帮助用户了解使用成本。','Optional. Help readers understand the cost of using your product.') }}</p>
+          </fieldset>
           <div v-if="priceChoice === 'custom'" class="space-y-2">
             <label for="tool-price" class="text-sm leading-none font-medium">
               {{ pick('公开价格（可选）', 'Public price (optional)') }}
@@ -977,62 +1062,47 @@ function reset() {
             >
           </div>
 
-          <div class="space-y-2">
-            <!-- Uploaded from the browser, not pasted as a URL: the person
-                 submitting a product has the icon on their disk, and asking
-                 them to host it somewhere first is the kind of step that ends
-                 a paid submission. `DirectoryImageField` is the same uploader
-                 the admin form uses, so both write the same kind of value. -->
-            <DirectoryImageField
-              v-if="user"
-              :label="pick('图标（必填）', 'Icon (required)')"
-              :value="form.logo"
-              :max-size-m-b="2"
-              @change="form.logo = $event"
-            />
-            <div v-else-if="form.logo" class="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-3">
-              <img :src="form.logo" alt="" aria-hidden="true" loading="lazy" class="size-10 shrink-0 rounded-lg object-cover">
-              <p class="text-xs leading-5 text-muted-foreground">
-                {{ pick('产品图标已导入；提交时登录即可，无需重复上传。', 'The product icon was imported. Sign in when submitting; no need to upload it again.') }}
-              </p>
-            </div>
-            <template v-else>
-              <UiLabel>{{ pick('图标（必填）', 'Icon (required)') }}</UiLabel>
-              <NuxtLink
-                :to="signInHref"
-                @click="stashDraft"
-                class="inline-flex h-9 items-center justify-center rounded-full border border-border bg-card px-4 text-sm font-medium transition hover:bg-muted"
-              >
-                {{ pick('用 Google 登录后上传图标', 'Sign in with Google to upload an icon') }}
-              </NuxtLink>
-            </template>
-            <p class="text-xs text-muted-foreground">{{ t('dir.submit.field_logo_hint') }}</p>
+          <div class="field-pair">
+            <label v-for="field in mediaFields" :key="field.key" class="grid gap-2 text-sm">{{ field.label }}
+              <input v-model="publisher[field.key]" :placeholder="field.key === 'deal' ? pick('例如，前 3 个月 8 折','20% off for 3 months') : 'SAVE20'" maxlength="300">
+            </label>
           </div>
-
-          <label class="grid gap-1 text-sm">{{ pick('产品截图或预览图（每行一个网址）','Screenshots or preview images (one URL per line)') }}
-            <textarea :value="shots.join('\n')" rows="2" class="rounded border p-2" @change="shots = ($event.target as HTMLTextAreaElement).value.split(/\s+/).filter(Boolean).slice(0,8)" />
-          </label>
-          <DirectoryImageField v-if="user && shots.length < 8" :key="shots.length" :label="pick('上传产品图片','Upload product image')" value="" @change="url => { if (url) shots.push(url) }" />
-          <div v-if="shots.length" class="flex flex-wrap gap-2"><img v-for="src in shots" :key="src" :src="src" alt="" class="h-16 max-w-32 rounded object-contain"></div>
-          <label v-for="field in mediaFields" :key="field.key" class="grid gap-1 text-sm">{{ field.label }}
-            <input v-model="publisher[field.key]" class="rounded border p-2" maxlength="300">
-          </label>
+          <fieldset class="space-y-2">
+            <legend class="text-sm font-semibold">{{ pick('多平台下载 / 商店链接','Download and store links') }}</legend>
+            <div v-for="(_,i) in downloadLinks" :key="i" class="flex items-center gap-2">
+              <input v-model="downloadLinks[i]" type="url" maxlength="300" placeholder="https://" :aria-label="pick('下载链接 ','Download link ')+(i+1)">
+              <button v-if="downloadLinks.length > 1" class="shrink-0 text-sm underline" type="button" @click="downloadLinks.splice(i,1)">{{ pick('移除','Remove') }}</button>
+            </div>
+            <p class="field-hint">{{ pick('可添加 App Store、Google Play、Chrome 扩展商店、Steam 等链接。','Add App Store, Google Play, Chrome Web Store or Steam links.') }}</p>
+            <button v-if="downloadLinks.length < 5" type="button" class="text-sm font-semibold text-primary" @click="addDownload">+ {{ pick('添加链接','Add link') }}</button>
+          </fieldset>
           </template>
           <template v-if="step === 4">
-          <label class="grid gap-1 text-sm">{{ pick('开发者姓名（选填）','Maker name (optional)') }}
-            <input v-model="form.maker" maxlength="60" class="rounded border p-2">
+          <label class="flex gap-2"><input v-model="publisher.openSource" type="checkbox" true-value="yes" false-value="">{{ pick('这是一个开源项目吗？','Is this an open-source project?') }}</label>
+          <label class="grid gap-2 text-sm">{{ pick('产品的官方 X（Twitter）账号','Official product X (Twitter) account') }}
+            <input v-model="publisher.companySocial" placeholder="@ productname" maxlength="100">
+            <small class="field-hint">{{ pick('只需输入账号名，无需加 @ 符号。','Enter the handle without @.') }}</small>
           </label>
-          <label v-for="field in founderFields" :key="field.key" class="grid gap-1 text-sm">{{ field.label }}
-            <input v-model="publisher[field.key]" class="rounded border p-2" maxlength="300">
-          </label>
-          <label class="flex gap-2"><input v-model="publisher.openSource" type="checkbox" true-value="yes" false-value="">{{ pick('开源项目','Open-source project') }}</label>
-          <label class="grid gap-1 text-sm">{{ pick('同类产品（从 DirTool 已收录产品中选择）','Related product from the DirTool directory') }}
+          <label class="grid gap-1 text-sm">{{ pick('竞争对手 / 同类产品','Competitors / related products') }}
             <input v-model="relatedQuery" @input="publisher.related = ''" class="rounded border p-2" :placeholder="pick('搜索产品名称','Search by product name')">
           </label>
+          <p class="field-hint">{{ pick('仅可关联 DirTool 已收录的产品。输入至少两个字符后，从搜索结果中选择。','Type at least two characters and select a product listed on DirTool.') }}</p>
           <button v-for="match in matches" :key="match.slug" type="button" class="mr-2 rounded border px-3 py-1" @click="publisher.related = match.slug; relatedQuery = match.name; matches = []">{{ match.name }}</button>
-          <label class="grid gap-1 text-sm">{{ pick('是否接受标注的赞助合作（选填）','Open to disclosed sponsorships? (optional)') }}
-            <select v-model="publisher.sponsorship"><option value="">{{ pick('暂不披露','Not disclosed') }}</option><option value="yes">{{ pick('接受','Yes') }}</option><option value="no">{{ pick('不接受','No') }}</option></select>
-          </label>
+          <div class="field-pair">
+            <label class="grid gap-2 text-sm">{{ pick('创始人姓名','Founder name') }}<input v-model="form.maker" maxlength="60"></label>
+            <label v-for="field in founderFields" :key="field.key" class="grid gap-2 text-sm">{{ field.label }}
+              <input v-model="publisher[field.key]" :placeholder="field.key === 'social' ? '@ username' : field.key === 'linkedIn' ? 'https://' : ''" maxlength="300">
+            </label>
+          </div>
+          <fieldset class="space-y-2 rounded-xl border p-4">
+            <legend class="px-1 font-semibold">{{ pick('赞助链接','Sponsored links') }}</legend>
+            <p class="field-hint">{{ pick('选填，不影响审核和排名。你是否愿意在自己的网站放置付费赞助链接？链接需标注 rel="sponsored"。','Optional. Would you accept paid links on your website? Mark them rel="sponsored". Your answer does not affect review or ranking.') }}</p>
+            <div class="flex flex-wrap gap-2">
+              <label v-for="choice in ['yes','no']" :key="choice" class="lane-card" :class="{ chosen: publisher.sponsorship === choice }">
+                <input type="radio" name="sponsorship" v-model="publisher.sponsorship" :value="choice">{{ choice === 'yes' ? pick('接受，收费','Yes, paid') : pick('不接受','No') }}
+              </label>
+            </div>
+          </fieldset>
           <div class="space-y-2">
             <p class="text-sm font-medium">{{ pick('投稿联系邮箱', 'Submission email') }}</p>
             <p class="break-all text-sm">{{ user?.verifiedEmail ? user.email : pick('登录后使用已验证的 Google 邮箱接收回执。', 'Sign in to use your verified Google email for receipts.') }}</p>
@@ -1040,26 +1110,21 @@ function reset() {
           </template>
         </div>
 
-        <aside class="panel checklist">
-          <details :open="checklistOpen" @toggle="checklistOpen = ($event.currentTarget as HTMLDetailsElement).open">
-            <summary><span>{{ pick('发布清单','Submission checklist') }}</span><strong>{{ completion }}%</strong><ChevronDown :size="16" aria-hidden="true" /></summary>
-            <progress class="my-3 w-full accent-orange-700" :value="completion" max="100" :aria-label="pick('资料完善度','Profile completeness')" />
-            <ul><li v-for="([label,ready],index) in checklist" :key="label">
-              <span class="check-dot" :class="{ ready }" :aria-label="ready ? pick('已完成','Complete') : pick('待填写','Incomplete')"><Check v-if="ready" :size="12" /></span>
-              <span>{{ label }}</span><small v-if="index >= 4">{{ pick('推荐','Optional') }}</small>
-            </li></ul>
-          </details>
-        </aside>
-      </section>
-
       <section v-if="step === 4" class="panel lane-panel mt-6">
-        <h2 class="mb-3 text-lg font-semibold">{{ pick('选择审核方式','Choose a review option') }}</h2>
+        <h2 class="mb-3 text-lg font-semibold">{{ pick('审核速度','Review speed') }}</h2>
+        <p class="field-hint mb-4">{{ pick('每天 10 个普通免费名额。放徽章可优先审核，支付 '+boostPrice+' 后直接发布。','Ten free places per day. Use a badge for priority review or publish instantly for '+boostPrice+'.') }}</p>
         <fieldset class="lane-grid"><legend class="sr-only">{{ pick('审核方式','Review options') }}</legend>
           <label v-for="lane in lanes" :key="lane.id" class="lane-card" :class="{ chosen: selectedLane === lane.id }">
             <input type="radio" name="review-lane" :value="lane.id" v-model="selectedLane" class="mt-1">
-            <span><strong>{{ lane.name }}</strong><small class="mt-1 block leading-relaxed">{{ lane.description }}</small></span>
+            <span class="min-w-0 flex-1"><span class="lane-title"><strong>{{ lane.name }}</strong>
+              <template v-if="lane.id === 'badge'"><b>{{ pick('推荐','Recommended') }}</b><b class="free">{{ pick('免费','Free') }}</b></template>
+              <span>{{ lane.term }}</span></span><small class="mt-1 block leading-relaxed">{{ lane.description }}</small></span>
           </label>
         </fieldset>
+        <div v-if="selectedLane === 'badge'" class="mt-4 flex flex-wrap items-center gap-3">
+          <img src="/badge.svg" width="180" height="48" alt="Listed on DirTool">
+          <span class="field-hint">{{ pick('提交后会显示专属 HTML 安装代码。','Your personal HTML code appears after you submit.') }}</span>
+        </div>
         <DirectoryLaunchBundle v-if="plan === 'boost'" v-model="bundleStart" />
         <p v-if="promoOn" class="mt-3 text-xs text-muted-foreground">
           {{ pick(`黑五优惠截止 ${deadline} Asia/Shanghai。`, `Black Friday pricing ends ${deadline} Asia/Shanghai.`) }}
@@ -1068,7 +1133,7 @@ function reset() {
 
       <p v-if="step === 4" class="mt-4 text-sm text-muted-foreground" role="status">
         {{ isFreePlan
-          ? badgeLane ? pick('提交后即可复制专属徽章代码。','Your personal badge code will be ready immediately after submission.')
+          ? badgeLane ? pick('提交后可在「我的提交」中再次查看代码和验证状态。','Return to My submissions for your code and verification status.')
           : slots?.remaining === 0 ? pick('今天的普通名额已满，北京时间零点重新开放。','Standard places are full for today. They reopen at midnight Beijing time.')
           : pick('免费提交，人工审核通过后上线。', 'No charge. Your listing goes live after approval.')
           : pick(`一次性支付 ${paidPrice}，付款成功立即上线。不会自动续费。`, `Pay ${paidPrice} once. Go live as soon as payment is confirmed. No renewal.`) }}
@@ -1096,7 +1161,7 @@ function reset() {
                 ? pick('用 Google 登录以保存这份草稿', 'Sign in with Google to save this draft')
                 : pick(`用 Google 登录后付款 · ${paidPrice}`, `Sign in with Google to pay ${paidPrice}`)
               : isFreePlan
-                ? t('dir.submit.btn_review')
+                ? pick('提交审核','Submit for review')
                 : t('dir.submit.btn_pay', { price: paidPrice })
         }}
       </button>
@@ -1105,6 +1170,22 @@ function reset() {
 
   </template>
 
+  </div>
+  <aside v-if="!done" class="panel checklist">
+    <details :open="checklistOpen" @toggle="checklistOpen = ($event.currentTarget as HTMLDetailsElement).open">
+      <summary>{{ pick('发布清单','Submission checklist') }}<strong>{{ completion }}%</strong><ChevronDown :size="16" /></summary>
+      <p class="field-hint mt-2">{{ pick('提交前请核对产品发布详情。','Review your listing before submitting.') }}</p>
+      <progress class="my-3 w-full accent-orange-700" :value="completion" max="100" :aria-label="pick('完善度','Profile completeness')" />
+      <div v-for="required in [true,false]" :key="String(required)">
+        <h3 class="mt-3 text-xs font-semibold text-muted-foreground">{{ required ? pick('必填项','Required') : pick('强烈推荐项','Strongly recommended') }}</h3>
+        <ul><li v-for="item in checklist.filter(i => i.required === required)" :key="item.label">
+          <span>{{ item.label }}</span>
+          <small :class="{ ready: item.ready }"><Check v-if="item.ready" :size="14" />{{ item.ready ? pick('已完善','Complete') : pick('待填写','Missing') }}</small>
+        </li></ul>
+      </div>
+    </details>
+  </aside>
+  </div>
   <section v-if="!done" class="mt-12 max-w-5xl pb-4">
     <h2 class="mb-4 text-xl font-semibold">{{ t('dir.submit.faq_title') }}</h2>
     <details v-for="item in faq" :key="item.q" class="border-t border-border">
@@ -1131,19 +1212,19 @@ function reset() {
 }
 .step-track button:disabled { cursor: default; opacity: 1; }
 .step-track [aria-current] button, .step-track .complete button { color: var(--foreground); }
-.step-dot, .check-dot {
+.step-dot {
   display: inline-grid; place-items: center; flex: none; border-radius: 50%;
   width: 26px; height: 26px; border: 1px solid var(--input); font-size: .75rem;
 }
 [aria-current] .step-dot { color: white; background: #9e3b0c; border-color: transparent; }
-.complete .step-dot, .check-dot.ready { color: var(--accent-foreground); background: var(--accent); border-color: transparent; }
-.panel, .entry-summary {
+.complete .step-dot { color: var(--accent-foreground); background: var(--accent); border-color: transparent; }
+.panel {
   min-width: 0; border: 1px solid var(--border); border-radius: 18px; background: var(--card);
   padding: clamp(1rem, 2.5vw, 1.75rem); box-shadow: 0 2px 6px rgb(40 30 20 / 4%);
 }
 .entry-grid { display: grid; gap: 1rem; }
 .entry-form { display: grid; align-content: center; gap: .9rem; }
-.entry-label, .checklist summary, .entry-summary h2 { font-size: 1rem; font-weight: 700; }
+.entry-label, .checklist summary { font-size: 1rem; font-weight: 700; }
 .entry-label { font-size: 1.25rem; letter-spacing: -.02em; }
 .url-field {
   display: flex; gap: .75rem; align-items: center; padding-inline: .9rem; min-height: 50px;
@@ -1153,7 +1234,7 @@ function reset() {
   outline: 2px solid var(--primary); outline-offset: 2px;
 }
 .url-field input { min-width: 0; flex: 1; height: 48px; border: 0; outline: 0; background: transparent; color: var(--foreground); font-size: 1rem; }
-.field-hint, .entry-summary p, .lane-card small { color: var(--muted-foreground); font-size: .825rem; line-height: 1.6; }
+.field-hint, .lane-card small { color: var(--muted-foreground); font-size: .825rem; line-height: 1.6; }
 .action-button, .back-button {
   display: inline-flex; justify-content: center; align-items: center; gap: .6rem;
   min-height: 44px; padding: .65rem 1.2rem; border-radius: 10px; font-weight: 650; cursor: pointer;
@@ -1162,12 +1243,20 @@ function reset() {
 .action-button:hover { background: var(--action-hover); }
 .action-button:disabled, .back-button:disabled { cursor: wait; opacity: .65; }
 .back-button { border: 1px solid var(--input); background: var(--card); }
-.entry-summary { background: linear-gradient(130deg, var(--accent), var(--card) 85%); }
-.entry-summary svg { color: var(--accent-foreground); }
-.entry-summary dl { margin: .85rem 0; }
-.entry-summary dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-block: .38rem; font-size: .875rem; }
-.entry-summary dd, .checklist strong { font-weight: 700; font-variant-numeric: tabular-nums; }
-.entry-summary p { border-top: 1px solid var(--border); padding-top: .65rem; }
+.wizard-grid { display: grid; gap: 1.5rem; grid-template-columns: minmax(0,1fr); }
+.queue-info { margin-bottom: 1.8rem; }
+.queue-info summary { display: inline-flex; align-items: center; gap: .6rem; padding: .45rem .85rem; background: var(--card); border: 1px solid var(--border); border-radius: 9px; cursor: pointer; font-size: .875rem; }
+.queue-info p { margin-block-start: .5rem; }
+.check-link, .field-pair, .price-options { display: grid; gap: 1rem; grid-template-columns: minmax(0,1fr); }
+.field-pair > * { min-width: 0; align-content: start; }
+.price-options { gap: .5rem; }
+.field-panel .lane-card { align-items: center; font-size: .85rem; padding: .65rem; gap: .5rem; }
+.lane-title { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.lane-title > span { margin-inline-start: auto; color: var(--muted-foreground); font-size: .85rem; }
+.lane-title b { border-radius: 1rem; padding: .15rem .5rem; background: var(--action); color: var(--action-foreground); font-size: .72rem; }
+.lane-title b.free { background: #d1fae5; color: #065f46; }
+.checklist .ready { display: inline-flex; gap: .2rem; align-items: center; color: #08794f; }
+.checklist progress { height: .45rem; border-radius: 1rem; overflow: hidden; }
 .field-panel :is(input:not([type=checkbox]):not([type=file]):not([type=radio]), textarea, select) {
   width: 100%; min-width: 0; border: 1px solid var(--input); border-radius: 9px;
   padding: .65rem .8rem; background-color: var(--card); color: var(--foreground); font-size: 1rem;
@@ -1183,21 +1272,30 @@ function reset() {
 .checklist strong { margin-inline-start: auto; color: var(--accent-foreground); }
 .checklist details[open] summary svg { transform: rotate(180deg); }
 .checklist li { display: flex; align-items: center; gap: .5rem; padding-block: .45rem; font-size: .875rem; }
-.check-dot { width: 17px; height: 17px; }
 .checklist small { margin-inline-start: auto; font-size: .75rem; color: var(--muted-foreground); }
 .lane-grid { display: grid; gap: .75rem; }
 .lane-card { display: flex; align-items: start; gap: .7rem; padding: 1rem; border: 1px solid var(--input); border-radius: 12px; cursor: pointer; }
 .lane-card.chosen { background: var(--accent); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
-.form-actions { display: flex; align-items: center; gap: .75rem; margin-top: 1.5rem; }
+.form-actions { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-top: 1.5rem; }
 @media (min-width: 768px) {
-  .entry-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
-  .lane-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .check-link { grid-template-columns: minmax(0,1fr) auto; gap: .7rem; }
+  .field-pair { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .field-pair > :last-child:nth-child(odd) { grid-column: 1/-1; }
+  .price-options { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .step-track button { font-size: .8rem; gap: .4rem; }
+  .step-track li:not(:last-child) button::after { content: ""; height: 1px; background: var(--border); flex: 1; }
 }
 @media (min-width: 1024px) {
-  .checklist { position: sticky; top: 4rem; }
+  .wizard-grid { grid-template-columns: minmax(0, 1fr) minmax(276px,31%); gap: 2.25rem; }
+  .checklist { position: sticky; top: 5rem; }
 }
 @media (max-width: 639px) {
   .step-track { margin-bottom: 1rem; }
+  .checklist { grid-row: 1; padding-block: .8rem; }
+  .lane-card { padding: .8rem; }
+  .lane-title { gap: .35rem; }
+  .lane-title > span { font-size: .77rem; }
+  .price-options .lane-card { padding: .75rem; }
   .step-track button { flex-direction: column; align-items: start; gap: .35rem; font-size: .75rem; }
   .step-dot { width: 22px; height: 22px; }
   .entry-form .action-button, .form-actions .action-button { flex: 1; justify-self: stretch; }

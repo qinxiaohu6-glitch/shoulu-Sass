@@ -3,7 +3,7 @@ import { effectiveQuote } from '~~/shared/utils/pricing-effective'
 
 const { pick } = useLang()
 const price = computed(() => effectiveQuote('listing', 'boost').priceLabel)
-const title = computed(() => pick('提交 AI 工具或软件产品', 'Submit Your AI Tool or Software Product'))
+const title = computed(() => pick('提交你的创业项目或 AI 工具', 'Submit Your AI Tool or Software Product'))
 useSeo({
   title: computed(() => `${title.value} | DirTool`),
   description: computed(() => pick(
@@ -15,16 +15,21 @@ useSeo({
 
 <template>
   <div class="src-page mx-auto w-full max-w-[1120px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-    <header class="mb-7 max-w-3xl">
-      <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ title }}</h1>
-      <p class="mt-3 text-base text-muted-foreground">
+    <DirectorySubmitForm>
+      <template #heading>
+        <header class="mb-5">
+          <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ title }}</h1>
+          <p class="mt-3 text-base leading-relaxed text-muted-foreground">
+            {{ pick('每天开放 10 个普通免费名额。免费审核预计 7–15 天，安装徽章并验证后预计 1–2 天。一次性支付 '+price+'，付款确认后直接发布。','Ten free places per day. Allow 7–15 days for standard review or 1–2 days after badge verification. Pay '+price+' once to publish on payment confirmation.') }}
+          </p>
+        </header>
+      </template>
+      <template #link-help>
         {{ pick(
           '粘贴产品官网或应用商店链接。DirTool 会自动识别类型、检查是否已收录，并填写公开资料。',
           'Paste your website or app store link. We check for an existing listing and fill in the product details for you.',
         ) }}
-      </p>
-    </header>
-
-    <DirectorySubmitForm />
+      </template>
+    </DirectorySubmitForm>
   </div>
 </template>

@@ -2,9 +2,7 @@ import { useDb } from '../utils/db'
 import { getSubmission } from '../utils/submissions'
 import { checkBadgeRow } from '../utils/badge-review'
 import { readSession } from '../utils/session'
-import { badgeContext, badgeProof, checkInstallation, embedKey } from '../utils/listing-badge'
-
-function snippet(key: string) { return `<a href="https://dirtool.com/" data-dirtool="${key}"><img src="https://dirtool.com/badge.svg" width="180" height="48" alt="Listed on DirTool"></a>` }
+import { badgeSnippet, badgeContext, badgeProof, checkInstallation, embedKey } from '../utils/listing-badge'
 
 export default defineEventHandler(async event => {
   setHeader(event, 'cache-control', 'no-store')
@@ -18,7 +16,7 @@ export default defineEventHandler(async event => {
     if (row.plan !== 'free' || row.intake !== 'badge_pending' || row.status !== 'pending') {
       return { html: '', proof: '', state: row.intake === 'badge' ? 'verified' : 'closed' }
     }
-    const html = snippet(row.badge_key || '')
+    const html = badgeSnippet(row.badge_key || '')
     if (body.verify !== true) return { html, proof: '', state: 'pending' }
     let page: string
     try { page = badgeContext(row.url, body.page).page }
@@ -31,7 +29,7 @@ export default defineEventHandler(async event => {
   try {
     const { product, page } = badgeContext(body.product, body.page)
     const key = await embedKey(event, me.sub, product)
-    const html = snippet(key)
+    const html = badgeSnippet(key)
     const proof = body.verify === true && await checkInstallation(page, key) ? await badgeProof(event, me.sub, product, page) : ''
     return { html, proof }
   } catch { throw createError({ statusCode: 422, statusMessage: 'Check the public installation URL' }) }

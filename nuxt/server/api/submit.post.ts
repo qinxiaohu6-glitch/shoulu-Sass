@@ -11,6 +11,7 @@
 import type { H3Event } from 'h3'
 import { useDb } from '../utils/db'
 import {
+  type SubmissionRow,
   createSubmission,
   getSubmission,
   PAID_PLANS,
@@ -20,10 +21,21 @@ import {
 import { clientIp, hashIp, sendSubmitError } from '../utils/http'
 import { ownerInbox, sendMail, siteUrl, submissionInboxMail, submittedMail } from '../utils/mail'
 import { isHidden } from '../utils/overrides'
-import { badgeContext, embedKey, validBadgeProof } from '../utils/listing-badge'
+import { badgeSnippet, badgeContext, embedKey, validBadgeProof } from '../utils/listing-badge'
 import { isAdmin } from '../utils/admin'
 import { readSession } from '../utils/session'
 import { submissionSessionOwner, payableDuplicateFor } from '~~/shared/utils/listing-desk'
+
+// Only called for a new submission or an authenticated duplicate owned by this session.
+function badgeReceipt(row: SubmissionRow) {
+  const badgePending = row.intake === 'badge_pending'
+  return {
+    badgePending,
+    badgeVerified: row.intake === 'badge',
+    badgeHtml: badgePending && row.badge_key ? badgeSnippet(row.badge_key) : '',
+    badgePage: badgePending ? row.badge_page : '',
+  }
+}
 
 /**
  * "Already submitted" is the wrong answer when the row is this account's own
@@ -50,7 +62,7 @@ async function existingReceipt(event: H3Event, err: SubmissionError, plan: unkno
   }
   if (plan === 'free' && existing?.plan === 'free' && existing.status === 'pending' && existing.owner_sub === owner.sub) {
     setResponseStatus(event, 200)
-    return { ok: true, duplicate: true, id: existing.id, created_at: existing.created_at, badgePending: existing.intake === 'badge_pending', next: 'review' as const }
+    return { ok: true, duplicate: true, id: existing.id, created_at: existing.created_at, ...badgeReceipt(existing), next: 'review' as const }
   }
   if (plan !== 'boost' || !existing || existing.plan !== 'boost' || existing.status !== 'pending' || !payableDuplicateFor(existing, owner.sub, PAID_PLANS)) return null
 
@@ -59,6 +71,7 @@ async function existingReceipt(event: H3Event, err: SubmissionError, plan: unkno
 }
 
 export default defineEventHandler(async (event) => {
+  setHeader(event, 'cache-control', 'no-store')
   const body = await readBody(event).catch(() => null)
   if (!body || typeof body !== 'object') {
     return sendSubmitError(event, new SubmissionError('bad_payload'))
@@ -102,7 +115,7 @@ export default defineEventHandler(async (event) => {
     return {
       ok: true,
       ...publicRecord(row),
-      badgePending: row.intake === 'badge_pending',
+      ...badgeReceipt(row),
       next: row.awaiting_payment ? 'paid' : 'review',
     }
   } catch (err) {

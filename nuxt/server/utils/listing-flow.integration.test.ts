@@ -505,11 +505,14 @@ test('public and admin counts include accepted sites once and exclude apps and h
 test('badge requests wait for installation, expire in seven days and recheck published links', async () => {
   const { db, sqlite } = openDb()
   try {
-    const create = (domain:string) => createSubmission(db, {
+    const create = (domain:string, admin = false) => createSubmission(db, {
       url: 'https://' + domain, name: 'Review test', short: 'A product for testing the listing experience',
       long:'A listing with installation instructions. '.repeat(5), category:'coding',tags:['API'],
       email:'user@example.com',logo:'https://example.com/icon.png',plan:'free',
-    }, { badgeRequest:{page:'https://' + domain,key:'personal-badge'} })
+    }, { admin, badgeRequest:{page:'https://' + domain,key:'personal-badge'} })
+    const owner = await create('owner.example', true)
+    assert.equal(owner.intake, 'badge_pending')
+    assert.equal(owner.badge_key, 'personal-badge')
     const row = await create('sample.example')
     const read = () => db.prepare('SELECT * FROM submissions WHERE id=?').bind(row.id).first<typeof row>().then(r => r!)
     assert.equal(row.intake,'badge_pending')
