@@ -22,7 +22,7 @@ export default defineEventHandler(async event => {
   const body = await readBody(event).catch(() => null)
   if (!body || typeof body.kind !== 'string' || typeof body.segment !== 'string') return
   const { kind, segment } = body
-  if (kind === 'view' ? !isCountablePath(segment) : !allowedMetric(kind, segment)) return
+  if (kind === 'view' ? !isCountablePath(segment) : kind !== 'submit_flow' && !allowedMetric(kind, segment)) return
 
   const db = await useDb(event)
   const now = new Date()

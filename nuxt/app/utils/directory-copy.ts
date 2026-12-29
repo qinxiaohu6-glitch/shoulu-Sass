@@ -112,8 +112,8 @@ export const DIRECTORY_COPY = {
   'dir.submit.field_logo': { en: 'Icon', zh: '图标' },
   'dir.submit.field_logo_ph': { en: 'https://…/logo.png', zh: 'https://…/logo.png' },
   'dir.submit.field_logo_hint': {
-    en: 'Required. Drag an image in, or click to pick one — it is resized automatically.',
-    zh: '必填。拖进一张图片，或点一下选择文件，会自动压缩。',
+    en: 'Optional. If no icon is available, you can continue without one.',
+    zh: '选填。未找到合适的图标也可以直接继续。',
   },
   'dir.submit.error_logo_required': {
     en: 'Upload a product icon first.',

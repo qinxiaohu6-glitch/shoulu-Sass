@@ -154,11 +154,11 @@ export default defineEventHandler(async (event) => {
         metaContent(html, 'description') ||
         metaContent(html, 'twitter:description'),
     )
-    const short = description.slice(0, 200)
     // Keep a paragraph from the page when it supplies a fuller product description.
     const paragraph = [...html.matchAll(/<p\b[^>]*>([^<]{120,1200})<\/p>/gi)]
       .map(match => collapse(decodeEntities(match[1] || '')))
       .find(text => !/cookies?|privacy policy|all rights reserved|https?:\/\//i.test(text))
+    const short = (description.length >= 10 ? description : paragraph || description).slice(0, 200)
     const long = description.length >= 120 ? description : paragraph || ''
 
     // Icon: prefer the apple-touch-icon (usually a real 180px PNG), then the

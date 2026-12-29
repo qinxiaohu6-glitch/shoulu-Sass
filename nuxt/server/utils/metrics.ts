@@ -1,8 +1,16 @@
 import type { Db } from './db'
-import { allowedMetric } from '../../shared/utils/metrics.ts'
+import { allowedMetric, submissionEvents } from '../../shared/utils/metrics.ts'
 import { hourBucket } from '../../shared/utils/traffic.ts'
 
 export async function countMetric(db: Db, kind: string, segment: string, at: Date) {
+  if (kind === 'submit_flow') {
+    const events = submissionEvents(segment)
+    if (!events.length) return
+    await db.prepare(`INSERT INTO directory_metrics (bucket, kind, segment, n)
+      SELECT ?, json_extract(value, '$[0]'), json_extract(value, '$[1]'), 1 FROM json_each(?) WHERE true
+      ON CONFLICT(bucket, kind, segment) DO UPDATE SET n=n+1`).bind(hourBucket(at), JSON.stringify(events)).run()
+    return
+  }
   if (!allowedMetric(kind, segment)) return
   const params = [hourBucket(at), kind, segment]
   if (kind === 'product_click') {

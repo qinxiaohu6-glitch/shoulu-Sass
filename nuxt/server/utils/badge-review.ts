@@ -1,7 +1,7 @@
 import type { Db } from './db'
 import { inspectInstallation, riskyListing } from './listing-badge'
 import type { SubmissionRow } from './submissions'
-import { LONG_MIN, NAME_MIN, SHORT_MIN } from '~~/shared/utils/submit-limits'
+import { NAME_MIN } from '~~/shared/utils/submit-limits'
 
 const DAY = 86400
 export interface BadgeRow {
@@ -11,11 +11,12 @@ export interface BadgeRow {
 
 // Only the verified-session submission handler can create a badge request.
 // Never infer ownership of a store listing from a badge on an unrelated site.
+// Automatic publication still needs substantive copy, even when the draft can be shorter.
 function eligible(row: SubmissionRow) {
   if (row.listing_type !== 'website' || !row.owner_sub || !row.owner_email
     || row.email.toLowerCase() !== row.owner_email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)
     || !/^[0-9a-f]{24}$/.test(row.badge_key || '') || !row.logo || !row.category
-    || row.name.trim().length < NAME_MIN || row.short.trim().length < SHORT_MIN || row.long_desc.trim().length < LONG_MIN
+    || row.name.trim().length < NAME_MIN || row.short.trim().length < 20 || row.long_desc.trim().length < 120
     || !URL.canParse(row.url) || !URL.canParse(row.badge_page || '')) return false
   for (const url of [new URL(row.url), new URL(row.badge_page!)]) {
     if (url.protocol !== 'https:' || url.hostname.replace(/^www\./, '') !== row.domain

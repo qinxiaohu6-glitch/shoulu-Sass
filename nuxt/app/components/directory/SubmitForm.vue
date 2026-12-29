@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ArrowRight, Check, ChevronDown, ChevronLeft, Link2 } from 'lucide-vue-next'
+import { recordMetric } from '~/utils/recordMetric'
+import { submissionStages } from '~~/shared/utils/metrics'
 import { submissionTagError } from '~~/shared/utils/batch2'
 import { campaignActive, campaignDeadlineShanghai } from '~~/shared/content/campaign'
 import { centsLabel } from '~~/shared/content/campaign'
@@ -8,6 +10,7 @@ import { effectiveQuote } from '~~/shared/utils/pricing-effective'
 import { publicProductName } from '~~/shared/utils/public-name'
 import { listingFaq, listingOffer } from '~~/shared/utils/listing-offers'
 import { faqPageSchema } from '~~/shared/utils/schema'
+import { SHORT_MIN, NAME_MIN } from '~~/shared/utils/submit-limits'
 import { legalLogoUrl } from '~~/shared/utils/logo'
 import { parseAppStoreUrl, emptyStoreInfo } from '~~/shared/utils/store-link'
 import type { AppPlatform, AppStoreInfo } from '~~/shared/types/app-store'
@@ -76,7 +79,17 @@ function move(target:number) {
     document.getElementById('submission-steps')?.scrollIntoView({ block: 'start', behavior: 'instant' })
   })
 }
-function nextStep() {
+const needsFreeCopy = computed(() => !isAppListing.value && isFreePlan.value)
+const copyError = computed(() => {
+  if (!needsFreeCopy.value) return ''
+  if (form.name.trim().length < NAME_MIN) return pick('请填写至少 2 个字符的产品名称。','Enter at least 2 characters for the product name.')
+  if (/https?:\/\//i.test([form.name, form.tagline, form.intro].join(' '))) {
+    return pick('请把链接放在网址栏，介绍中只保留文字。','Keep links in the website field and use plain text here.')
+  }
+  if (form.tagline.trim().replace(/\s+/g, ' ').length < SHORT_MIN) return pick('请用至少 10 个字符说明产品功能。','Describe your product in at least 10 characters.')
+  return ''
+})
+function nextStep(skipOptional = false) {
   error.value = ''
   if (step.value === 3 && shotUrl.value) addShot()
   if (step.value === 3 && downloadLinks.value.some(link => link.trim() && !legalLogoUrl(link.trim()))) {
@@ -85,18 +98,23 @@ function nextStep() {
   if (step.value === 2) {
     const tagError = !isAppListing.value && submissionTagError(form.category,form.tags)
     if (!form.name.trim() || !form.tagline.trim() || (isAppListing.value && !form.intro.trim())) error.value = t('dir.submit.error_missing_fields')
+    else if (copyError.value) error.value = copyError.value
     else if (!isAppListing.value && !form.category) error.value = t('dir.submit.error_invalid_category')
     else if (tagError) error.value = mapError(tagError)
   }
-  if (step.value === 3 && !legalLogoUrl(form.logo)) error.value = t('dir.submit.error_logo_required')
-  if (!error.value) move(step.value+1)
+  if (step.value === 3 && form.logo && !legalLogoUrl(form.logo)) error.value = t('dir.submit.error_bad_logo')
+  if (error.value) return
+  if (skipOptional && step.value === 2) {
+    move(4)
+    nextTick(() => lanePanel.value?.scrollIntoView({ block: 'start' }))
+  } else move(step.value + 1)
 }
 const checklist = computed(() => [
   { label:pick('网站地址','Product link'), ready:!!form.website && !!draftUrl.value, required:true },
   { label:pick('产品名称','Product name'), ready:!!form.name.trim(), required:true },
-  { label:pick('一句话介绍','Tagline'), ready:!!form.tagline.trim(), required:true },
+  { label:pick('一句话介绍','Tagline'), ready:!!form.tagline.trim() && !copyError.value, required:true },
   ...(isAppListing.value ? [] : [{ label:pick('分类与标签','Category and tags'), ready:!!form.category && !submissionTagError(form.category,form.tags), required:true }]),
-  { label:pick('Logo 图片','Product icon'), ready:!!legalLogoUrl(form.logo), required:true },
+  { label:pick('Logo 图片','Product icon'), ready:!!legalLogoUrl(form.logo), required:false },
   { label:pick('详细介绍','Description'), ready:!!form.intro.trim(), required:isAppListing.value },
   { label:pick('产品截图','Screenshots'), ready:!!shots.value.length, required:false },
   { label:pick('同类产品','Related product'), ready:!!publisher.related, required:false },
@@ -267,6 +285,7 @@ async function draftListing(extra = false) {
     error.value = pick('请粘贴另一个应用商店的详情页。', 'Paste another app store listing.')
     return
   }
+  if (!extra) flow.add('check')
   const current = ++revision
   drafting.value = true
   existingPath.value = ''
@@ -303,7 +322,7 @@ async function draftListing(extra = false) {
         form.tagline = info.description.replace(/https?:\/\/\S+/gi, '').slice(0, 200)
         form.intro = info.description
         shots.value = info.screenshots.slice(0,8)
-        form.logo = info.icon
+        form.logo = legalLogoUrl(info.icon)
         if (info.name) publisher.stage = 'Launched'
         form.maker = info.developer
         form.pricingLabel = info.priceLabel
@@ -317,14 +336,22 @@ async function draftListing(extra = false) {
       form.website = url
       if (preview?.ok) {
         form.name = publicProductName(preview.name || target.hostname)
-        form.tagline = preview.short || ''
-        form.intro = preview.long || ''
+        form.tagline = (preview.short || '').replace(/https?:\/\/\S+/gi, '').trim()
+        form.intro = (preview.long || '').replace(/https?:\/\/\S+/gi, '').trim()
         shots.value = preview.image ? [preview.image] : []
-        form.logo = preview.logo || ''
+        form.logo = legalLogoUrl(preview.logo)
         if (!form.category && categoryOptions.value.some(c => c.value === preview.category)) form.category = preview.category!
         const allowed = new Set(liveTags.value.map(tag => tag.name_en))
         form.tags = (preview.tags || []).filter(tag => allowed.has(tag)).slice(0, 4)
-      } else fetchNote.value = unreadPage.value
+        if (!form.tags.length) {
+          const words = ' ' + form.tagline.toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' '
+          const match = [...allowed].find(tag => tag.length >= 3 && words.includes(' ' + tag.toLowerCase() + ' '))
+          if (match) form.tags = [match]
+        }
+      } else {
+        form.name = target.hostname.replace(/^www\./, '')
+        fetchNote.value = unreadPage.value
+      }
     }
     drafted.value = true
     if (!extra) move(2)
@@ -474,14 +501,61 @@ const founderFields = computed(() => [
 ] as const)
 const selectedLane = computed({
   get: () => plan.value !== 'free' ? 'paid' : badgeLane.value ? 'badge' : 'standard',
-  set: (lane:string) => { plan.value = lane === 'paid' ? 'boost' : 'free'; badgeLane.value = lane === 'badge' },
+  set: (lane:string) => {
+    plan.value = lane === 'paid' ? 'boost' : 'free'
+    badgeLane.value = lane === 'badge'
+    flow.add('selected_' + laneSegment())
+    stashDraft()
+  },
+})
+const flow = new Set<string>()
+const lanePanel = ref<HTMLElement>()
+const laneSegment = () => selectedLane.value === 'badge' ? 'badge' : plan.value
+function flushFlow(outcome: string) {
+  if (!flow.size) return
+  flow.add(outcome)
+  recordMetric('submit_flow', [...flow].join(','))
+  flow.clear()
+}
+function leaveWizard() {
+  flushFlow('exit_' + submissionStages[step.value - 1])
+}
+function reachedStep() {
+  if (!done.value) flow.add(submissionStages[step.value - 1]!)
+}
+onMounted(() => {
+  reachedStep()
+  window.addEventListener('pagehide', leaveWizard)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', leaveWizard)
+  leaveWizard()
+})
+watch(step, reachedStep)
+watch(lanePanel, (panel, _, cleanup) => {
+  if (!panel || !('IntersectionObserver' in window)) return
+  const observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return
+    flow.add('shown_' + laneSegment())
+    observer.disconnect()
+  })
+  observer.observe(panel)
+  cleanup(() => observer.disconnect())
+})
+watch(existingPath, path => { if (path) flow.add('duplicate') })
+watch(fetchNote, note => { if (note) flow.add('lookup') })
+watch(error, message => {
+  if (!message || step.value === 4) return
+  flow.add(step.value === 1 ? 'url' : step.value === 3 ? 'media_url'
+    : copyError.value || !form.name.trim() || !form.tagline.trim() || isAppListing.value ? 'copy'
+    : !form.category ? 'category' : 'tags')
 })
 const boostPrice = computed(() => effectiveQuote('listing','boost').priceLabel)
 const lanes = computed(() => [
-  { id:'standard',name:pick('免费排队','Standard free review'),term:pick('预计 7–15 天','Est. 7–15 days'),
+  { id:'standard',name:pick('免费排队','Standard free review'),term:pick('人工审核','Manual review'),
     description:pick('每天 10 个普通名额，同一开发者或邮箱每天最多提交 3 款。仅接受可访问的真实产品，重复、垃圾或侵权内容不予收录。','Ten places a day, up to three products per developer or email. We review live products and decline duplicates, spam and infringing content.') },
   { id:'badge',name:pick('徽章加急','Badge priority'),term:pick('验证后自动审核','Automatic checks'),
-    description:pick('请在 7 天内把「Listed on DirTool」徽章放在产品官网首页并保留。验证通过且符合条件的网站自动上线，其余转人工优先审核，不占普通名额。7 天内未验证，申请将关闭，产品不会发布。上线后若徽章连续缺失 72 小时，官网链接将改为 nofollow。','Add the Listed on DirTool badge to your homepage within seven days and keep it there. Eligible websites go live automatically after verification. Others receive priority manual review. No daily limit applies. Unverified requests close after seven days. After publication, 72 hours of confirmed absence changes your website link to nofollow.') },
+    description:pick('不占普通名额。先提交，7 天内在官网首页安装并保留徽章。符合条件的网站验证后自动上线。','No daily quota. Submit now. Add the badge to your homepage within 7 days and keep it there. Eligible sites go live after verification.') },
   { id:'paid',name:pick('付费直接发布','Instant publishing'),term:boostPrice.value,
     description:pick('一次性支付 '+boostPrice.value+'，确认收款后直接发布。无需排队或安装徽章，不占普通名额。','Pay '+boostPrice.value+' once. Your product goes live on payment confirmation. No queue, badge or daily limit.') },
 ])
@@ -568,26 +642,27 @@ async function submit() {
       return
     }
   }
+  if (copyError.value) {
+    move(2)
+    error.value = copyError.value
+    return
+  }
   if (!user.value) {
+    flushFlow('login')
     stashDraft()
     await navigateTo(signInHref.value)
     return
   }
   if (!user.value.verifiedEmail) {
+    flushFlow('login')
     stashDraft()
     const { url, ...query } = route.query
     const next = router.resolve({ path: route.path, query: { ...query, plan: plan.value } }).fullPath
     await navigateTo('/auth/google/start?next=' + encodeURIComponent(next), { external: true })
     return
   }
-  // The uploader may fill this in, and a preview can arrive from the URL scan.
-  // An empty or non-http value is refused here and again by `validate()` so a
-  // direct API call cannot skip it.
-  if (!form.logo.trim()) {
-    error.value = t('dir.submit.error_logo_required')
-    return
-  }
-  if (!legalLogoUrl(form.logo)) {
+  if (form.logo.trim() && !legalLogoUrl(form.logo)) {
+    move(3)
     error.value = t('dir.submit.error_bad_logo')
     return
   }
@@ -615,6 +690,7 @@ async function submit() {
     const stores = appStores.value.map(store => store.name ? store : {
       ...store, name: form.name.trim(), description: form.intro.trim(), icon: form.logo.trim(),
     })
+    flow.add('attempt')
     const res = await $fetch<Receipt & { ok: boolean; next?: string }>('/api/submit', {
       method: 'POST',
       body: {
@@ -646,6 +722,7 @@ async function submit() {
 
     if (!res?.ok || !res.id) throw new Error('submit failed')
 
+    flushFlow(res.duplicate ? 'duplicate' : selectedLane.value)
     const paid = res.next === 'paid'
     clearDraft()
 
@@ -667,6 +744,10 @@ async function submit() {
     done.value = { ...res, paid }
   } catch (err) {
     const data = (err as { data?: { message_zh?: string; message_en?: string; code?: string } })?.data
+    const code = data?.code ?? ''
+    flow.add(code.startsWith('duplicate') ? 'duplicate'
+      : ['personal_daily_limit','global_daily_limit','email_unverified'].includes(code) ? code
+      : ['too_short','no_links','required'].includes(code) ? 'copy' : code ? 'other' : 'server')
     const existing = (err as { data?: { existing?: string } }).data?.existing
     if (existing) {
       existingPath.value = existing
@@ -727,8 +808,8 @@ function reset() {
   <template v-if="!done">
     <slot name="heading" />
     <details v-if="slots" class="queue-info">
-      <summary>{{ pick('排队审核中','In review') }} <strong>{{ slots.queued }}</strong><ChevronDown :size="15" /></summary>
-      <p class="field-hint">{{ pick('今日普通名额剩余 '+slots.remaining+'/10，同一开发者或邮箱每天最多 3 款。北京时间零点重置。徽章和付费提交不限量。',slots.remaining+' of 10 standard places left. Up to three per developer or email. Resets at midnight Beijing time. No limits for badge or paid submissions.') }}</p>
+      <summary>{{ pick('今日普通免费名额剩余','Standard free places left today') }} <strong>{{ slots.remaining }}/10</strong><ChevronDown :size="15" /></summary>
+      <p class="field-hint">{{ pick('同一开发者或邮箱每天最多 3 款。北京时间零点重置。徽章和付费提交不限量。','Up to three per developer or email. Resets at midnight Beijing time. No limits for badge or paid submissions.') }}</p>
     </details>
     <p v-if="slots?.remaining === 0" class="mb-4 text-sm text-destructive" role="status">{{ pick('今天的 10 个普通免费名额已满。可放置徽章免费加急，或支付 '+boostPrice+' 直接发布。','All ten free places are taken today. Add the badge for priority review or publish now for '+boostPrice+'.') }}</p>
   </template>
@@ -913,9 +994,11 @@ function reset() {
               v-model="form.tagline"
               type="text"
               maxlength="200"
+              :minlength="needsFreeCopy ? SHORT_MIN : 1"
               :placeholder="t('dir.submit.field_tagline_ph')"
               class="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             >
+            <p v-if="needsFreeCopy" class="field-hint">{{ pick('至少 10 个字符','At least 10 characters') }}</p>
           </div>
 
           <div class="field-pair">
@@ -982,7 +1065,7 @@ function reset() {
 
           <div class="space-y-2">
             <label for="tool-intro" class="text-sm leading-none font-medium">
-              {{ pick('详细介绍','Description') }}
+              {{ isAppListing ? pick('应用简介（必填）','App description (required)') : pick('详细介绍（选填）','Description (optional)') }}
             </label>
             <p class="field-hint">{{ pick('介绍产品能解决什么问题、面向谁，以及如何使用。','What does it do, who is it for and how does it work?') }}</p>
             <textarea
@@ -1112,7 +1195,7 @@ function reset() {
           </template>
         </div>
 
-      <section v-if="step === 4" class="panel lane-panel mt-6">
+      <section v-if="step === 4" ref="lanePanel" class="panel lane-panel mt-6">
         <h2 class="mb-3 text-lg font-semibold">{{ pick('审核速度','Review speed') }}</h2>
         <p class="field-hint mb-4">{{ pick('每天 10 个普通免费名额。放徽章可优先审核，支付 '+boostPrice+' 后直接发布。','Ten free places per day. Use a badge for priority review or publish instantly for '+boostPrice+'.') }}</p>
         <fieldset class="lane-grid"><legend class="sr-only">{{ pick('审核方式','Review options') }}</legend>
@@ -1127,6 +1210,10 @@ function reset() {
           <img src="/badge.svg" width="180" height="48" alt="Listed on DirTool">
           <span class="field-hint">{{ pick('提交后会显示专属 HTML 安装代码。','Your personal HTML code appears after you submit.') }}</span>
         </div>
+        <details v-if="selectedLane === 'badge'" class="mt-3 text-sm text-muted-foreground">
+          <summary class="cursor-pointer">{{ pick('徽章安装与复查规则','Badge installation and verification rules') }}</summary>
+          <p class="mt-2 leading-relaxed">{{ pick('请在 7 天内把「Listed on DirTool」徽章放在产品官网首页并保留。验证通过且符合条件的网站自动上线，其余转人工优先审核，不占普通名额。7 天内未验证，申请将关闭，产品不会发布。上线后若徽章连续缺失 72 小时，官网链接将改为 nofollow。','Add the Listed on DirTool badge to your homepage within seven days and keep it there. Eligible websites go live automatically after verification. Others receive priority manual review. No daily limit applies. Unverified requests close after seven days. After publication, 72 hours of confirmed absence changes your website link to nofollow.') }}</p>
+        </details>
         <DirectoryLaunchBundle v-if="plan === 'boost'" v-model="bundleStart" />
         <p v-if="promoOn" class="mt-3 text-xs text-muted-foreground">
           {{ pick(`黑五优惠截止 ${deadline} Asia/Shanghai。`, `Black Friday pricing ends ${deadline} Asia/Shanghai.`) }}
@@ -1147,6 +1234,11 @@ function reset() {
         </NuxtLink>
       </p>
 
+      <button v-if="step === 2 && checklist.every(item => !item.required || item.ready)"
+        type="button" class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+        @click="nextStep(true)">
+        {{ pick('跳过选填项，直接选择审核方式','Skip optional fields and choose review') }} <ArrowRight :size="16" />
+      </button>
       <div class="form-actions">
       <button type="button" class="back-button" :disabled="submitting || drafting" @click="move(step-1)"><ChevronLeft :size="16" aria-hidden="true" />{{ pick('上一步','Back') }}</button>
       <button v-if="step < 4" type="submit" class="action-button">{{ pick('下一步','Continue') }} <ArrowRight :size="17" aria-hidden="true" /></button>
@@ -1278,6 +1370,7 @@ function reset() {
 .lane-grid { display: grid; gap: .75rem; }
 .lane-card { display: flex; align-items: start; gap: .7rem; padding: 1rem; border: 1px solid var(--input); border-radius: 12px; cursor: pointer; }
 .lane-card.chosen { background: var(--accent); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.lane-panel { scroll-margin-top: 5rem; }
 .form-actions { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-top: 1.5rem; }
 @media (min-width: 768px) {
   .check-link { grid-template-columns: minmax(0,1fr) auto; gap: .7rem; }

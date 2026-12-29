@@ -69,3 +69,8 @@ test('no field is measured against a bare free-tier floor', () => {
   }
 })
 
+
+test('standard websites accept a ten-character tagline and optional short details', () => {
+  assert.equal(SHORT_MIN, 10)
+  assert.equal(LONG_MIN, 1)
+})

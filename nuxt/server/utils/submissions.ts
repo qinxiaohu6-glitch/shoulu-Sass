@@ -328,14 +328,9 @@ export function validate(payload: unknown): CleanSubmission {
   // server-side half, so a direct API call cannot skip it.
   if (!email) throw new SubmissionError('email_required', 'email')
 
-  // A listing without a loadable logo must not enter the queue. Illegal
-  // values are rejected rather than stored as an empty string. Rows already
-  // in the queue are not touched here — the review page badges a missing logo
-  // so an operator can see them; this function does not delete those rows.
   const logoInput = String(body.logo || importedPrimary?.icon || '').trim()
   const logo = legalLogoUrl(logoInput)
-  if (!logoInput) throw new SubmissionError('logo_required', 'logo')
-  if (!logo) throw new SubmissionError('bad_logo', 'logo')
+  if (logoInput && !logo) throw new SubmissionError('bad_logo', 'logo')
 
   // An ad order has to remember *which* slot was bought. Without it the
   // operator sees "$29 — weekly ad" and cannot tell board from rail.

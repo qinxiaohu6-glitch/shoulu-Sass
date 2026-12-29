@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { submissionStages, submissionIssues } from '~~/shared/utils/metrics'
 import type { funnel } from '~~/server/utils/metrics'
 type Report = Awaited<ReturnType<typeof funnel>>
 const api = useAdminApi()
@@ -13,7 +14,7 @@ const steps = [
   ['checkout_redirect', '发起跳转'], ['checkout_error', '打开失败'],
 ] as const
 const segments = [
-  ['free', '免费'], ['boost', '极速'], ['bundle', '组合'], ['sidebar', '右栏'], ['board', '发布榜'], ['app', 'App 广告'],
+  ['free', '普通免费'], ['badge', '徽章'], ['boost', '极速'], ['bundle', '组合'], ['sidebar', '右栏'], ['board', '发布榜'], ['app', 'App 广告'],
 ] as const
 const totals = computed(() => [
   ['页面浏览', data.value?.views],
@@ -26,6 +27,13 @@ const totals = computed(() => [
 const productClicks = computed(() => (data.value?.events ?? [])
   .filter(row => row.kind === 'product_click').sort((a, b) => b.n - a.n))
 
+const stageNames = ['链接', '产品详情', '媒体与定价', '审核方式']
+const reasons: Record<typeof submissionIssues[number], string> = {
+  url:'链接无效', lookup:'抓取失败', duplicate:'重复产品', copy:'介绍或名称', category:'分类', tags:'标签',
+  media_url:'媒体或下载链接', personal_daily_limit:'个人限额', global_daily_limit:'全站限额',
+  email_unverified:'邮箱未验证', server:'请求失败', other:'其他校验',
+}
+const flow = (key: string) => count('submit_flow', key)
 function count(kind: string, segment: string) {
   return data.value?.events.find(row => row.kind === kind && row.segment === segment)?.n ?? 0
 }
@@ -58,6 +66,19 @@ function count(kind: string, segment: string) {
           {{ row.listing_type === 'app' ? 'App' : '网站' }} · {{ row.plan }} 提交 {{ row.n }}
         </span>
       </div>
+      <h3 class="font-medium">投稿流程</h3>
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div v-for="(stage,i) in submissionStages" :key="stage" class="rounded-lg border p-3 text-sm">
+          <strong>{{ i+1 }}. {{ stageNames[i] }}</strong>
+          <p>到达 {{ flow(stage) }} · 离开 {{ flow('exit_'+stage) }}</p>
+        </div>
+      </div>
+      <p class="text-sm">检测链接 {{ flow('check') }} · 转登录 {{ flow('login') }} · 尝试提交 {{ flow('attempt') }}
+        · 新建普通 {{ flow('standard') }} / 徽章 {{ flow('badge') }} / 付费待支付 {{ flow('paid') }}</p>
+      <div class="flex flex-wrap gap-2 text-sm">
+        <span v-for="key in submissionIssues" :key="key" class="rounded bg-muted px-2 py-1">{{ reasons[key] }} {{ flow(key) }}</span>
+      </div>
+      <p class="text-xs text-muted-foreground">按每次打开表单去重，提交、转登录或离开时汇总。离开指最后停留步骤，可能包含刷新，关闭浏览器可能漏报。实际投稿以入库为准。</p>
       <div class="max-w-full overflow-x-auto">
         <table class="w-full whitespace-nowrap text-right text-sm tabular-nums">
           <thead>
@@ -70,7 +91,7 @@ function count(kind: string, segment: string) {
             <tr v-for="[id, name] in segments" :key="id" class="border-t">
               <th class="p-2 text-left">{{ name }}</th>
               <td v-for="[key] in steps" :key="key" class="p-2">
-                {{ (key === 'plans_shown' && id !== 'free' && id !== 'boost') || (key === 'plan_selected' && !['boost','free','bundle'].includes(id)) || (key.startsWith('checkout') && id === 'free') ? '—' : count(key, id) }}
+                {{ (key === 'plans_shown' && !['free','boost','badge'].includes(id)) || (key === 'plan_selected' && !['boost','free','badge','bundle'].includes(id)) || (key.startsWith('checkout') && ['free','badge'].includes(id)) ? '—' : count(key, id) }}
               </td>
             </tr>
           </tbody>

@@ -245,3 +245,17 @@ test('public cache revision tracks publishing and removals, ignores analytics an
   await db.exec("DELETE FROM submissions WHERE id='1'")
   assert.equal(await revision(), 4)
 })
+
+test('wizard batches deduplicate, reject unknown fields and preserve plan events', async () => {
+  const { countMetric } = await import('./metrics.ts')
+  const db = memoryDb()
+  await db.exec(readFileSync(join(here, '../database/schema.sql'), 'utf8'))
+  const now = new Date()
+  await countMetric(db, 'submit_flow', 'link,link,check,shown_badge,selected_free,standard', now)
+  await countMetric(db, 'submit_flow', 'link,private@example.com', now)
+  const { results } = await db.prepare('SELECT kind,segment,n FROM directory_metrics ORDER BY segment').all()
+  assert.deepEqual(results.map(row => Object.values(row as object)), [
+    ['plans_shown','badge',1], ['submit_flow','check',1], ['plan_selected','free',1],
+    ['submit_flow','link',1], ['submit_flow','standard',1],
+  ])
+})

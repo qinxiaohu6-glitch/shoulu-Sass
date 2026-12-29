@@ -14,9 +14,9 @@
 
 export const NAME_MIN = 2
 export const NAME_MAX = 60
-export const SHORT_MIN = 20
+export const SHORT_MIN = 10
 export const SHORT_MAX = 200
-export const LONG_MIN = 120
+export const LONG_MIN = 1
 export const LONG_MAX = 4000
 
 /** The only length a paid submission has to clear: something was typed. */

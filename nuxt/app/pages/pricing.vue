@@ -14,7 +14,7 @@ import type { Week } from '~~/shared/types/catalog'
 const { lang, pick } = useLang()
 const localePath = usePublicPath()
 const requestFetch = useRequestFetch()
-const { data: pendingFree } = await useFreeReviewCount()
+const { data: slots } = await useFetch('/api/free-slots')
 const pricingFaq = computed(() => listingFaq(lang.value === 'zh'))
 const title = computed(() => pick('选择产品收录方案', 'Choose Your Listing Plan'))
 const lead = computed(() => pick(
@@ -55,7 +55,7 @@ function submitTo(id: string) {
 const freePlan = computed<PlanView>(() => ({
   ...listingOffer('free', lang.value === 'zh'),
   n: '1',
-  limited: pendingFree.value ? pick(`${pendingFree.value} 个免费提交正在等待审核`, `${pendingFree.value} free submissions awaiting review`) : undefined,
+  limited: slots.value ? pick(`今日普通免费名额剩余 ${slots.value.remaining}/10`, `${slots.value.remaining}/10 standard free places left today`) : undefined,
   to: submitTo('free'),
 }))
 const boostPlan = computed<PlanView>(() => ({

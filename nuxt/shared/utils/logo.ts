@@ -7,9 +7,7 @@
  * `/https://…`, which the browser resolves against our own host and 404s — so
  * the two are told apart here instead of at every call site.
  *
- * New submissions only accept an absolute http(s) URL. Empty, `javascript:`,
- * `data:` and a bare filename are rejected. Existing rows that already lack a
- * logo are left alone — this check gates new writes, it does not delete the queue.
+ * Logos are optional. When supplied they must be absolute HTTP(S) URLs.
  */
 
 export function logoSrc(value: string): string {

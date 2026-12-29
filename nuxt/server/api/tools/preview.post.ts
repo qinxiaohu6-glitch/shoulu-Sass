@@ -205,9 +205,7 @@ export default defineEventHandler(async (event) => {
     meta.get('og:description') || meta.get('twitter:description') || meta.get('description') || '',
   )
 
-  // The submit API refuses a tagline under 20 characters. A page without a
-  // usable meta description gets an obvious placeholder instead of a chunk of
-  // navigation text; it lands in a visible field, so it is one edit away.
+  // Display a clear fallback if the page has no usable meta description.
   const short = clip(
     description.length >= 20 ? description : `${name} — ${domain} — official website`,
     MAX_SHORT,
