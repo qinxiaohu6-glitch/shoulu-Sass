@@ -22,6 +22,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 function memoryDb(): Db {
   const sqlite = new DatabaseSync(':memory:')
   sqlite.exec(`
+    CREATE TABLE tool_overrides (slug TEXT PRIMARY KEY, hidden INTEGER, removed INTEGER);
     CREATE TABLE votes (
       week TEXT NOT NULL,
       slug TEXT NOT NULL,
@@ -148,6 +149,24 @@ test('week_votes is the current ISO week total from the votes table', async () =
   assert.equal(sum, 2)
   const stats = readFileSync(join(here, './stats.ts'), 'utf8')
   assert.match(stats, /countWeekVotes\(db, isoWeekId\(now\)\)/)
+})
+
+test('withdrawals hide votes and archived products without rewriting history', async () => {
+  const db = memoryDb()
+  const week = '2026-W45'
+  for (const [rank, slug] of ['hidden', 'removed', 'kept'].entries()) {
+    await castVote(db, week, slug, 'sub:1')
+    await db.prepare('INSERT INTO week_archive VALUES (?,?,?,?,?)').bind(week, slug, 1, rank + 1, 100).run()
+    await db.prepare('INSERT INTO tool_overrides VALUES (?,?,?)')
+      .bind(slug, Number(slug === 'hidden'), Number(slug === 'removed')).run()
+  }
+  assert.equal((await castVote(db, week, 'hidden', 'sub:2')).accepted, false)
+  assert.deepEqual(await voteCounts(db, week), { kept: 1 })
+  const result = await loadBoardPayload(db, week, W47_OPEN, new Map([['kept', 1]]))
+  assert.deepEqual(result.week.ranking, [{ slug: 'kept', votes: 1, rank: 3 }])
+  assert.deepEqual(result.history.find(w => w.id === week)?.ranking, result.week.ranking)
+  assert.equal(await countWeekVotes(db, week), 3)
+  assert.equal((await db.prepare('SELECT * FROM week_archive').bind().all()).results.length, 3)
 })
 
 test('W45 stays archived and W46 backfills the five votes', async () => {

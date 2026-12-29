@@ -79,14 +79,14 @@ export async function serve(
 
   const path = url.pathname
   const normalized = canonicalHtmlPath(path)
-  if (retiredPath(normalized)) {
+  // Keep the withdrawn upload in private storage without serving its old public URL.
+  if (retiredPath(normalized) || path === '/api/storage/file/355ab079be2a4397a58bce8ddaf8fd20.webp') {
     return new Response(head ? null : 'Gone', { status: 410,
       headers: { 'cache-control': 'public, max-age=3600', 'x-robots-tag': 'noindex' } })
   }
   // The historical product aliases still need Nitro's lookup. These specific
   // moves have a known target and preserve the incoming query in one hop.
-  if (normalized !== path && (/^\/(?:zh\/)?tools\/seo-check$/.test(normalized)
-    || (normalized === '/products/peachchat' && /\/spotlights\//i.test(path)))) {
+  if (normalized !== path && /^\/(?:zh\/)?tools\/seo-check$/.test(normalized)) {
     return Response.redirect(url.origin + normalized + url.search, 301)
   }
 

@@ -43,12 +43,12 @@ async function liveWeek(db: Db, weekId: string, eligible: EligibleListedAt): Pro
   return { ...base, ranking }
 }
 
-async function historyWeeks(db: Db, currentId: string): Promise<Week[]> {
+async function historyWeeks(db: Db, currentId: string, eligible: EligibleListedAt): Promise<Week[]> {
   const ids = await listArchivedIds(db)
   const weeks: Week[] = []
   for (const id of ids) {
     if (id === currentId) continue
-    const rows = await readArchive(db, id)
+    const rows = (await readArchive(db, id)).filter(row => eligible.has(row.slug))
     if (!rows.length) continue
     weeks.push(archiveToWeek(id, rows))
   }
@@ -93,7 +93,7 @@ export async function loadBoardPayload(
   } else {
     const rows = await readArchive(db, requested)
     if (rows.length) {
-      week = archiveToWeek(requested, rows)
+      week = archiveToWeek(requested, rows.filter(row => eligible.has(row.slug)))
       source = requestedFreeze && !requestedFreeze.skipped ? 'backfill' : 'archive'
     } else {
       week = emptyWeek(requested)
@@ -101,7 +101,7 @@ export async function loadBoardPayload(
     }
   }
 
-  const history = await historyWeeks(db, currentId)
+  const history = await historyWeeks(db, currentId, eligible)
   return {
     week,
     source,

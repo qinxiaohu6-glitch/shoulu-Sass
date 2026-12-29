@@ -53,7 +53,9 @@ export async function countWeekVotes(db: Db, week: string): Promise<number> {
 /** slug → number of votes this week. */
 export async function voteCounts(db: Db, week: string): Promise<Record<string, number>> {
   const { results } = await db
-    .prepare('SELECT slug, COUNT(*) AS n FROM votes WHERE week = ? GROUP BY slug')
+    .prepare(`SELECT slug, COUNT(*) AS n FROM votes WHERE week = ?
+      AND NOT EXISTS (SELECT 1 FROM tool_overrides o WHERE o.slug=votes.slug AND (o.hidden OR o.removed))
+      GROUP BY slug`)
     .bind(week)
     .all<{ slug: string; n: number }>()
   const out: Record<string, number> = {}
@@ -94,8 +96,9 @@ export async function castVote(
   }
 
   const res = await db
-    .prepare('INSERT OR IGNORE INTO votes (week, slug, voter, created_at) VALUES (?,?,?,?)')
-    .bind(week, slug, voter, Math.floor(Date.now() / 1000))
+    .prepare(`INSERT OR IGNORE INTO votes (week, slug, voter, created_at)
+      SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM tool_overrides WHERE slug=? AND (hidden OR removed))`)
+    .bind(week, slug, voter, Math.floor(Date.now() / 1000), slug)
     .run()
 
   const counts = await voteCounts(db, week)

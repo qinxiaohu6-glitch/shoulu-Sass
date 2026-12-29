@@ -40,7 +40,7 @@ test('old SEO checker links land directly on the localized utility, never a prod
   assert.ok(sections.includes('/tools/seo-check'))
 })
 
-test('retired pages, templates, and APIs are gone without losing the one published product', () => {
+test('retired pages, templates, and APIs are gone without affecting product routes', () => {
   assert.deepEqual(sitemapNames, ['core', 'products', 'categories'])
   assert.ok(sections.every(path => !retiredPath(path)))
   for (const path of ['/alternatives', '/zh/alternatives/example', '/spotlights/submit', '/en/spotlights.html',
@@ -48,7 +48,7 @@ test('retired pages, templates, and APIs are gone without losing the one publish
     assert.equal(retiredPath(path), true, path)
     assert.equal(sitemapEntry(path, true, path), false)
   }
-  assert.equal(canonicalHtmlPath('/zh/spotlights/peachchat.html'), '/products/peachchat')
+  assert.equal(retiredPath(canonicalHtmlPath('/zh/spotlights/peachchat.html')), true)
   assert.equal(retiredPath('/products/spotlights'), false)
   assert.equal(retiredPath('/products/peachchat'), false)
 })

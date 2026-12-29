@@ -1,8 +1,8 @@
 /**
  * GET /api/overrides — the operator's pin/hide switches, as the pages need them.
  *
- * Public: the list is just "which slugs are pinned, which are gone". Hiding a
- * listing is not a secret — the page answers 410, which says so out loud.
+ * The directory endpoints already exclude hidden records and return 410 on
+ * direct access. Only send ordering data for visible products to the browser.
  *
  * Failure returns an empty state rather than an error: without it the pages
  * render the catalogue exactly as built, which is the safe direction (a pin
@@ -11,13 +11,14 @@
  */
 
 import { useDb } from '../utils/db'
-import { EMPTY_OVERRIDES, loadOverrides } from '../utils/overrides'
+import { EMPTY_OVERRIDES, listOverrides, toState } from '../utils/overrides'
 
 export default defineEventHandler(async (event) => {
   try {
     const db = await useDb(event)
     setResponseHeader(event, 'cache-control', 'no-store')
-    return { ok: true, ...(await loadOverrides(db)) }
+    const rows = await listOverrides(db)
+    return { ok: true, ...toState(rows.filter(row => !row.hidden && !row.removed)) }
   } catch (err) {
     console.error('[overrides]', err)
     return { ok: false, ...EMPTY_OVERRIDES }

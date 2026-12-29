@@ -74,19 +74,15 @@ test('metrics skip scripted and internal routes including localized ones', async
   assert.equal(isCountablePath('/zh/products/unionuser'), true)
 })
 
-test('article and SEO moves preserve queries, removed sections never run SSR', async () => {
+test('SEO moves preserve queries, withdrawn articles and media never run SSR', async () => {
   const { run, requests, entries } = fixture()
-  for (const path of ['/alternatives', '/zh/alternatives/peerlist', '/spotlights/submit', '/sitemap-alternatives.xml', '/zh/guest-post']) {
+  for (const path of ['/alternatives', '/zh/alternatives/peerlist', '/spotlights/submit', '/sitemap-alternatives.xml', '/zh/guest-post',
+    '/spotlights/peachchat', '/api/storage/file/355ab079be2a4397a58bce8ddaf8fd20.webp']) {
     assert.equal((await run(path)).status, 410)
   }
-  for (const [from, to] of [
-    ['/spotlights/peachchat', '/products/peachchat'],
-    ['/zh/seo-check?url=example.com', '/zh/tools/seo-check?url=example.com'],
-  ] as const) {
-    const result = await run(from)
-    assert.equal(result.status, 301)
-    assert.equal(result.headers.get('location'), 'https://dirtool.com' + to)
-  }
+  const result = await run('/zh/seo-check?url=example.com')
+  assert.equal(result.status, 301)
+  assert.equal(result.headers.get('location'), 'https://dirtool.com/zh/tools/seo-check?url=example.com')
   assert.equal(requests.length, 0)
   assert.equal(entries.size, 0)
 })

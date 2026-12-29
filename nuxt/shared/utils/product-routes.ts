@@ -48,8 +48,6 @@ export function canonicalHtmlPath(raw: string) {
   const lower = raw.toLowerCase()
   let p = lower.replace(/\/+$/, '').replace(/\.html$/, '').replace(/\/index$/, '') || '/'
   p = p.replace(/^\/en(?=\/|$)/,'') || '/'
-  // The single former article has a live product with the same subject.
-  if (/^\/(?:zh\/)?spotlights\/peachchat$/.test(p)) return '/products/peachchat'
   p = p.replace(/^((?:\/zh)?)\/seo-check$/, '$1/tools/seo-check')
   p = p.replace(/^((?:\/zh)?)\/leaderboard$/, '$1/weekly')
   p = p.replace(/^((?:\/zh)?)\/dashboard$/, '$1/settings/submissions')
