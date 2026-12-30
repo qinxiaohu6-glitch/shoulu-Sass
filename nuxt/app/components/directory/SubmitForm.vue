@@ -267,6 +267,7 @@ function pasteLink(event: ClipboardEvent, extra = false) {
 
 async function draftListing(extra = false) {
   if (drafting.value) return
+  if (!extra) uncheckedLinkInput = false
   const url = normalizeUrl(extra ? additionalUrl.value : draftUrl.value)
   let target: URL
   try {
@@ -512,6 +513,7 @@ const selectedLane = computed({
   },
 })
 const flow = new Set<string>()
+let uncheckedLinkInput = false
 const lanePanel = ref<HTMLElement>()
 const laneSegment = () => selectedLane.value === 'badge' ? 'badge' : plan.value
 function flushFlow(outcome: string) {
@@ -521,6 +523,9 @@ function flushFlow(outcome: string) {
   flow.clear()
 }
 function leaveWizard() {
+  if (flow.size && step.value === 1 && uncheckedLinkInput && draftUrl.value.trim() && !flow.has('check')) {
+    flow.add('link_unchecked')
+  }
   flushFlow('exit_' + submissionStages[step.value - 1])
 }
 function reachedStep() {
@@ -766,6 +771,7 @@ async function submit() {
 }
 
 function reset() {
+  uncheckedLinkInput = false
   done.value = null
   plan.value = requestedPlan.value || DEFAULT_PLAN
   bundleStart.value = ''
@@ -839,7 +845,7 @@ function reset() {
       <div class="check-link">
         <div class="url-field"><Link2 :size="20" aria-hidden="true" />
           <input id="draft-url" v-model="draftUrl" type="text" inputmode="url" autocomplete="url" autocapitalize="none" :spellcheck="false" required
-            placeholder="https://" aria-describedby="url-hint" @paste="pasteLink($event)">
+            placeholder="https://" aria-describedby="url-hint" @input="uncheckedLinkInput = true" @paste="pasteLink($event)">
         </div>
         <button type="submit" :disabled="drafting" class="action-button">
           {{ drafting ? pick('正在读取网页…', 'Reading the page…') : pick('检查网站', 'Check product link') }} <ArrowRight :size="17" aria-hidden="true" />

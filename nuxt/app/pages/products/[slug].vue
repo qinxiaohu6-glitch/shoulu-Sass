@@ -212,7 +212,14 @@ const description = computed(() => {
   return text.length <= 165 ? text : text.slice(0, 164).replace(/\s+\S*$/, '') + '…'
 })
 const { canonical: canonicalPath } = useSeo({
-  title: computed(() => `${listingDocumentTitle(tool.value!.name, tool.value!.short, 50)} | DirTool`),
+  title: computed(() => {
+    const product = tool.value!
+    if (product.slug === 'sugarcube')
+      return pick('SugarCube AI – AI 图片与短视频生成器', 'SugarCube AI – Image & Short Video Generator') + ' | DirTool'
+    if (product.slug === 'pixpin')
+      return pick('PixPin – Windows 与 Mac 截图、OCR 和录屏工具', 'PixPin – Screenshots, OCR & Recording for Windows and Mac') + ' | DirTool'
+    return listingDocumentTitle(product.name, product.short, 50) + ' | DirTool'
+  }),
   description,
   type: 'article',
   image: () => productShareImage('products', slug.value) || tool.value?.logo,

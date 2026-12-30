@@ -253,9 +253,10 @@ test('wizard batches deduplicate, reject unknown fields and preserve plan events
   const now = new Date()
   await countMetric(db, 'submit_flow', 'link,link,check,shown_badge,selected_free,standard', now)
   await countMetric(db, 'submit_flow', 'link,private@example.com', now)
+  await countMetric(db, 'submit_flow', 'link,exit_link,link_unchecked,link_unchecked', now)
   const { results } = await db.prepare('SELECT kind,segment,n FROM directory_metrics ORDER BY segment').all()
   assert.deepEqual(results.map(row => Object.values(row as object)), [
-    ['plans_shown','badge',1], ['submit_flow','check',1], ['plan_selected','free',1],
-    ['submit_flow','link',1], ['submit_flow','standard',1],
+    ['plans_shown','badge',1], ['submit_flow','check',1], ['submit_flow','exit_link',1], ['plan_selected','free',1],
+    ['submit_flow','link',2], ['submit_flow','link_unchecked',1], ['submit_flow','standard',1],
   ])
 })

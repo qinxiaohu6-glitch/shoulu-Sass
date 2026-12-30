@@ -16,7 +16,7 @@ export const submissionIssues = [
 ] as const
 const flowEvents = new Set([
   ...submissionStages.flatMap(stage => [stage, 'exit_' + stage]),
-  ...submissionIssues, 'check', 'login', 'attempt', 'standard', 'badge', 'paid',
+  ...submissionIssues, 'link_unchecked', 'check', 'login', 'attempt', 'standard', 'badge', 'paid',
   ...['free', 'boost', 'badge'].flatMap(plan => ['shown_' + plan, 'selected_' + plan]),
 ])
 

@@ -73,7 +73,8 @@ function count(kind: string, segment: string) {
           <p>到达 {{ flow(stage) }} · 离开 {{ flow('exit_'+stage) }}</p>
         </div>
       </div>
-      <p class="text-sm">检测链接 {{ flow('check') }} · 转登录 {{ flow('login') }} · 尝试提交 {{ flow('attempt') }}
+      <p class="text-sm">已填链接但未开始检测就离开 {{ flow('link_unchecked') }} · 检测链接 {{ flow('check') }}
+        · 转登录 {{ flow('login') }} · 尝试提交 {{ flow('attempt') }}
         · 新建普通 {{ flow('standard') }} / 徽章 {{ flow('badge') }} / 付费待支付 {{ flow('paid') }}</p>
       <div class="flex flex-wrap gap-2 text-sm">
         <span v-for="key in submissionIssues" :key="key" class="rounded bg-muted px-2 py-1">{{ reasons[key] }} {{ flow(key) }}</span>
