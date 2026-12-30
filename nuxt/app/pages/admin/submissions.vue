@@ -31,7 +31,6 @@ import { cn, type DataColumn } from '~/utils/ui'
 import type { DetailBlock } from '~~/shared/types/catalog'
 import type { AppStoreInfo } from '~~/shared/types/app-store'
 import { legalLogoUrl } from '~~/shared/utils/logo'
-import { filterByStatus, pageWindow } from '~~/shared/utils/submission-queue'
 
 type Row = {
   id: string
@@ -197,8 +196,9 @@ const ZERO_STATS: Stats = { total: 0, pending: 0, approved: 0, rejected: 0, awai
 
 const tab = ref<Tab>('all')
 const page = ref(1)
-const search = ref('')
-const debouncedSearch = ref('')
+const route = useRoute()
+const search = ref(String(route.query.search ?? ''))
+const debouncedSearch = ref(search.value)
 const saving = ref(false)
 
 const detail = ref<Row | null>(null)
@@ -277,46 +277,22 @@ function tabLabel(value: Tab) {
   return c(`tab_${value}` as keyof typeof COPY)
 }
 
-/** The endpoint has one filter (`status`); search and paging stay client-side. */
-const listUrl = computed(() =>
-  pageQuery('/api/admin/submissions', { status: tab.value === 'all' ? undefined : tab.value }),
+const listUrl = computed(() => pageQuery('/api/admin/submissions', {
+  status: tab.value === 'all' ? undefined : tab.value,
+  page: page.value,
+  pageSize: SUBMISSIONS_PAGE_SIZE,
+  search: debouncedSearch.value.trim(),
+}))
+type Queue = { items: Row[]; total: number; page: number; stats: Stats }
+const { data, status: fetchStatus, error: listError, refresh } = await useAsyncData(
+  'admin-submissions', () => api.get<Queue>(listUrl.value), { watch: [listUrl] },
 )
-
-const { data, status: fetchStatus, refresh } = await useAsyncData<{
-  ok: boolean
-  items: Row[]
-  stats: Stats
-}>(
-  'admin-submissions',
-  () => api.get<{ ok: boolean; items: Row[]; stats: Stats }>(listUrl.value),
-  {
-    watch: [listUrl],
-    default: () => ({ ok: false, items: [] as Row[], stats: { ...ZERO_STATS } }),
-  },
-)
-
 const stats = computed(() => data.value?.stats ?? ZERO_STATS)
-const allRows = computed(() => data.value?.items ?? [])
-const filtered = computed(() => {
-  // The request already asks for one status. Filter again so a stale payload
-  // from the previous tab cannot paint the wrong rows, and so 「已通过」 is
-  // never an empty body sitting under a leftover total.
-  const matched = filterByStatus(allRows.value, tab.value)
-  const needle = debouncedSearch.value.trim().toLowerCase()
-  if (!needle) return matched
-  return matched.filter((row) =>
-    [row.name, row.slug, row.url, row.domain, row.email].some((value) =>
-      String(value ?? '').toLowerCase().includes(needle),
-    ),
-  )
-})
-const total = computed(() => filtered.value.length)
-const windowed = computed(() => pageWindow(filtered.value.length, page.value, SUBMISSIONS_PAGE_SIZE))
-const rows = computed(() => filtered.value.slice(windowed.value.start, windowed.value.end))
-watch(windowed, (next) => {
-  if (page.value !== next.page) page.value = next.page
-})
-const loading = computed(() => fetchStatus.value === 'pending' && rows.value.length === 0)
+const rows = computed(() => data.value?.items ?? [])
+const total = computed(() => data.value?.total ?? 0)
+const loading = computed(() => fetchStatus.value === 'pending')
+watch(data, value => { if (value) page.value = value.page })
+onBeforeUnmount(() => clearTimeout(timer))
 
 const columns = computed<DataColumn[]>(() => [
   { key: 'name', header: c('col_name') },
@@ -456,7 +432,8 @@ function confirmPayment() {
 
     <UiCard>
       <UiCardContent>
-        <DataTable
+        <p v-if="listError" role="alert" class="p-4">投稿列表读取失败。<button type="button" class="underline" @click="refresh()">重新加载</button></p>
+        <DataTable v-else
           v-model:page="page"
           v-model:search="search"
           :columns="columns"

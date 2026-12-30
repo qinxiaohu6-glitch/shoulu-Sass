@@ -695,6 +695,7 @@ export function toStoredStatus(status: string): string {
 }
 
 export interface AdminTool {
+  reviewId?: string
   id: string
   slug: string
   name: string
@@ -862,7 +863,34 @@ export async function listAdminTools(
   })
 
   const offset = (page - 1) * pageSize
-  return { items: filtered.slice(offset, offset + pageSize), total: filtered.length }
+  if (wanted && wanted !== 'pending' && wanted !== 'pending_payment')
+    return { items: filtered.slice(offset, offset + pageSize), total: filtered.length }
+
+  // Include unreviewed submissions only in this admin list, never in public or collection pickers.
+  const clauses = ["s.status = 'pending'"]
+  if (wanted) clauses.push(wanted === 'pending_payment' ? 's.awaiting_payment = 1' : 's.awaiting_payment = 0')
+  const args: string[] = []
+  if (needle) {
+    const fields = ['s.slug', 's.name', 's.short', 's.url']
+    clauses.push('(' + fields.map(field => `instr(lower(${field}), ?) > 0`).join(' OR ') + ')')
+    args.push(...fields.map(() => needle))
+  }
+  const where = clauses.join(' AND ')
+  const [count, pending] = await Promise.all([
+    db.prepare('SELECT COUNT(*) AS n FROM submissions s WHERE ' + where).bind(...args).first<{ n: number }>(),
+    db.prepare(`SELECT s.id, s.id AS reviewId, s.slug, s.name, s.short AS tagline, s.logo AS iconUrl, s.url AS websiteUrl,
+      s.maker AS authorName, s.category AS categoryId, COALESCE(c.name,s.category) AS categoryName,
+      CASE WHEN s.awaiting_payment=1 THEN 'pending_payment' ELSE 'pending' END AS status,
+      strftime('%Y-%m-%dT%H:%M:%SZ',s.created_at,'unixepoch') AS createdAt
+      FROM submissions s LEFT JOIN dir_category_tr c ON c.slug=s.category AND c.locale='zh'
+      WHERE ${where} ORDER BY s.created_at DESC, s.id DESC LIMIT ?`).bind(...args, offset + pageSize)
+      .all<Pick<AdminTool, 'id' | 'reviewId' | 'slug' | 'name' | 'tagline' | 'iconUrl' | 'websiteUrl' | 'authorName' | 'categoryId' | 'categoryName' | 'status' | 'createdAt'>>(),
+  ])
+  const combined = [...pending.results.map(row => ({
+    ...row, source: 'community', pricing: '', featured: false, sponsored: false, sort: 0,
+  })), ...filtered]
+  combined.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+  return { items: combined.slice(offset, offset + pageSize), total: filtered.length + Number(count?.n ?? 0) }
 }
 
 export interface AdminToolInput {

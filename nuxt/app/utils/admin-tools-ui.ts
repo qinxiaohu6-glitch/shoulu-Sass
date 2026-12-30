@@ -14,6 +14,7 @@ export const PAGE_SIZE = 20
 
 /** One row of `GET /api/admin/directory/tools` — the source's `DirTool`. */
 export interface DirTool {
+  reviewId?: string
   id: string
   slug: string
   name: string

@@ -996,19 +996,26 @@ export async function getPublicBySlug(
   return row
 }
 
-export async function listSubmissions(
-  db: Db,
-  status: string | null,
-  limit = 200,
-): Promise<SubmissionRow[]> {
-  const capped = Math.max(1, Math.min(500, limit))
-  const stmt = status && (STATUSES as readonly string[]).includes(status)
-    ? db
-        .prepare("SELECT * FROM submissions WHERE status = ? ORDER BY CASE WHEN status='pending' AND intake='badge' THEN 0 ELSE 1 END, created_at DESC LIMIT ?")
-        .bind(status, capped)
-    : db.prepare("SELECT * FROM submissions ORDER BY CASE WHEN status='pending' AND intake='badge' THEN 0 ELSE 1 END, created_at DESC LIMIT ?").bind(capped)
-  const res = await stmt.all<SubmissionRow>()
-  return res.results
+export async function submissionQueuePage(db: Db, status: string | null, search: string, page: number, size: number) {
+  const clauses: string[] = []
+  const args: string[] = []
+  if (status && (STATUSES as readonly string[]).includes(status)) {
+    clauses.push('status = ?')
+    args.push(status)
+  }
+  if (search) {
+    const fields = ['name', 'slug', 'url', 'domain', 'email']
+    clauses.push('(' + fields.map(field => `instr(lower(${field}), lower(?)) > 0`).join(' OR ') + ')')
+    args.push(...fields.map(() => search))
+  }
+  const where = clauses.length ? ' WHERE ' + clauses.join(' AND ') : ''
+  const count = await db.prepare('SELECT COUNT(*) AS n FROM submissions' + where).bind(...args).first<{ n: number }>()
+  const total = Number(count?.n ?? 0)
+  const current = Math.min(Math.max(1, page), Math.max(1, Math.ceil(total / size)))
+  const priority = status === 'pending' ? "CASE WHEN intake='badge' THEN 0 ELSE 1 END, " : ''
+  const rows = await db.prepare('SELECT * FROM submissions' + where + ' ORDER BY ' + priority + 'created_at DESC, id DESC LIMIT ? OFFSET ?')
+    .bind(...args, size, (current - 1) * size).all<SubmissionRow>()
+  return { items: rows.results, total, page: current }
 }
 
 export async function listByOwner(db: Db, sub: string, limit = 200): Promise<SubmissionRow[]> {
@@ -1154,26 +1161,12 @@ export async function setSubmissionFollow(
 }
 
 export async function submissionStats(db: Db) {
-  const total = await db.prepare('SELECT COUNT(*) AS n FROM submissions').first<{ n: number }>()
-  const pending = await db
-    .prepare("SELECT COUNT(*) AS n FROM submissions WHERE status = 'pending'")
-    .first<{ n: number }>()
-  const rejected = await db
-    .prepare("SELECT COUNT(*) AS n FROM submissions WHERE status = 'rejected'")
-    .first<{ n: number }>()
-  const awaiting = await db
-    .prepare('SELECT COUNT(*) AS n FROM submissions WHERE awaiting_payment = 1')
-    .first<{ n: number }>()
-  const approved = await db
-    .prepare(`SELECT COUNT(*) AS n FROM submissions WHERE ${PUBLIC_SQL}`)
-    .first<{ n: number }>()
-  return {
-    total: Number(total?.n ?? 0),
-    pending: Number(pending?.n ?? 0),
-    approved: Number(approved?.n ?? 0),
-    rejected: Number(rejected?.n ?? 0),
-    awaiting_payment: Number(awaiting?.n ?? 0),
-  }
+  const row = await db.prepare(`SELECT COUNT(*) AS total, COUNT(CASE WHEN status='pending' THEN 1 END) AS pending,
+    COUNT(CASE WHEN status='rejected' THEN 1 END) AS rejected, COUNT(CASE WHEN ${PUBLIC_SQL} THEN 1 END) AS approved,
+    COUNT(CASE WHEN awaiting_payment=1 THEN 1 END) AS awaiting_payment FROM submissions`).first<{
+    total: number; pending: number; approved: number; rejected: number; awaiting_payment: number
+  }>()
+  return row!
 }
 
 /* -------------------------------------------------------------------------

@@ -13,7 +13,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 import { isoWeekId } from '../../shared/utils/iso-week.ts'
-import { listAdminCategories, listAdminTags } from './admin-directory.ts'
+import { listAdminCategories, listAdminTags, listAdminTools } from './admin-directory.ts'
 import { directoryMeta } from './directory.ts'
 import { appCategory, listingTopics } from './listing-topics.ts'
 import { productPicks } from './product-picks.ts'
@@ -26,7 +26,8 @@ import {
   createSubmission,
   listedPath,
   listPublishedTools,
-  listSubmissions,
+  submissionQueuePage,
+  getPublicBySlug,
   publiclyListed,
   publicTool,
   reviewSubmission,
@@ -323,7 +324,7 @@ test('public reads and the review list work before link_follow exists, and the o
   const published = await listPublishedTools(db)
   assert.equal(published.find((tool) => tool.slug === approved.slug)?.follow, 'nofollow')
 
-  const queue = await listSubmissions(db, 'approved')
+  const { items: queue } = await submissionQueuePage(db, 'approved', '', 1, 20)
   const visible = queue.find((item) => item.id === row.id)
   assert.ok(visible)
   assert.equal(adminRecord(visible).follow, 'nofollow')
@@ -639,4 +640,36 @@ test('verified exceptions stay in manual review after subsequent checks', async 
       assert.equal((await read()).status, 'pending', change)
     }
   } finally { sqlite.close() }
+})
+
+test('new submissions are visible from both admin lists before publication and search reaches older pages', async () => {
+  const { db, sqlite } = openDb()
+  try {
+    const insert = sqlite.prepare(`INSERT INTO submissions
+      (id,slug,url,domain,name,short,category,created_at,updated_at,intake,awaiting_payment)
+      VALUES(?,?,?,?,?,'A product','coding',?,?,?,?)`)
+    for (let i = 0; i < 205; i++) {
+      const slug = 'release-test-' + i
+      const domain = slug + '.example'
+      const createdAt = (i + 1) * 86400
+      insert.run(slug, slug, 'https://' + domain, domain, slug, createdAt, createdAt, i === 1 ? 'badge' : 'standard', i === 5 ? 1 : 0)
+    }
+    const newest = await submissionQueuePage(db, null, '', 1, 20)
+    assert.equal(newest.items[0]?.slug, 'release-test-204')
+    assert.equal(newest.total, 205)
+    assert.equal(newest.items.length, 20)
+    const old = await submissionQueuePage(db, 'pending', 'release-test-0', 6, 20)
+    assert.equal(old.items[0]?.slug, 'release-test-0')
+    assert.equal(old.page, 1)
+    assert.equal((await submissionQueuePage(db, 'pending', '', 1, 20)).items[0]?.intake, 'badge')
+    for (const status of ['pending','all']) {
+      const list = await listAdminTools(db, { status, search: 'release-test-' })
+      assert.equal(list.items[0]?.reviewId, 'release-test-204')
+      assert.equal(list.total, status === 'pending' ? 204 : 205)
+    }
+    assert.equal((await listAdminTools(db, { status: 'pending_payment', search: 'release-test-' })).items[0]?.reviewId, 'release-test-5')
+    assert.equal(await getPublicBySlug(db, 'release-test-204'), null)
+  } finally {
+    sqlite.close()
+  }
 })

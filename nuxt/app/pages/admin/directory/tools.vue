@@ -91,7 +91,7 @@ const listParams = computed(() =>
   }),
 )
 
-const { data, status, refresh } = await useAsyncData<{ items: DirTool[]; total: number }>(
+const { data, status, error: listError, refresh } = await useAsyncData<{ items: DirTool[]; total: number }>(
   'admin-dir-tools',
   () => api.get<{ items: DirTool[]; total: number }>(listParams.value),
   { watch: [listParams], default: () => ({ items: [], total: 0 }) },
@@ -319,7 +319,8 @@ const columns = computed<DataColumn[]>(() => [
 
     <UiCard>
       <UiCardContent>
-        <DataTable
+        <p v-if="listError" role="alert" class="p-4">目录列表读取失败。<button type="button" class="underline" @click="refresh()">重新加载</button></p>
+        <DataTable v-else
           v-model:page="page"
           v-model:search="search"
           :columns="columns"
@@ -373,7 +374,9 @@ const columns = computed<DataColumn[]>(() => [
           </template>
 
           <template #cell-actions="{ row }">
-            <div class="flex flex-wrap items-center gap-1">
+            <NuxtLink v-if="row.reviewId" class="text-primary text-sm underline"
+              :to="{ path: '/admin/submissions', query: { search: row.slug } }">查看投稿并审核</NuxtLink>
+            <div v-else class="flex flex-wrap items-center gap-1">
               <UiButton
                 v-if="row.status === 'hidden'"
                 variant="outline"
