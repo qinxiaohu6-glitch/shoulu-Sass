@@ -12,7 +12,7 @@ const topics: [string, RegExp, string?][] = [
   ['image', /image edit|photo edit|photo retouch|photo restora|图片编辑|照片修复/, 'Photo editing'],
   ['image', /image generat|text to image|generate images?|图像生成|文生图/, 'Image Generation'],
   ['image', /3d model|3d design|3d 建模/, '3D design'],
-  ['image', /logo maker|graphic design|平面设计/],
+  ['image', /logo maker|graphic design|\b(?:ui|interface|interaction) design\b|\bdesign (?:and prototyping )?platform\b|平面设计|界面设计/],
   ['coding', /code assistant|coding assistant|coding agent|代码助手/, 'Code Assistant'],
   ['coding', /developer tools?|code editor|software development|api platform|开发工具|代码编辑器/],
   ['marketing', /seo (tool|audit|keyword)|backlink checker|keyword research|外链检测|关键词研究/, 'SEO'],

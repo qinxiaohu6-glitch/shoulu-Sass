@@ -99,7 +99,10 @@ function nextStep(skipOptional = false) {
     const tagError = !isAppListing.value && submissionTagError(form.category,form.tags)
     if (!form.name.trim() || !form.tagline.trim() || (isAppListing.value && !form.intro.trim())) error.value = t('dir.submit.error_missing_fields')
     else if (copyError.value) error.value = copyError.value
-    else if (!isAppListing.value && !form.category) error.value = t('dir.submit.error_invalid_category')
+    else if (!isAppListing.value && !form.category) {
+      error.value = t('dir.submit.error_invalid_category')
+      document.getElementById('tool-category')?.focus()
+    }
     else if (tagError) error.value = mapError(tagError)
   }
   if (step.value === 3 && form.logo && !legalLogoUrl(form.logo)) error.value = t('dir.submit.error_bad_logo')
@@ -1007,10 +1010,13 @@ function reset() {
               {{ t('dir.submit.field_category') }}
               <span class="text-destructive" aria-hidden="true">*</span>
             </label>
-            <select id="tool-category" v-model="form.category" required>
+            <select id="tool-category" v-model="form.category" required :aria-describedby="form.category ? undefined : 'category-hint'">
               <option value="" disabled>{{ t('dir.submit.field_category_ph') }}</option>
               <option v-for="option in categoryOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select>
+            <p v-if="!form.category" id="category-hint" class="field-hint">
+              {{ pick('请选一个最符合产品用途的分类。', 'Choose the category that best describes your product.') }}
+            </p>
           </div>
 
           <label class="grid gap-1">{{ pick('产品阶段（选填）','Product stage (optional)') }}

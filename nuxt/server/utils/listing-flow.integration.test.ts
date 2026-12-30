@@ -460,6 +460,7 @@ test('metadata suggestions survive validation and ambiguous copy stays unclassif
     ['AI video editor', 'video', 'Video editing'],
     ['Image-to-video generator', 'video', 'Video generation'],
     ['Photo editor', 'image', 'Photo editing'],
+    ['Open-source design platform for teams building digital products', 'image', 'Open Source'],
     ['营销 SEO audit', 'marketing', 'SEO'],
     ['Loan calculator', 'finance', 'Calculators'],
     ['Carpet calculator', 'utilities', 'Calculators'],
