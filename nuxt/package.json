@@ -9,7 +9,7 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "build:worker": "NODE_OPTIONS=--max-old-space-size=4096 NITRO_PRESET=cloudflare_module nuxt build",
-    "deploy": "npm run build:worker && wrangler deploy",
+    "deploy": "python3 scripts/release-worker.py",
     "typecheck": "nuxt typecheck",
     "test": "node --experimental-strip-types --test shared/utils/*.test.ts server/utils/audit-self.test.ts server/utils/app-store.test.ts server/utils/weekly-board-db.test.ts server/utils/traffic-db.test.ts mail/worker.test.mjs",
     "db:local": "wrangler d1 execute product-atlas --local --file server/database/schema.sql",

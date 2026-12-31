@@ -120,9 +120,9 @@ ls -lh .output/server/index.mjs
 npm run deploy
 ```
 
-等价于 `NITRO_PRESET=cloudflare_module nuxt build && wrangler deploy`。
+在已配置 `git dirtool-sync` 和 `git dirtool-check` 的发布机上，从与 GitHub 一致的干净 main 运行。命令构建主站，从本次 Nuxt 清单取出构建号，并将 `git=<完整提交号> build=<构建号>` 写入 Cloudflare 发布备注。部署完成后自动依次运行同步和核验。
 
-**怎么算成功**：输出结尾有
+Wrangler 在上传阶段输出
 
 ```
 Uploaded product-atlas (x.xx sec)
@@ -130,6 +130,8 @@ Deployed product-atlas triggers
   https://product-atlas.<你的子域>.workers.dev
   https://dirtool.com  (custom domain)
 ```
+
+以最后一次 `git dirtool-check` 输出 `OK: clean main, GitHub, active Worker and live Nuxt release agree` 为版本验收通过。若上传成功而后续核验失败，排查后运行 `git dirtool-sync && git dirtool-check` 即可。
 
 `*.workers.dev` 那个地址带 `x-robots-tag: noindex`（`00-canonical-host.ts` 加的），**不要用它做验收基线**——它和主域内容一样，用主域验。
 
@@ -867,7 +869,7 @@ npx wrangler d1 execute product-atlas --remote --command "ALTER TABLE submission
 3. 提交推送：`git add … && git commit -m "feat(admin): editable editorial detail and shots for submissions" && git push origin main`
 4. 本地构建：`NITRO_PRESET=cloudflare_module npm run build`（看 `Σ Total size`，不看 `index.mjs`）
 5. **线上 D1 迁移**：上面的 `PRAGMA` + 三条 `ALTER TABLE` + 复核
-6. 部署：`npx wrangler deploy`，记下 Version ID 与上一版（回滚点）
+6. 部署：`npm run deploy`，记下 Version ID 与上一版（回滚点）
 7. 线上只读探针：无 cookie 新接口 404、带 cookie `/admin/submissions` 200、
    既有 `/tools/<slug>` 仍 200、`sitemap` URL 数不变、robots 仍 `Disallow: /admin`
 8. 收尾：把部署记录与 Version ID 补进本文件，再提交一次
